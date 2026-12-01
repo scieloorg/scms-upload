@@ -2,8 +2,7 @@ import django_filters
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
 from wagtail import hooks
-from wagtail.snippets.models import register_snippet
-from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
+from wagtail.snippets.views.snippets import SnippetViewSet
 
 from article import choices
 from article.models import Article, ArticleWebPage, RelatedItem, RequestArticleChange
@@ -13,7 +12,6 @@ from article.views import (
     RequestArticleChangeCreateView,
 )
 from collection.models import Collection
-from config.menu import get_menu_order
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 
 
@@ -58,7 +56,6 @@ class ArticleSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     menu_label = _("Articles")
     inspect_view_class = ArticleAdminInspectView
     menu_icon = "doc-full"
-    menu_order = get_menu_order("article")
     add_to_settings_menu = False
     list_per_page = 20
     list_display = (
@@ -164,7 +161,7 @@ class ArticleWebPageFilterSet(django_filters.FilterSet):
 class ArticleWebPageSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = ArticleWebPage
     collection_field = "collection"
-    menu_label = _("Web Pages")
+    menu_label = _("Article URLs")
     menu_icon = "globe"
     menu_order = 300
     add_to_settings_menu = False
@@ -189,19 +186,6 @@ class ArticleWebPageSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet
         "article__sps_pkg__sps_pkg_name",
     )
     ordering = ["-updated"]
-
-
-class ArticleSnippetViewSetGroup(SnippetViewSetGroup):
-    menu_label = _("Articles")
-    menu_icon = "folder-open-inverse"
-    menu_order = get_menu_order("article")
-    items = (
-        ArticleSnippetViewSet,
-        ArticleWebPageSnippetViewSet,
-    )
-
-
-register_snippet(ArticleSnippetViewSetGroup)
 
 
 @hooks.register("register_admin_urls")

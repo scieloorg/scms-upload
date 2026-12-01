@@ -94,6 +94,7 @@ class TrackerViewSetGroup(SnippetViewSetGroup):
     ]
     menu_icon = "folder"
     menu_label = _("Event Monitoring")
+    menu_name = "event-monitoring"
     menu_order = 1
 
 

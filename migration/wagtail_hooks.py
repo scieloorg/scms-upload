@@ -4,7 +4,7 @@ from wagtail import hooks
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
 
-from config.menu import get_menu_order
+from core.admin_menu import SectionedSnippetViewSetGroup
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from core.views import CommonControlFieldViewSet
 from migration.models import (
@@ -16,6 +16,7 @@ from migration.models import (
     MigratedIssue,
     MigratedJournal,
 )
+from proc.wagtail_hooks import ProblemReportViewSet
 
 
 class ClassicWebsiteConfigurationViewSet(
@@ -43,7 +44,7 @@ class ClassicWebsiteConfigurationViewSet(
 class MigratedDataViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = MigratedData
     collection_field = "collection"
-    menu_label = _("Migrated Data")
+    menu_label = _("Source data")
     menu_icon = "doc-full"
     menu_order = 300
     add_to_settings_menu = False
@@ -79,7 +80,7 @@ class MigratedDataViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
 class MigratedArticleViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = MigratedArticle
     collection_field = "collection"
-    menu_label = _("Migrated Article")
+    menu_label = _("Migrated articles")
     menu_icon = "doc-full"
     menu_order = 300
     add_to_settings_menu = False
@@ -114,7 +115,7 @@ class MigratedArticleViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
 class MigratedJournalViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = MigratedJournal
     collection_field = "collection"
-    menu_label = _("Migrated Journal")
+    menu_label = _("Migrated journals")
     menu_icon = "doc-full"
     menu_order = 300
     add_to_settings_menu = False
@@ -147,7 +148,7 @@ class MigratedJournalViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
 class MigratedIssueViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = MigratedIssue
     collection_field = "collection"
-    menu_label = _("Migrated Issue")
+    menu_label = _("Migrated issues")
     menu_icon = "doc-full"
     menu_order = 300
     add_to_settings_menu = False
@@ -213,7 +214,7 @@ class MigratedFileViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
 class IdFileRecordViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = IdFileRecord
     collection_field = "parent__collection"
-    menu_label = _("Article id file")
+    menu_label = _(".id records")
     menu_icon = "doc-full"
     menu_order = 300
     add_to_settings_menu = False
@@ -241,19 +242,44 @@ class IdFileRecordViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     ]
 
 
-class MigrationViewSetGroup(SnippetViewSetGroup):
-    menu_label = _("Migration")
-    menu_icon = "folder-open-inverse"
-    menu_order = get_menu_order("migration")
-    items = (
-        MigratedDataViewSet,
-        MigratedJournalViewSet,
-        MigratedIssueViewSet,
-        MigratedArticleViewSet,
-        MigratedFileViewSet,
-        IdFileRecordViewSet,
-    )
+class MigratedRecordsViewSetGroup(SnippetViewSetGroup):
+    menu_label = _("Migrated records")
+    menu_name = "migration-records"
+    add_to_admin_menu = False
+    items = (MigratedJournalViewSet, MigratedIssueViewSet, MigratedArticleViewSet)
 
+
+class MigrationSourceViewSetGroup(SnippetViewSetGroup):
+    menu_label = _("Source files and data")
+    menu_name = "migration-source"
+    add_to_admin_menu = False
+    items = (MigratedFileViewSet, IdFileRecordViewSet, MigratedDataViewSet)
+
+
+class MigrationDiagnosticsViewSetGroup(SnippetViewSetGroup):
+    menu_label = _("Diagnostics")
+    menu_name = "migration-diagnostics"
+    add_to_admin_menu = False
+    items = (ProblemReportViewSet,)
+
+
+class MigrationSettingsViewSetGroup(SnippetViewSetGroup):
+    menu_label = _("Settings")
+    menu_name = "migration-settings"
+    add_to_admin_menu = False
+    items = (ClassicWebsiteConfigurationViewSet,)
+
+
+class MigrationViewSetGroup(SectionedSnippetViewSetGroup):
+    menu_label = _("Classic site migration")
+    menu_name = "migration"
+    menu_icon = "folder-open-inverse"
+    items = (
+        MigratedRecordsViewSetGroup,
+        MigrationSourceViewSetGroup,
+        MigrationDiagnosticsViewSetGroup,
+        MigrationSettingsViewSetGroup,
+    )
 
 register_snippet(MigrationViewSetGroup)
 

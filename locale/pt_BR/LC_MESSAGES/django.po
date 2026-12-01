@@ -5271,3 +5271,120 @@ msgstr "Gestão de erros"
 #: article/templates/article/report/data_availability.html:43
 msgid "Clear"
 msgstr "Limpar"
+
+#: core/wagtail_hooks.py
+msgid "Catalog"
+msgstr "Catálogo"
+
+#: core/wagtail_hooks.py
+msgid "Site files"
+msgstr "Arquivos do site"
+
+#: core/wagtail_hooks.py
+msgid "Wagtail reports"
+msgstr "Relatórios do Wagtail"
+
+#: core/wagtail_hooks.py
+msgid "System administration"
+msgstr "Administração do sistema"
+
+#: migration/wagtail_hooks.py
+msgid "Classic site migration"
+msgstr "Migração do site clássico"
+
+#: migration/wagtail_hooks.py
+msgid "Migrated journals"
+msgstr "Revistas migradas"
+
+#: migration/wagtail_hooks.py
+msgid "Migrated issues"
+msgstr "Fascículos migrados"
+
+#: migration/wagtail_hooks.py
+msgid "Migrated articles"
+msgstr "Artigos migrados"
+
+#: migration/wagtail_hooks.py
+msgid ".id records"
+msgstr "Registros .id"
+
+#: proc/wagtail_hooks.py
+msgid "Migration problem reports"
+msgstr "Relatório de problemas da migração"
+
+#: proc/wagtail_hooks.py
+msgid "Journal processes"
+msgstr "Processos de revistas"
+
+#: proc/wagtail_hooks.py
+msgid "Issue processes"
+msgstr "Processos de fascículos"
+
+#: proc/wagtail_hooks.py
+msgid "Article processes"
+msgstr "Processos de artigos"
+
+#: pid_provider/wagtail_hooks.py
+msgid "PID records"
+msgstr "Registros de PID"
+
+#: pid_provider/wagtail_hooks.py
+msgid "Alternative PIDs"
+msgstr "PIDs alternativos"
+
+#: pid_provider/wagtail_hooks.py
+msgid "PID v2 corrections"
+msgstr "Correções de PID v2"
+
+#: pid_provider/wagtail_hooks.py
+msgid "PID registration history"
+msgstr "Histórico de registros"
+
+#: pid_provider/wagtail_hooks.py
+msgid "PID provider settings"
+msgstr "Configuração do provedor de PID"
+
+#: collection/wagtail_hooks.py
+msgid "QA and public sites"
+msgstr "Sites QA e públicos"
+
+#: files_storage/wagtail_hooks.py
+msgid "MinIO storage"
+msgstr "Armazenamento MinIO"
+
+#: django_celery_beat/wagtail_hooks.py
+msgid "Scheduled tasks"
+msgstr "Tarefas agendadas"
+
+#: team/wagtail_hooks.py
+msgid "Teams and access"
+msgstr "Equipes e acessos"
+
+#: proc/wagtail_hooks.py
+msgctxt "admin menu"
+msgid "Processing"
+msgstr "Processamento"
+
+#: core/wagtail_hooks.py
+msgid "Shared settings"
+msgstr "Configurações compartilhadas"
+
+#: migration/wagtail_hooks.py
+msgid "Migrated records"
+msgstr "Registros migrados"
+
+#: migration/wagtail_hooks.py
+msgid "Source files and data"
+msgstr "Arquivos e dados de origem"
+
+#: migration/wagtail_hooks.py
+msgid "Source data"
+msgstr "Dados de origem"
+
+#: migration/wagtail_hooks.py
+msgid "Diagnostics"
+msgstr "Diagnóstico"
+
+#: article/wagtail_hooks.py
+msgid "Article URLs"
+msgstr "URLs dos artigos"

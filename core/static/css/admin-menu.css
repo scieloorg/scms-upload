@@ -1,10 +1,10 @@
-.sidebar-sub-menu-panel .upload-menu-section {
+.sidebar-sub-menu-panel .sidebar-menu-section {
     position: relative;
     margin-block-start: 2.25rem;
 }
 
-.sidebar-sub-menu-panel .upload-menu-section::before {
-    content: attr(data-upload-section);
+.sidebar-sub-menu-panel .sidebar-menu-section::before {
+    content: attr(data-menu-section);
     position: absolute;
     inset-block-start: -1.5rem;
     inset-inline: 1rem;

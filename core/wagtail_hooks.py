@@ -1,12 +1,74 @@
+from copy import copy
+
+from django.templatetags.static import static
+from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
 from wagtail import hooks
+from wagtail.admin.menu import Menu, SubmenuMenuItem
 from wagtail.admin.navigation import get_site_for_user
 from wagtail.admin.site_summary import SummaryItem
+from wagtail.snippets.models import register_snippet
+from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
 from article.models import Article
+from article.wagtail_hooks import ArticleSnippetViewSet, ArticleWebPageSnippetViewSet
 from collection.models import Collection
-from config.menu import WAGTAIL_MENU_APPS_ORDER, get_menu_order
+from collection.wagtail_hooks import CollectionViewSet, WebSiteConfigurationViewSet
+from files_storage.wagtail_hooks import MinioConfigurationViewSet
+from issue.wagtail_hooks import IssueSnippetViewSet, TOCSnippetViewSet
 from journal.models import Journal
+from journal.wagtail_hooks import JournalCollectionViewSet, JournalViewSet
 from team.authorization import get_user_accessible_apps
+
+
+MAIN_MENU_ORDER = (
+    "upload",
+    "migration",
+    "processing",
+    "catalog",
+    "pid-provider",
+    "scheduled-tasks",
+    "event-monitoring",
+    "teams",
+    "shared-settings",
+    "system-administration",
+)
+MAIN_MENU_POSITIONS = {name: order for order, name in enumerate(MAIN_MENU_ORDER)}
+MAIN_MENU_POSITIONS["help"] = len(MAIN_MENU_ORDER) + 1
+
+SYSTEM_MENU_LABELS = {
+    "explorer": None,
+    "images": None,
+    "documents": _("Site files"),
+    "snippets": None,
+    "reports": _("Wagtail reports"),
+    "settings": None,
+}
+
+
+class CatalogViewSetGroup(SnippetViewSetGroup):
+    menu_label = _("Catalog")
+    menu_name = "catalog"
+    items = (
+        CollectionViewSet,
+        JournalViewSet,
+        IssueSnippetViewSet,
+        ArticleSnippetViewSet,
+        JournalCollectionViewSet,
+        TOCSnippetViewSet,
+        ArticleWebPageSnippetViewSet,
+    )
+
+
+class SharedSettingsViewSetGroup(SnippetViewSetGroup):
+    menu_label = _("Shared settings")
+    menu_name = "shared-settings"
+    menu_icon = "cogs"
+    items = (WebSiteConfigurationViewSet, MinioConfigurationViewSet)
+
+
+register_snippet(CatalogViewSetGroup)
+register_snippet(SharedSettingsViewSetGroup)
 
 
 @hooks.register("construct_homepage_summary_items", order=1)
@@ -67,13 +129,6 @@ def add_items_summary_items(request, items):
 
 
 @hooks.register("construct_main_menu")
-def reorder_menu_items(request, menu_items):
-    for item in menu_items:
-        if item.label in WAGTAIL_MENU_APPS_ORDER:
-            item.order = get_menu_order(item.label)
-
-
-@hooks.register("construct_main_menu")
 def remove_menu_items(request, menu_items):
     user = request.user
 
@@ -87,10 +142,6 @@ def remove_menu_items(request, menu_items):
     accessible_apps = get_user_accessible_apps(user)
     menu_to_app_mapping = {
         "upload": "upload",
-        "articles": "article",
-        "journals": "journal",
-        "issues": "issue",
-        "collections": "collection",
         "team": "team",
         "institutions": "institution",
         "locations": "location",
@@ -115,3 +166,40 @@ def remove_menu_items(request, menu_items):
         or menu_to_app_mapping[item.name] in accessible_apps
         or user.is_superuser
     ]
+
+
+@hooks.register("construct_main_menu", order=1)
+def organize_menu_items(_request, menu_items):
+    system_items = []
+    remaining_items = []
+    system_positions = {name: order for order, name in enumerate(SYSTEM_MENU_LABELS)}
+
+    for item in menu_items:
+        item = copy(item)
+        if item.name in SYSTEM_MENU_LABELS:
+            item.label = SYSTEM_MENU_LABELS[item.name] or item.label
+            item.order = system_positions[item.name]
+            system_items.append(item)
+        else:
+            item.order = MAIN_MENU_POSITIONS.get(item.name, len(MAIN_MENU_ORDER))
+            remaining_items.append(item)
+
+    if system_items:
+        remaining_items.append(
+            SubmenuMenuItem(
+                _("System administration"),
+                Menu(items=system_items),
+                name="system-administration",
+                icon_name="cogs",
+                order=MAIN_MENU_POSITIONS["system-administration"],
+            )
+        )
+
+    menu_items[:] = remaining_items
+
+
+@hooks.register("insert_global_admin_css")
+def section_menu_css():
+    return format_html(
+        '<link rel="stylesheet" href="{}">', static("css/admin-menu.css")
+    )

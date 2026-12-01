@@ -3,7 +3,6 @@ from wagtail.admin.panels import get_form_for_model
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
-from config.menu import get_menu_order
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from core.views import CommonControlFieldViewSet
 from team.forms import (
@@ -190,8 +189,8 @@ class TeamViewSetGroup(SnippetViewSetGroup):
         JournalCompanyContractViewSet,
     ]
     menu_icon = "group"
-    menu_label = _("Teams")
-    menu_order = get_menu_order("team")
+    menu_label = _("Teams and access")
+    menu_name = "teams"
 
 
 register_snippet(TeamViewSetGroup)

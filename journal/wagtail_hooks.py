@@ -1,10 +1,8 @@
 from django.utils.translation import gettext_lazy as _
 from django_filters import BooleanFilter
 from wagtail.admin.filters import WagtailFilterSet
-from wagtail.snippets.models import register_snippet
-from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
+from wagtail.snippets.views.snippets import SnippetViewSet
 
-from config.menu import get_menu_order
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from journal.models import Journal, JournalCollection, OfficialJournal
 
@@ -14,7 +12,6 @@ class OfficialJournalViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     allow_unscoped_queryset = True
     menu_label = _("Official Journals")
     menu_icon = "folder"
-    menu_order = get_menu_order("journal")
     add_to_settings_menu = False
     add_to_admin_menu = True
 
@@ -62,7 +59,7 @@ class JournalFilterSet(WagtailFilterSet):
 class JournalViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = Journal
     journal_field = "id"
-    menu_label = _("Journal")
+    menu_label = _("Journals")
     menu_icon = "folder"
     menu_order = 200
     add_to_settings_menu = False
@@ -91,7 +88,6 @@ class JournalCollectionViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     journal_field = "journal"
     menu_label = _("Journal Collection")
     menu_icon = "site"
-    menu_order = get_menu_order("journal_collection")
     add_to_settings_menu = False
 
     list_display = (
@@ -111,19 +107,4 @@ class JournalCollectionViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
         "collection__acron",
     )
     export_filename = "journal_collections"
-
-
-class JournalViewSetGroup(SnippetViewSetGroup):
-    menu_icon = "folder"
-    menu_label = _("Journals")
-    menu_order = get_menu_order("journal")
-
-    items = [
-        JournalViewSet,
-        JournalCollectionViewSet,
-    ]
-
-
-register_snippet(JournalViewSetGroup)
-# register_snippet(JournalCollectionViewSet)
 
