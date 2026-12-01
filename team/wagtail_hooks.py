@@ -190,7 +190,8 @@ class TeamViewSetGroup(SnippetViewSetGroup):
         JournalCompanyContractViewSet,
     ]
     menu_icon = "group"
-    menu_label = _("Teams")
+    menu_label = _("Teams and access")
+    menu_name = "teams"
     menu_order = get_menu_order("team")
 
 

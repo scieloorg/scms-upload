@@ -21,7 +21,7 @@ from pid_provider.models import (
 class PidProviderXMLViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     model = PidProviderXML
     collection_field = "collections"
-    menu_label = _("Pid Provider XMLs")
+    menu_label = _("PID records")
     menu_icon = "folder"
     menu_order = 300
     add_to_settings_menu = False
@@ -74,7 +74,7 @@ class PidProviderXMLViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldVie
 class OtherPidViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     model = OtherPid
     collection_field = "pid_provider_xml__collections"
-    menu_label = _("Pid Changes")
+    menu_label = _("Alternative PIDs")
     menu_icon = "folder"
     menu_order = 300
     add_to_settings_menu = False
@@ -109,10 +109,8 @@ class PidProviderConfigViewSet(
     CommonControlFieldViewSet,
 ):
     model = PidProviderConfig
-    menu_label = _("Pid Provider Config")
+    menu_label = _("PID provider settings")
     menu_icon = "folder"
-    menu_order = 300
-    add_to_settings_menu = False
     list_per_page = 10
 
     # Configuração de listagem
@@ -132,7 +130,7 @@ class PidProviderConfigViewSet(
 class FixPidV2ViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     model = FixPidV2
     collection_field = "pid_provider_xml__collections"
-    menu_label = _("Fix pid v2")
+    menu_label = _("PID v2 corrections")
     menu_icon = "folder"
     add_to_settings_menu = False
     list_per_page = 10
@@ -199,7 +197,7 @@ class PidProviderXMLRegistrationViewSet(TeamScopedSnippetViewSetMixin, CommonCon
     model = PidProviderXMLRegistration
     collection_field = "pid_provider_xml__collections"
     icon = "doc-empty-inverse"
-    menu_label = _("PID Registration Events")
+    menu_label = _("PID registration history")
     menu_name = "pid_provider_xml_registration"
 
     # ordenação na listagem
@@ -232,15 +230,16 @@ class PidProviderXMLRegistrationViewSet(TeamScopedSnippetViewSetMixin, CommonCon
 # Grupo de ViewSets
 class PidProviderViewSetGroup(SnippetViewSetGroup):
     menu_label = _("Pid Provider")
+    menu_name = "pid-provider"
     menu_icon = "folder-open-inverse"
     menu_order = get_menu_order("pid_provider")
     items = (
         PidProviderXMLViewSet,
         OtherPidViewSet,
-        FixPidV2ViewSet,
-        PidProviderConfigViewSet,
         XMLVersionViewSet,
+        FixPidV2ViewSet,
         PidProviderXMLRegistrationViewSet,
+        PidProviderConfigViewSet,
     )
 
 

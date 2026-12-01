@@ -5312,6 +5312,26 @@ msgstr "Processos de fascículos"
 msgid "Article processes"
 msgstr "Processos de artigos"
 
+#: pid_provider/wagtail_hooks.py
+msgid "PID records"
+msgstr "Registros de PID"
+
+#: pid_provider/wagtail_hooks.py
+msgid "Alternative PIDs"
+msgstr "PIDs alternativos"
+
+#: pid_provider/wagtail_hooks.py
+msgid "PID v2 corrections"
+msgstr "Correções de PID v2"
+
+#: pid_provider/wagtail_hooks.py
+msgid "PID registration history"
+msgstr "Histórico de registros"
+
+#: pid_provider/wagtail_hooks.py
+msgid "PID provider settings"
+msgstr "Configuração do provedor de PID"
+
 #: collection/wagtail_hooks.py
 msgid "QA and public sites"
 msgstr "Sites QA e públicos"
@@ -5319,6 +5339,14 @@ msgstr "Sites QA e públicos"
 #: files_storage/wagtail_hooks.py
 msgid "MinIO storage"
 msgstr "Armazenamento MinIO"
+
+#: django_celery_beat/wagtail_hooks.py
+msgid "Scheduled tasks"
+msgstr "Tarefas agendadas"
+
+#: team/wagtail_hooks.py
+msgid "Teams and access"
+msgstr "Equipes e acessos"
 
 #: proc/wagtail_hooks.py
 msgctxt "admin menu"

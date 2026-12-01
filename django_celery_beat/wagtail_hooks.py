@@ -188,7 +188,8 @@ class SolarScheduleAdmin(ModelAdmin):
 
 
 class TasksModelsAdminGroup(ModelAdminGroup):
-    menu_label = _("Tasks")
+    menu_label = _("Scheduled tasks")
+    menu_item_name = "scheduled-tasks"
     menu_icon = "cogs"
     menu_order = get_menu_order("django_celery_beat")
     items = (
