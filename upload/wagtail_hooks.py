@@ -1,7 +1,5 @@
 from django.db.models import Prefetch, Q
-from django.templatetags.static import static
 from django.urls import include, path
-from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from wagtail import hooks
 from wagtail.admin.ui.tables import TitleColumn
@@ -9,6 +7,7 @@ from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
 from config.menu import get_menu_order
+from core.admin_menu import SectionedSnippetViewSetGroup
 from core.users.permission_policies import (
     TeamScopedCopyView,
     TeamScopedDeleteView,
@@ -34,7 +33,6 @@ from upload.filters import (
     XMLErrorReportFilterSet,
     XMLInfoReportFilterSet,
 )
-from upload.menu import UploadSectionMenu
 from upload.models import (
     Package,
     PackageZip,
@@ -548,7 +546,7 @@ class UploadSettingsViewSetGroup(SnippetViewSetGroup):
     items = [UploadValidatorViewSet]
 
 
-class UploadViewSetGroup(SnippetViewSetGroup):
+class UploadViewSetGroup(SectionedSnippetViewSetGroup):
     menu_icon = "upload"
     menu_label = "Upload"
     menu_name = "upload"
@@ -559,11 +557,6 @@ class UploadViewSetGroup(SnippetViewSetGroup):
         UploadSettingsViewSetGroup,
     ]
     menu_order = get_menu_order("upload")
-
-    def get_menu_item(self, order=None):
-        item = super().get_menu_item(order=order)
-        item.menu = UploadSectionMenu(items=self.get_submenu_items())
-        return item
 
 
 register_snippet(UploadViewSetGroup)
@@ -578,10 +571,3 @@ for document_viewset in (
 @hooks.register("register_admin_urls")
 def register_upload_urls():
     return [path("upload/", include("upload.urls", namespace="upload"))]
-
-
-@hooks.register("insert_global_admin_css")
-def upload_menu_css():
-    return format_html(
-        '<link rel="stylesheet" href="{}">', static("upload/css/menu.css")
-    )

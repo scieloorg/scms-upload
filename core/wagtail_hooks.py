@@ -1,3 +1,5 @@
+from django.templatetags.static import static
+from django.utils.html import format_html
 from wagtail import hooks
 from wagtail.admin.navigation import get_site_for_user
 from wagtail.admin.site_summary import SummaryItem
@@ -115,3 +117,10 @@ def remove_menu_items(request, menu_items):
         or menu_to_app_mapping[item.name] in accessible_apps
         or user.is_superuser
     ]
+
+
+@hooks.register("insert_global_admin_css")
+def section_menu_css():
+    return format_html(
+        '<link rel="stylesheet" href="{}">', static("css/admin-menu.css")
+    )
