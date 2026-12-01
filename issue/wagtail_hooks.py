@@ -1,6 +1,5 @@
 from django.utils.translation import gettext_lazy as _
-from wagtail.snippets.models import register_snippet
-from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
+from wagtail.snippets.views.snippets import SnippetViewSet
 
 from config.menu import get_menu_order
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
@@ -90,13 +89,3 @@ class TOCSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     inspect_view_enabled = True
     list_export = ["csv", "xlsx"]
     export_filename = "table_of_contents"
-
-
-class IssueSnippetViewSetGroup(SnippetViewSetGroup):
-    menu_icon = "folder"
-    menu_label = _("Issues")
-    menu_order = get_menu_order("issue")
-    items = (IssueSnippetViewSet, TOCSnippetViewSet)
-
-
-register_snippet(IssueSnippetViewSetGroup)

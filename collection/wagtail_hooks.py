@@ -2,13 +2,9 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 from django_filters import MultipleChoiceFilter
 from wagtail.admin.filters import WagtailFilterSet
-from wagtail.snippets.models import register_snippet
-from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
-from config.menu import get_menu_order
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from core.views import CommonControlFieldViewSet
-from files_storage.wagtail_hooks import MinioConfigurationViewSet
 
 from . import choices
 from .models import Collection, WebSiteConfiguration
@@ -62,9 +58,8 @@ class CollectionViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet
 class WebSiteConfigurationViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     model = WebSiteConfiguration
     collection_field = "collection"
-    menu_label = _("New WebSites Configurations")
+    menu_label = _("QA and public sites")
     menu_icon = "doc-full"
-    menu_order = 200
 
     list_display = (
         "collection",
@@ -80,17 +75,3 @@ class WebSiteConfigurationViewSet(TeamScopedSnippetViewSetMixin, CommonControlFi
         "enabled",
     )
     search_fields = ("url", "collection__acron", "collection__name")
-
-
-class CollectionViewSetGroup(SnippetViewSetGroup):
-    menu_label = _("Collections")
-    menu_icon = "folder-open-inverse"
-    menu_order = get_menu_order("collection")
-    items = [
-        CollectionViewSet,
-        WebSiteConfigurationViewSet,
-        MinioConfigurationViewSet,
-    ]
-
-
-register_snippet(CollectionViewSetGroup)

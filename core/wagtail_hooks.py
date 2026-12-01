@@ -1,14 +1,47 @@
 from django.templatetags.static import static
 from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
 from wagtail import hooks
 from wagtail.admin.navigation import get_site_for_user
 from wagtail.admin.site_summary import SummaryItem
+from wagtail.snippets.models import register_snippet
+from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
 from article.models import Article
+from article.wagtail_hooks import ArticleSnippetViewSet, ArticleWebPageSnippetViewSet
 from collection.models import Collection
+from collection.wagtail_hooks import CollectionViewSet, WebSiteConfigurationViewSet
 from config.menu import WAGTAIL_MENU_APPS_ORDER, get_menu_order
+from files_storage.wagtail_hooks import MinioConfigurationViewSet
+from issue.wagtail_hooks import IssueSnippetViewSet, TOCSnippetViewSet
 from journal.models import Journal
+from journal.wagtail_hooks import JournalCollectionViewSet, JournalViewSet
 from team.authorization import get_user_accessible_apps
+
+
+class CatalogViewSetGroup(SnippetViewSetGroup):
+    menu_label = _("Catalog")
+    menu_name = "catalog"
+    items = (
+        CollectionViewSet,
+        JournalViewSet,
+        IssueSnippetViewSet,
+        ArticleSnippetViewSet,
+        JournalCollectionViewSet,
+        TOCSnippetViewSet,
+        ArticleWebPageSnippetViewSet,
+    )
+
+
+class SharedSettingsViewSetGroup(SnippetViewSetGroup):
+    menu_label = _("Shared settings")
+    menu_name = "shared-settings"
+    menu_icon = "cogs"
+    items = (WebSiteConfigurationViewSet, MinioConfigurationViewSet)
+
+
+register_snippet(CatalogViewSetGroup)
+register_snippet(SharedSettingsViewSetGroup)
 
 
 @hooks.register("construct_homepage_summary_items", order=1)
@@ -89,10 +122,6 @@ def remove_menu_items(request, menu_items):
     accessible_apps = get_user_accessible_apps(user)
     menu_to_app_mapping = {
         "upload": "upload",
-        "articles": "article",
-        "journals": "journal",
-        "issues": "issue",
-        "collections": "collection",
         "team": "team",
         "institutions": "institution",
         "locations": "location",

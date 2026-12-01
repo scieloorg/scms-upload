@@ -5272,6 +5272,10 @@ msgstr "Gestão de erros"
 msgid "Clear"
 msgstr "Limpar"
 
+#: core/wagtail_hooks.py
+msgid "Catalog"
+msgstr "Catálogo"
+
 #: migration/wagtail_hooks.py
 msgid "Classic site migration"
 msgstr "Migração do site clássico"
@@ -5308,10 +5312,22 @@ msgstr "Processos de fascículos"
 msgid "Article processes"
 msgstr "Processos de artigos"
 
+#: collection/wagtail_hooks.py
+msgid "QA and public sites"
+msgstr "Sites QA e públicos"
+
+#: files_storage/wagtail_hooks.py
+msgid "MinIO storage"
+msgstr "Armazenamento MinIO"
+
 #: proc/wagtail_hooks.py
 msgctxt "admin menu"
 msgid "Processing"
 msgstr "Processamento"
+
+#: core/wagtail_hooks.py
+msgid "Shared settings"
+msgstr "Configurações compartilhadas"
 
 #: migration/wagtail_hooks.py
 msgid "Migrated records"
@@ -5328,3 +5344,7 @@ msgstr "Dados de origem"
 #: migration/wagtail_hooks.py
 msgid "Diagnostics"
 msgstr "Diagnóstico"
+
+#: article/wagtail_hooks.py
+msgid "Article URLs"
+msgstr "URLs dos artigos"
