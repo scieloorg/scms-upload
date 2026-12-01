@@ -19,7 +19,7 @@ class GetRecordByPidV3Tests(TestCase):
             pid_in_xml="V3-LEGACY",
         )
 
-        with patch.object(PidProviderXML, "get_best_match") as best_match:
+        with patch("pid_provider.models.get_best_match") as best_match:
             with self.assertRaises(PidProviderXML.DoesNotExist):
                 PidProviderXML.get_record_by_pid_v3(MagicMock(v3="V3-LEGACY"))
 
@@ -35,8 +35,9 @@ class GetRecordByPidV3Tests(TestCase):
             pid_in_xml="V3-SHARED",
         )
 
-        with patch.object(
-            PidProviderXML, "get_best_match", return_value={"registered": registered}
+        with patch(
+            "pid_provider.models.get_best_match",
+            return_value={"registered": registered},
         ) as best_match:
             result = PidProviderXML.get_record_by_pid_v3(MagicMock(v3="V3-SHARED"))
 
