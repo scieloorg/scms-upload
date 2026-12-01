@@ -4,6 +4,7 @@ import sys
 from django.utils.translation import gettext_noop
 from packtools.sps.validation import xml_validator as packtools_xml_data_checker
 
+from core.utils.reference_index import defer_reference_index_update
 from upload.models import XMLError, XMLErrorReport, XMLInfo, XMLInfoReport, choices
 
 
@@ -62,56 +63,63 @@ class XMLDataChecker:
         )
 
     def validate(self):
-        try:
-            index = None
-            operation = self.package.start(self.user, "xml data validation")
-            XMLInfo.objects.filter(report__package=self.package).delete()
-            XMLError.objects.filter(report__package=self.package).delete()
-            for response in packtools_xml_data_checker.validate_xml_content(
-                self.xmltree, self.params
-            ):
-                group = response["group"]
-                results = response["items"]
-                try:
-                    for index, result in enumerate(results):
-                        if not result:
-                            continue
-                        self._handle_result(group, result, index)
-                except Exception as exc:
-                    exc_type, exc_value, exc_traceback = sys.exc_info()
-                    logging.exception(exc)
-                    self._handle_exception({"group": group, "exception": exc, "exc_traceback": exc_traceback})
+        with defer_reference_index_update(self.package):
+            try:
+                index = None
+                operation = self.package.start(self.user, "xml data validation")
+                XMLInfo.objects.filter(report__package=self.package).delete()
+                XMLError.objects.filter(report__package=self.package).delete()
+                for response in packtools_xml_data_checker.validate_xml_content(
+                    self.xmltree, self.params
+                ):
+                    group = response["group"]
+                    results = response["items"]
+                    try:
+                        for index, result in enumerate(results):
+                            if not result:
+                                continue
+                            self._handle_result(group, result, index)
+                    except Exception as exc:
+                        exc_type, exc_value, exc_traceback = sys.exc_info()
+                        logging.exception(exc)
+                        self._handle_exception(
+                            {
+                                "group": group,
+                                "exception": exc,
+                                "exc_traceback": exc_traceback,
+                            }
+                        )
 
-            for error_report in self.package.xml_error_report.all():
-                if error_report.xml_error.count():
-                    error_report.finish_validations()
-                else:
-                    error_report.delete()
+                for error_report in self.package.xml_error_report.all():
+                    if error_report.xml_error.count():
+                        error_report.finish_validations()
+                    else:
+                        error_report.delete()
 
-            # devido às tarefas serem executadas concorrentemente,
-            # necessário registrar as tarefas finalizadas
-            if self.info_report:
-                self.info_report.finish_validations()
+                # devido às tarefas serem executadas concorrentemente,
+                # necessário registrar as tarefas finalizadas
+                if self.info_report:
+                    self.info_report.finish_validations()
 
-            operation.finish(
-                self.user,
-                completed=True,
-                detail={},
-            )
-            return True
-        except Exception as e:
-            exc_type, exc_value, exc_traceback = sys.exc_info()
-            operation = self.package.start(self.user, f"result {index}")
-            detail = {}
-            detail.update(result)
-            detail["len"] = {k: len(v) for k, v in result.items() if v}
-            operation.finish(
-                self.user,
-                completed=False,
-                exception=e,
-                exc_traceback=exc_traceback,
-                detail=detail,
-            )
+                operation.finish(
+                    self.user,
+                    completed=True,
+                    detail={},
+                )
+                return True
+            except Exception as e:
+                exc_type, exc_value, exc_traceback = sys.exc_info()
+                operation = self.package.start(self.user, f"result {index}")
+                detail = {}
+                detail.update(result)
+                detail["len"] = {k: len(v) for k, v in result.items() if v}
+                operation.finish(
+                    self.user,
+                    completed=False,
+                    exception=e,
+                    exc_traceback=exc_traceback,
+                    detail=detail,
+                )
 
     def _handle_result(self, group, result, index):
         try:
@@ -122,7 +130,7 @@ class XMLDataChecker:
                     self.create_info_report()
                 report = self.info_report
             else:
-                report = self.create_error_report(group or '')
+                report = self.create_error_report(group or "")
 
             validation_result = report.add_validation_result(
                 status=status_,
@@ -130,7 +138,9 @@ class XMLDataChecker:
                 data=result,
                 subject=subject,
             )
-            attribute = "/".join([item for item in (result.get("item"), result.get("sub_item")) if item])
+            attribute = "/".join(
+                [item for item in (result.get("item"), result.get("sub_item")) if item]
+            )
             validation_result.focus = result.get("title")
             validation_result.attribute = attribute
             validation_result.parent = result.get("parent")
