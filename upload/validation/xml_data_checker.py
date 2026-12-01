@@ -132,11 +132,13 @@ class XMLDataChecker:
             else:
                 report = self.create_error_report(group or "")
 
-            validation_result = report.add_validation_result(
+            validation_result = report.ValidationResultClass(
+                report=report,
+                creator=report.creator,
                 status=status_,
                 message=result.get("message") or result.get("advice"),
                 data=result,
-                subject=subject,
+                subject=subject or result.get("subject"),
             )
             attribute = "/".join(
                 [item for item in (result.get("item"), result.get("sub_item")) if item]

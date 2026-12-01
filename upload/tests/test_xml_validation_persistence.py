@@ -4,6 +4,7 @@ from unittest.mock import Mock
 import pytest
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models.signals import post_save
 from lxml import etree
 from wagtail import hooks
 from wagtail.tasks import update_reference_index_task
@@ -88,3 +89,35 @@ def test_rollback_discards_the_reindex_callback(
 
     index_updates.assert_not_called()
     assert not XMLInfo.objects.filter(report__package=checker.package).exists()
+
+
+@pytest.mark.parametrize("status", ["OK", "ERROR"])
+def test_result_is_saved_once_with_all_fields(checker, status):
+    model = XMLInfo if status == "OK" else XMLError
+    result = {
+        **RESULT,
+        "response": status,
+        "advice": "Use the expected identifier",
+        "expected_value": "f1",
+        "got_value": "figure1",
+    }
+    saved = []
+
+    def record_save(sender, instance, created, **kwargs):
+        saved.append((created, instance.report_id, instance.focus, instance.attribute))
+
+    post_save.connect(record_save, sender=model)
+    try:
+        finding = checker._handle_result("fig", result, 0)
+    finally:
+        post_save.disconnect(record_save, sender=model)
+
+    assert finding is not None
+    finding.refresh_from_db()
+    assert saved == [(True, finding.report_id, result["title"], "fig/@id")]
+    assert finding.data == result
+    if status != "OK":
+        assert finding.advice == result["advice"]
+        assert finding.expected_value == result["expected_value"]
+        assert finding.got_value == result["got_value"]
+        assert finding.reaction == choices.ER_REACTION_FIX
