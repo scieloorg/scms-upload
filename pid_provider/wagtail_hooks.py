@@ -2,7 +2,6 @@ from django.utils.translation import gettext_lazy as _
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
-from config.menu import get_menu_order
 from core.users.permission_policies import (
     SuperuserOnlySnippetViewSetMixin,
     TeamScopedSnippetViewSetMixin,
@@ -232,7 +231,6 @@ class PidProviderViewSetGroup(SnippetViewSetGroup):
     menu_label = _("Pid Provider")
     menu_name = "pid-provider"
     menu_icon = "folder-open-inverse"
-    menu_order = get_menu_order("pid_provider")
     items = (
         PidProviderXMLViewSet,
         OtherPidViewSet,

@@ -6,7 +6,6 @@ from wagtail.admin.ui.tables import TitleColumn
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
-from config.menu import get_menu_order
 from core.admin_menu import SectionedSnippetViewSetGroup
 from core.users.permission_policies import (
     TeamScopedCopyView,
@@ -556,7 +555,6 @@ class UploadViewSetGroup(SectionedSnippetViewSetGroup):
         ValidationResultsViewSetGroup,
         UploadSettingsViewSetGroup,
     ]
-    menu_order = get_menu_order("upload")
 
 
 register_snippet(UploadViewSetGroup)

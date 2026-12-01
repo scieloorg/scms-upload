@@ -9,7 +9,6 @@ from kombu.utils.json import loads
 from wagtail import hooks
 from wagtail_modeladmin.options import ModelAdmin, ModelAdminGroup, modeladmin_register
 
-from config.menu import get_menu_order
 from django_celery_beat.models import (
     ClockedSchedule,
     CrontabSchedule,
@@ -191,7 +190,6 @@ class TasksModelsAdminGroup(ModelAdminGroup):
     menu_label = _("Scheduled tasks")
     menu_item_name = "scheduled-tasks"
     menu_icon = "cogs"
-    menu_order = get_menu_order("django_celery_beat")
     items = (
         PeriodicTaskAdmin,
         CrontabScheduleAdmin,

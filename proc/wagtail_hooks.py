@@ -17,7 +17,6 @@ from wagtail.snippets.views.snippets import (
     SnippetViewSetGroup,
 )
 
-from config.menu import get_menu_order
 from core.users.permission_policies import (
     SuperuserOnlySnippetViewSetMixin,
     TeamScopedSnippetViewSetMixin,
@@ -447,7 +446,6 @@ class ProcessViewSetGroup(SnippetViewSetGroup):
     menu_label = pgettext_lazy("admin menu", "Processing")
     menu_name = "processing"
     menu_icon = "folder-open-inverse"
-    menu_order = get_menu_order("processing")
     items = (
         JournalProcViewSet,
         IssueProcViewSet,

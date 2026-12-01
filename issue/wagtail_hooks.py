@@ -1,7 +1,6 @@
 from django.utils.translation import gettext_lazy as _
 from wagtail.snippets.views.snippets import SnippetViewSet
 
-from config.menu import get_menu_order
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from issue.models import TOC, Issue
 from issue.views import IssueCreateView
@@ -12,7 +11,6 @@ class IssueSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     journal_field = "journal"
     icon = "folder"
     menu_label = _("Issues")
-    menu_order = get_menu_order("issue")
     add_to_settings_menu = False
     add_to_admin_menu = False
 
@@ -55,7 +53,6 @@ class TOCSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     journal_field = "issue__journal"
     icon = "folder"
     menu_label = _("Table of contents sections")
-    menu_order = get_menu_order("issue") + 1
     add_to_settings_menu = False
     add_to_admin_menu = False
 

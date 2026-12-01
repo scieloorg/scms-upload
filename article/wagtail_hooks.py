@@ -12,7 +12,6 @@ from article.views import (
     RequestArticleChangeCreateView,
 )
 from collection.models import Collection
-from config.menu import get_menu_order
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 
 
@@ -57,7 +56,6 @@ class ArticleSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     menu_label = _("Articles")
     inspect_view_class = ArticleAdminInspectView
     menu_icon = "doc-full"
-    menu_order = get_menu_order("article")
     add_to_settings_menu = False
     list_per_page = 20
     list_display = (

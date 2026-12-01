@@ -4,7 +4,6 @@ from wagtail import hooks
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
 
-from config.menu import get_menu_order
 from core.admin_menu import SectionedSnippetViewSetGroup
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from core.views import CommonControlFieldViewSet
@@ -275,7 +274,6 @@ class MigrationViewSetGroup(SectionedSnippetViewSetGroup):
     menu_label = _("Classic site migration")
     menu_name = "migration"
     menu_icon = "folder-open-inverse"
-    menu_order = get_menu_order("migration")
     items = (
         MigratedRecordsViewSetGroup,
         MigrationSourceViewSetGroup,

@@ -3,7 +3,6 @@ from django_filters import BooleanFilter
 from wagtail.admin.filters import WagtailFilterSet
 from wagtail.snippets.views.snippets import SnippetViewSet
 
-from config.menu import get_menu_order
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from journal.models import Journal, JournalCollection, OfficialJournal
 
@@ -13,7 +12,6 @@ class OfficialJournalViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     allow_unscoped_queryset = True
     menu_label = _("Official Journals")
     menu_icon = "folder"
-    menu_order = get_menu_order("journal")
     add_to_settings_menu = False
     add_to_admin_menu = True
 
@@ -90,7 +88,6 @@ class JournalCollectionViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     journal_field = "journal"
     menu_label = _("Journal Collection")
     menu_icon = "site"
-    menu_order = get_menu_order("journal_collection")
     add_to_settings_menu = False
 
     list_display = (
