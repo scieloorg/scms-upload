@@ -5271,3 +5271,60 @@ msgstr "Gestão de erros"
 #: article/templates/article/report/data_availability.html:43
 msgid "Clear"
 msgstr "Limpar"
+
+#: migration/wagtail_hooks.py
+msgid "Classic site migration"
+msgstr "Migração do site clássico"
+
+#: migration/wagtail_hooks.py
+msgid "Migrated journals"
+msgstr "Revistas migradas"
+
+#: migration/wagtail_hooks.py
+msgid "Migrated issues"
+msgstr "Fascículos migrados"
+
+#: migration/wagtail_hooks.py
+msgid "Migrated articles"
+msgstr "Artigos migrados"
+
+#: migration/wagtail_hooks.py
+msgid ".id records"
+msgstr "Registros .id"
+
+#: proc/wagtail_hooks.py
+msgid "Migration problem reports"
+msgstr "Relatório de problemas da migração"
+
+#: proc/wagtail_hooks.py
+msgid "Journal processes"
+msgstr "Processos de revistas"
+
+#: proc/wagtail_hooks.py
+msgid "Issue processes"
+msgstr "Processos de fascículos"
+
+#: proc/wagtail_hooks.py
+msgid "Article processes"
+msgstr "Processos de artigos"
+
+#: proc/wagtail_hooks.py
+msgctxt "admin menu"
+msgid "Processing"
+msgstr "Processamento"
+
+#: migration/wagtail_hooks.py
+msgid "Migrated records"
+msgstr "Registros migrados"
+
+#: migration/wagtail_hooks.py
+msgid "Source files and data"
+msgstr "Arquivos e dados de origem"
+
+#: migration/wagtail_hooks.py
+msgid "Source data"
+msgstr "Dados de origem"
+
+#: migration/wagtail_hooks.py
+msgid "Diagnostics"
+msgstr "Diagnóstico"

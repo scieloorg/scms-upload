@@ -9,7 +9,6 @@ from config.menu import get_menu_order
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from core.views import CommonControlFieldViewSet
 from files_storage.wagtail_hooks import MinioConfigurationViewSet
-from migration.wagtail_hooks import ClassicWebsiteConfigurationViewSet
 
 from . import choices
 from .models import Collection, WebSiteConfiguration
@@ -91,7 +90,6 @@ class CollectionViewSetGroup(SnippetViewSetGroup):
         CollectionViewSet,
         WebSiteConfigurationViewSet,
         MinioConfigurationViewSet,
-        ClassicWebsiteConfigurationViewSet,
     ]
 
 

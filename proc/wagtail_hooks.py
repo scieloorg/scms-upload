@@ -1,6 +1,7 @@
 import django_filters
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 from wagtail import hooks
 from wagtail.snippets.models import register_snippet
 from django.contrib.auth import get_user_model
@@ -89,7 +90,7 @@ class HTMLXMLFilterSet(django_filters.FilterSet):
 class JournalProcViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     model = JournalProc
     collection_field = "collection"
-    menu_label = _("Journal Processing")
+    menu_label = _("Journal processes")
     menu_icon = "folder"
     menu_order = 200
     add_to_settings_menu = False
@@ -123,7 +124,7 @@ class IssueProcViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet)
     model = IssueProc
     collection_field = "collection"
     inspect_view_enabled = True
-    menu_label = _("Issue Processing")
+    menu_label = _("Issue processes")
 
     menu_icon = "folder"
     menu_order = 300
@@ -269,6 +270,7 @@ class ArticleProcFilterSet(django_filters.FilterSet):
 
 class ArticleProcViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     model = ArticleProc
+    menu_label = _("Article processes")
     collection_field = "collection"
     inspect_view_enabled = True
     menu_icon = "doc-full"
@@ -403,7 +405,7 @@ class ProblemReportViewSet(SnippetViewSet):
     add_view_class = ProblemReportCreateView
     edit_view_class = ProblemReportEditView
     inspect_view_class = ProblemReportInspectView
-    menu_label = _("Problem reports")
+    menu_label = _("Migration problem reports")
     inspect_view_enabled = True
     menu_icon = "warning"
     menu_order = 200
@@ -442,7 +444,8 @@ class ProblemReportViewSet(SnippetViewSet):
 
 
 class ProcessViewSetGroup(SnippetViewSetGroup):
-    menu_label = _("Processing")
+    menu_label = pgettext_lazy("admin menu", "Processing")
+    menu_name = "processing"
     menu_icon = "folder-open-inverse"
     menu_order = get_menu_order("processing")
     items = (
@@ -452,7 +455,6 @@ class ProcessViewSetGroup(SnippetViewSetGroup):
         SPSPkgViewSet,
         HTMLXMLViewSet,
         ProcReportViewSet,
-        ProblemReportViewSet,
     )
 
 
