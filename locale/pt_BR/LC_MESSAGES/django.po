@@ -5276,6 +5276,18 @@ msgstr "Limpar"
 msgid "Catalog"
 msgstr "Catálogo"
 
+#: core/wagtail_hooks.py
+msgid "Site files"
+msgstr "Arquivos do site"
+
+#: core/wagtail_hooks.py
+msgid "Wagtail reports"
+msgstr "Relatórios do Wagtail"
+
+#: core/wagtail_hooks.py
+msgid "System administration"
+msgstr "Administração do sistema"
+
 #: migration/wagtail_hooks.py
 msgid "Classic site migration"
 msgstr "Migração do site clássico"
