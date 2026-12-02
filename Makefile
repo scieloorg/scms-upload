@@ -115,7 +115,7 @@ django_migrate_fresh_migrations: ## Run makemigrations and migrate from django c
 	$(DOCKER_COMPOSE) -f $(compose) run --rm django bash -c 'python manage.py makemigrations && python manage.py migrate'
 
 django_makemessages: ## Run ./manage.py makemessages $(compose)
-	$(DOCKER_COMPOSE) -f $(compose) run --rm django python manage.py makemessages --all
+	$(DOCKER_COMPOSE) -f $(compose) run --rm django python manage.py makemessages --all --no-obsolete
 
 django_compilemessages: ## Run ./manage.py compilemessages $(compose)
 	$(DOCKER_COMPOSE) -f $(compose) run --rm django python manage.py compilemessages 
