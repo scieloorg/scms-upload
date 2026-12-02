@@ -83,4 +83,6 @@ RUN chmod +x /start-flower
 # copy application code to WORKDIR
 COPY . ${APP_HOME}
 
+RUN django-admin compilemessages
+
 ENTRYPOINT ["/entrypoint"]
