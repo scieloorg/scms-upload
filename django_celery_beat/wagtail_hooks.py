@@ -2,7 +2,6 @@ from celery import current_app
 from django.conf import settings
 from django.contrib import messages
 from django.db.models import Case, Value, When
-from django.template.defaultfilters import pluralize
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
 from kombu.utils.json import loads
@@ -20,6 +19,7 @@ from django_celery_beat.models import (
 from django_celery_beat.utils import is_database_scheduler
 
 from .button_helper import PeriodicTaskHelper
+from .task_messages import task_run_message, task_update_message
 
 
 class PeriodicTaskAdmin(ModelAdmin):
@@ -60,15 +60,7 @@ class PeriodicTaskAdmin(ModelAdmin):
         """Send message about action to user.
         `verb` should shortly describe what have changed (e.g. 'enabled').
         """
-        self.message_user(
-            request,
-            _("{0} task{1} {2} successfully {3}").format(
-                rows_updated,
-                pluralize(rows_updated),
-                pluralize(rows_updated, _("was,were")),
-                verb,
-            ),
-        )
+        self.message_user(request, task_update_message(rows_updated, verb))
 
     def enable_tasks(self, request, queryset):
         rows_updated = queryset.update(enabled=True)
@@ -122,7 +114,7 @@ class PeriodicTaskAdmin(ModelAdmin):
 
             self.message_user(
                 request,
-                _('task "{0}" not found'.format(not_found_task_name)),
+                _('task "{0}" not found').format(not_found_task_name),
                 level=messages.ERROR,
             )
             return
@@ -143,14 +135,7 @@ class PeriodicTaskAdmin(ModelAdmin):
             for task, args, kwargs, queue, periodic_task_name in tasks
         ]
         tasks_run = len(task_ids)
-        self.message_user(
-            request,
-            _("{0} task{1} {2} successfully run").format(
-                tasks_run,
-                pluralize(tasks_run),
-                pluralize(tasks_run, _("was,were")),
-            ),
-        )
+        self.message_user(request, task_run_message(tasks_run))
 
     run_tasks.short_description = _("Run selected tasks")
 
