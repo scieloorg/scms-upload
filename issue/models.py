@@ -14,6 +14,7 @@ from wagtailautocomplete.edit_handlers import AutocompletePanel
 
 from core.models import CommonControlField, IssuePublicationDate
 from core.utils.requester import fetch_data
+from issue.duplicates import get_duplicates as get_issue_duplicates
 from issue.forms import IssueForm, TOCForm
 from journal.models import Journal, JournalSection
 
@@ -307,12 +308,11 @@ class Issue(CommonControlField, IssuePublicationDate):
 
     @classmethod
     def get_duplicates(cls, journal=None):
-        base_filter = {}
-        if journal:
-            base_filter["journal"] = journal
-        return cls.objects.filter(**base_filter).values(
-            "journal", "volume", "number", "supplement"
-        ).annotate(count=Count("id")).filter(count__gt=1)
+        """
+        Grupos de Issue com os mesmos journal, volume, number e supplement;
+        ver issue.duplicates
+        """
+        return get_issue_duplicates(cls, journal)
 
 
 class TOC(CommonControlField, ClusterableModel):
