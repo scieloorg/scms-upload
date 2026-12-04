@@ -68,17 +68,17 @@ minio==7.2.20  # UPGRADE de 7.2.8
 # ========================================
 # XML Processing & Data Parsing
 # ========================================
-lxml==6.1.1  # https://github.com/lxml/lxml
-feedparser==6.0.12
+lxml==6.2.1  # https://github.com/lxml/lxml
+feedparser==6.0.14
 langdetect==1.0.9
 
 # ========================================
 # HTTP & Networking
 # ========================================
-aiohttp==3.14.3  # Async HTTP client
-urllib3==2.7.0  # Exigido por packtools
+aiohttp==3.14.5  # Async HTTP client
+urllib3==2.8.0  # Exigido por packtools
 requests==2.34.2
-tornado>=6.5.2  # Pinned by Snyk
+tornado>=6.6.2  # Pinned by Snyk
 
 # ========================================
 # Localization
