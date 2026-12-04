@@ -20,6 +20,8 @@ from journal.exceptions import (
     MissionCreateOrUpdateError,
     MissionGetError,
     SubjectCreationOrUpdateError,
+    JournalCurrentCollectionsError,
+    JournalHistoryNotFoundError,
 )
 from journal.forms import OfficialJournalForm
 from location.models import Location
@@ -1020,6 +1022,78 @@ class JournalCollection(CommonControlField, ClusterableModel):
 
     def __str__(self):
         return f"{self.collection} {self.journal}"
+
+    @property
+    def last_event(self):
+        """
+        Evento mais recente do periódico na coleção (JournalHistory).
+
+        year / month / day são texto: a ordem é numérica (ex.: mês "10"
+        depois de "9"); na mesma data, INTERRUPTED prevalece sobre ADMITTED.
+        """
+        events = list(self.journal_history.all())
+        if not events:
+            return None
+        return max(events, key=_journal_history_sort_key)
+
+    def is_current(self):
+        """
+        Coleção vigente do periódico: o evento mais recente na coleção é a
+        admissão (ADMITTED); periódico com indexação interrompida não é
+        vigente.
+
+        Raises:
+            JournalHistoryNotFoundError: sem histórico na coleção
+        """
+        last_event = self.last_event
+        if not last_event:
+            raise JournalHistoryNotFoundError(self)
+        return last_event.event_type == "ADMITTED"
+
+    @classmethod
+    def get_current_collections(cls, journal):
+        """
+        Coleções vigentes do periódico, ordenadas pelo acrônimo: um pacote
+        ingressado uma única vez é publicado em todas elas.
+
+        Todas as coleções são avaliadas; ao final, se a situação de alguma
+        não pôde ser identificada (ex.: sem histórico), levanta
+        JournalCurrentCollectionsError com as coleções vigentes
+        identificadas (current_collections) e os motivos (errors).
+        """
+        items = (
+            cls.objects.filter(journal=journal, collection__isnull=False)
+            .select_related("collection")
+            .prefetch_related("journal_history")
+        )
+        current_collections = []
+        errors = []
+        for item in items:
+            try:
+                if item.is_current():
+                    current_collections.append(item.collection)
+            except JournalHistoryNotFoundError as e:
+                errors.append(e)
+        current_collections.sort(key=lambda collection: collection.acron or "")
+        if errors:
+            raise JournalCurrentCollectionsError(journal, current_collections, errors)
+        return current_collections
+
+
+def _to_int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _journal_history_sort_key(event):
+    return (
+        _to_int(event.year),
+        _to_int(event.month),
+        _to_int(event.day),
+        event.event_type == "INTERRUPTED",
+    )
 
 
 class JournalHistory(CommonControlField):
