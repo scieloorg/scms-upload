@@ -11,7 +11,11 @@ def build_issue(builder, bundle_id, issue, issue_pid):
     builder.add_identification(volume, number, supplement)
     builder.add_order(order=int(issue.order))
     builder.add_pid(pid=issue_pid)
-    builder.add_publication_date(year=year, start_month=None, end_month=None)
+    builder.add_publication_date(
+        year=year,
+        start_month=issue.publication_initial_month_number,
+        end_month=issue.publication_final_month_number,
+    )
     # TODO obj_setter.has_docs(self)
     # builder.has_docs(documents)
     builder.identify_outdated_ahead()
