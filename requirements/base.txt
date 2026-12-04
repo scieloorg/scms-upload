@@ -39,7 +39,7 @@ django-redis==5.4.0  # https://github.com/jazzband/django-redis
 # ========================================
 # Django REST Framework
 # ========================================
-djangorestframework==3.16.1  # UPGRADE de 3.15.2
+djangorestframework==3.18.3  # UPGRADE de 3.16.1 (wagtail 8.1 requer >=3.18)
 djangorestframework-simplejwt==5.5.1  # UPGRADE de 5.3.1
 
 # ========================================
@@ -53,12 +53,12 @@ flower==2.0.1  # https://github.com/mher/flower
 # ========================================
 # Wagtail CMS
 # ========================================
-wagtail==7.4.3  # https://github.com/wagtail/wagtail
+wagtail==8.1  # https://github.com/wagtail/wagtail
 wagtail-django-recaptcha==2.2.0  # UPGRADE de 2.1.1
-wagtailmenus==3.1.9
-wagtail-localize==1.12.2  # UPGRADE de 1.9.0
-wagtail-modeladmin==2.2.0  # UPGRADE de 2.0.0
-wagtail-autocomplete==0.12.0  # UPGRADE de 0.11.0
+wagtailmenus==4.2.0  # UPGRADE de 3.1.9 (suporte a wagtail 8)
+wagtail-localize==1.15  # UPGRADE de 1.12.2
+wagtail-modeladmin==2.5.0  # UPGRADE de 2.2.0
+wagtail-autocomplete==1.0.0  # UPGRADE de 0.12.0
 
 # ========================================
 # Database & Storage
@@ -108,4 +108,4 @@ xlwt==1.3.0  # PENDENTE — fora do escopo deste bump (decisão de remoção em 
 # ========================================
 # Two Factor Authentication
 # ========================================
-wagtail-2fa-new==1.8.0  # https://pypi.org/project/wagtail-2fa-new/ - NOVA ADIÇÃO
+wagtail-2fa==2.0.0  # https://pypi.org/project/wagtail-2fa/ - substitui wagtail-2fa-new 1.8.0 (suporte a wagtail 8; requer django-otp>=1.7)
