@@ -27,7 +27,7 @@ hiredis==3.0.0  # https://github.com/redis/hiredis-py
 # ========================================
 # Django Core
 # ========================================
-django==5.2.7  # UPGRADE de 5.2.3
+django==5.2.20  # UPGRADE de 5.2.7
 django-environ==0.12.0  # https://github.com/joke2k/django-environ - UPGRADE de 0.11.2
 django-model-utils==5.0.0  # https://github.com/jazzband/django-model-utils - UPGRADE de 4.5.1 (major - testar managers/utils customizados)
 django-allauth==65.12.1  # https://github.com/pennersr/django-allauth - UPGRADE de 65.10.0
