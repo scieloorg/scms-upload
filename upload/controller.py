@@ -25,6 +25,7 @@ from proc.models import IssueProc
 from team.models import get_user_membership_ids
 from upload.article_changes import prepare_change_requests
 from upload.models import (
+    get_issue_procs_of_current_collections,
     NEWER_DOCUMENT,
     Package,
     PkgValidationResult,
@@ -175,6 +176,7 @@ class UploadIssueDataChecker(IssueDataChecker):
         issue = self.get_or_fetch()
         if issue and IssueProc.objects.filter(issue=issue).exists():
             response["issue"] = issue
+            self.check_current_collections(issue)
             return
 
         response["issue"] = None
@@ -183,6 +185,20 @@ class UploadIssueDataChecker(IssueDataChecker):
         if issue:
             self.raise_issue_pid_error(issue)
         self.raise_error()
+
+    def check_current_collections(self, issue):
+        """
+        O pacote é publicado em todas as coleções vigentes do periódico:
+        cada uma requer o PID do fascículo (IssueProc) obtido do core.
+        Todas as coleções são avaliadas; ao final, levanta PackageDataError
+        com os motivos de bloqueio.
+        """
+        issue_procs, errors = get_issue_procs_of_current_collections(
+            self._journal, issue
+        )
+        if errors:
+            raise PackageDataError("; ".join(str(e) for e in errors))
+        return issue_procs
 
     def raise_issue_pid_error(self, issue):
         """Fascículo registrado, mas sem PID informado pelo core."""
