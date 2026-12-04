@@ -15,12 +15,16 @@ from upload.tasks import task_publish_article
 @pytest.mark.parametrize("published", [False, True])
 def test_task_records_destination_result_instead_of_celery_completion(published):
     manager = Mock()
-    manager.article.is_available_on_website.return_value = {"valid": True}
+    # Article da coleção (PackageInCollection)
+    manager.in_collection.return_value.article.is_available_on_website.return_value = {
+        "valid": True
+    }
     operation = Mock()
 
     with (
         patch("upload.tasks._get_user"),
         patch("upload.tasks.Package.objects.get", return_value=manager),
+        patch("upload.tasks.Collection.objects.get"),
         patch("upload.tasks.UploadProcResult.create", return_value=operation),
         patch(
             "upload.tasks.publication.publish_article_on_collection_websites",
