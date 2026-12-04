@@ -345,3 +345,29 @@ class UploadIssueDataCheckerTests(TestCase):
         self._checker().check(response)
         self.assertEqual(response["issue"], self.issue)
         mock_fetch.assert_not_called()
+
+    @patch("proc.source_core_api.fetch_and_create_issues")
+    def test_rejects_current_collection_without_history_or_issue_pid(self, mock_fetch):
+        # o pacote vai para todas as coleções vigentes: todas são avaliadas e
+        # os motivos de bloqueio são informados ao final
+        from upload.controller import PackageDataError
+
+        IssueProc.objects.create(
+            creator=self.user, collection=self.collection, issue=self.issue,
+            pid="1234-567820240001",
+        )
+        psi = Collection.get_or_create(acron="psi", name="SciELO Psi", user=self.user)
+        JournalHistory.create(
+            self.user,
+            JournalCollection.create(self.user, psi, self.journal),
+            "ADMITTED", "2001", "1", "1",
+        )
+        arg = Collection.get_or_create(acron="arg", name="SciELO Argentina", user=self.user)
+        JournalCollection.create(self.user, arg, self.journal)
+
+        response = {}
+        with self.assertRaises(PackageDataError) as ctx:
+            self._checker().check(response)
+        message = str(ctx.exception)
+        self.assertIn("arg", message)
+        self.assertIn("for the collection psi", message)
