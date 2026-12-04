@@ -32,6 +32,7 @@ from upload.controller import (
 )
 from upload.models import (
     Package,
+    PackageCollectionsError,
     PackageZip,
     UploadProcResult,
     UploadValidator,
@@ -566,10 +567,17 @@ def task_upload_workflow_publish_article(
         ensure_journal_data_is_updated(user, journal, force_journal_publication)
         ensure_issue_data_is_updated(user, issue, force_issue_publication)
 
-        article.create_or_update_article_collections(user)
-
-        for collection in journal.collections:
-            # publica o artigo em cada coleção a que ele pertence
+        # o pacote é publicado em cada coleção vigente do periódico, com o
+        # XML / SPSPkg / Article da coleção (PackageInCollection)
+        items, errors = manager.get_packages_in_collections()
+        for item in items:
+            if not item.article:
+                errors.append(
+                    ValueError(f"Article was not created for {item.collection_acron}")
+                )
+                continue
+            item.article.create_or_update_article_collections(user)
+            collection = item.collection
             task_publish_article.delay(
                 user_id,
                 username,
@@ -581,6 +589,9 @@ def task_upload_workflow_publish_article(
                 force_journal_publication=force_journal_publication,
                 force_issue_publication=force_issue_publication,
             )
+        if errors:
+            # as coleções sem impedimento são publicadas
+            raise PackageCollectionsError(manager, errors)
 
     except Exception as e:
         exc_type, exc_value, exc_traceback = sys.exc_info()
@@ -654,12 +665,9 @@ def task_publish_article(
         }
         op_main.save(update_fields=["detail"])
 
-        article = manager.article
-        collection = (
-            article.article_collections.filter(collection_id=collection_id)
-            .first()
-            .collection
-        )
+        collection = Collection.objects.get(pk=collection_id)
+        # Article da coleção (PackageInCollection)
+        article = manager.in_collection(collection).article or manager.article
 
         responses = publication.publish_article_on_collection_websites(
             user,

@@ -21,9 +21,11 @@ from journal.models import Journal
 from package.models import update_zip_file
 from pid_provider.requester import PidRequester
 from proc.controller import IssueDataChecker, JournalDataChecker
+from proc.models import IssueProc
 from team.models import get_user_membership_ids
 from upload.article_changes import prepare_change_requests
 from upload.models import (
+    get_issue_procs_of_current_collections,
     NEWER_DOCUMENT,
     Package,
     PkgValidationResult,
@@ -165,16 +167,54 @@ class UploadIssueDataChecker(IssueDataChecker):
         )
 
     def check(self, response):
-        """Executa a verificação completa de issue e atualiza response."""
+        """
+        Executa a verificação completa de issue e atualiza response.
+
+        O fascículo tem que ter PID (IssueProc) obtido do core; o Upload não
+        gera o PID do fascículo.
+        """
         issue = self.get_or_fetch()
-        if issue:
+        if issue and IssueProc.objects.filter(issue=issue).exists():
             response["issue"] = issue
+            self.check_current_collections(issue)
             return
 
         response["issue"] = None
         if self.core_communication_error:
             response["core_communication_error"] = True
+        if issue:
+            self.raise_issue_pid_error(issue)
         self.raise_error()
+
+    def check_current_collections(self, issue):
+        """
+        O pacote é publicado em todas as coleções vigentes do periódico:
+        cada uma requer o PID do fascículo (IssueProc) obtido do core.
+        Todas as coleções são avaliadas; ao final, levanta PackageDataError
+        com os motivos de bloqueio.
+        """
+        issue_procs, errors = get_issue_procs_of_current_collections(
+            self._journal, issue
+        )
+        if errors:
+            raise PackageDataError("; ".join(str(e) for e in errors))
+        return issue_procs
+
+    def raise_issue_pid_error(self, issue):
+        """Fascículo registrado, mas sem PID informado pelo core."""
+        if self.core_communication_error:
+            raise PackageDataError(
+                _(
+                    "CORE COMMUNICATION FAILURE: Could not get the PID of the issue {}. "
+                    "The core API is unreachable."
+                ).format(issue)
+            )
+        raise PackageDataError(
+            _(
+                "The issue {} has no PID registered on core.scielo.org. "
+                "Register the issue PID (legacy issue) on core.scielo.org. {}"
+            ).format(issue, "; ".join(str(e) for e in self.core_issue_errors))
+        )
 
 
 def reject_change_packages(user, packages, error):

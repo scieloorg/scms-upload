@@ -2076,12 +2076,24 @@ class IssueProc(BaseProc, ClusterableModel):
     )
 
     @staticmethod
-    def create_from_journal_proc_and_issue(user, journal_proc, issue):
-        issue_pid_suffix = issue.issue_pid_suffix
+    def create_from_journal_proc_and_issue(user, journal_proc, issue, pid):
+        """
+        Cria IssueProc com o PID do fascículo obtido do core.
+
+        O PID do fascículo não é montado pelo Upload.
+
+        Raises:
+            IssuePidNotFoundError: pid não informado
+        """
+        if not pid:
+            raise exceptions.IssuePidNotFoundError(
+                issue,
+                [journal_proc.collection and journal_proc.collection.acron],
+            )
         issue_proc = IssueProc.get_or_create(
             user,
             journal_proc.collection,
-            pid=f"{journal_proc.pid}{issue.publication_year}{issue_pid_suffix}",
+            pid=pid,
         )
         issue_proc.issue = issue
         issue_proc.journal_proc = journal_proc
@@ -2670,9 +2682,38 @@ class IssueProc(BaseProc, ClusterableModel):
         return tracker_choices.PROGRESS_STATUS_PENDING
 
     @staticmethod
-    def get_issue_pid(issue):
-        issue_proc = IssueProc.objects.filter(issue=issue).first()
-        return issue_proc.pid if issue_proc else None
+    def get_issue_pid(issue, collection=None):
+        """
+        PID do fascículo (obtido do core e registrado em IssueProc).
+
+        Sem ``collection``, o PID tem que ser o mesmo em todas as coleções
+        do fascículo; não é escolhido um IssueProc qualquer.
+
+        Returns:
+            PID do fascículo ou None, se não há IssueProc
+
+        Raises:
+            IssuePidMismatchError: PIDs diferentes entre os IssueProc
+        """
+        items = IssueProc.objects.filter(issue=issue, pid__isnull=False)
+        if collection:
+            items = items.filter(collection=collection)
+        pids = {}
+        for acron, pid in items.values_list("collection__acron", "pid"):
+            pids.setdefault(pid, []).append(acron)
+        if not pids:
+            return None
+        if len(pids) > 1:
+            raise exceptions.IssuePidMismatchError(
+                issue,
+                missing_collections=[],
+                conflicts=[],
+                multiple=[
+                    {"core_pid": None, "local_pid": pid, "collections": acrons}
+                    for pid, acrons in pids.items()
+                ],
+            )
+        return list(pids)[0]
 
     @property
     def bundle_id(self):
