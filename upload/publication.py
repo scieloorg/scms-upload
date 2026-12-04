@@ -115,7 +115,10 @@ def publish_article_on_collection_websites(
         if not qa_published:
             try:
                 qa_website = WebSiteConfiguration.get(collection=collection, purpose=QA)
-                qa_published = check_article_is_published(manager.article, qa_website)
+                qa_published = check_article_is_published(
+                    manager.in_collection(collection).article or manager.article,
+                    qa_website,
+                )
                 if not qa_published:
                     resp = destination_result(
                         QA, {"completed": False}, collection.acron
@@ -216,6 +219,7 @@ def publish_article_on_website(
                 force_update=True,
                 content_type="article",
                 bundle_id=issue_proc.bundle_id,
+                collection=collection,
             )
             return {**response, "stage": stage}
     except Exception as error:
