@@ -13,6 +13,7 @@ from django.db.models import Q
 from collection.models import Collection
 from core.utils.requester import fetch_data
 from issue.models import Issue
+from issue.publication_months import get_publication_months
 from journal.models import (
     Institution,
     Journal,
@@ -647,6 +648,11 @@ def process_issue_result(user, journal, result):
         f"process_issue_result: {journal} {result.get('volume')} {result.get('number')} {result.get('supplement')}"
     )
 
+    # meses de publicação: season ("Jan-Mar") e month ("03") do core
+    initial_month, final_month = get_publication_months(
+        result.get("season"), result.get("month")
+    )
+
     # Cria/atualiza o issue com todos os campos da API
     issue = Issue.create_or_update(
         user,
@@ -659,18 +665,9 @@ def process_issue_result(user, journal, result):
         issue_pid_suffix=result.get("issue_pid_suffix"),
         is_continuous_publishing_model=result.get("is_continuous_publishing_model"),
         total_documents=result.get("total_documents"),
+        publication_initial_month_number=initial_month,
+        publication_final_month_number=final_month,
     )
-
-    # Atualiza campos adicionais do issue se disponíveis na API
-    save = False
-    if hasattr(issue, "season") and result.get("season"):
-        issue.season = result.get("season")
-        save = True
-    if hasattr(issue, "month") and result.get("month"):
-        issue.month = result.get("month")
-        save = True
-    if save:
-        issue.save()
 
     for journal_proc in JournalProc.objects.filter(journal=journal):
         try:
