@@ -1,4 +1,4 @@
-from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from django.utils.translation import gettext, override
@@ -16,7 +16,7 @@ def test_report_is_reused_across_worker_languages_and_translated_for_display(
 ):
     user = django_user_model.objects.create_user(username="depositor")
     package = Package.objects.create(creator=user)
-    monkeypatch.setattr(Package, "xml_with_pre", SimpleNamespace(xmltree=None))
+    monkeypatch.setattr(Package, "xml_with_pre", Mock(xmltree=None, xmlpre=""))
     checker = XMLDataChecker(package, journal=None, issue=None)
     report_ids = []
     for language in ("en", "pt-br", "es"):

@@ -46,6 +46,35 @@ def test_complete_long_text_is_saved_and_displayed(
         assert 'name="reaction_' not in html
 
 
+def test_packtools_result_shows_xml_element(
+    client, report_case, report_factory, result_factory
+):
+    report_model, result_model, route = report_case
+    report = report_factory(report_model)
+    message = 'Line 87: <ref id="ref-1"> does not have <element-citation>'
+    fields = {
+        "message": message,
+        "status": choices.VALIDATION_RESULT_SUCCESS,
+        "data": {
+            "title": "element-citation",
+            "line": 87,
+            "xpath": "/article/back/ref-list/ref[1]",
+            "xml": '<ref id="ref-1">',
+            "related": [],
+            "message": message,
+        },
+    }
+    result = result_factory(report, result_model, **fields)
+
+    response = client.get(reverse(f"upload:{route}", args=[report.pk]))
+    html = response.content.decode()
+
+    assert str(escape(message)) in html
+    element = escape('<ref id="ref-1">')
+    assert f"<code>{element}</code>" in html
+    assert gettext("Approximate line: %(line)s") % {"line": 87} not in html
+
+
 @pytest.mark.parametrize(
     "status,creation,kind",
     [

@@ -3,6 +3,7 @@ import sys
 
 from django.utils.translation import gettext_noop
 from packtools.sps.validation import xml_validator as packtools_xml_data_checker
+from packtools.sps.validation.xml_node import with_file_lines
 
 from core.utils.reference_index import defer_reference_index_update
 from upload.models import XMLError, XMLErrorReport, XMLInfo, XMLInfoReport, choices
@@ -16,7 +17,9 @@ class XMLDataChecker:
         self.user = package.creator
         self.journal = journal
         self.issue = issue
-        self.xmltree = package.xml_with_pre.xmltree
+        # linhas contadas desde o início do arquivo (inclui <?xml?> e <!DOCTYPE>):
+        # result["line"] e o "Line N:" de result["message"]
+        self.xmltree = with_file_lines(package.xml_with_pre)
         self.params = {}
         self.params.update(params or {})
         self.params.update(self.get_journal_params())
