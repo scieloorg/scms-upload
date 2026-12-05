@@ -8,6 +8,10 @@
     </div>
 
     <div class="report-finding-context">
+        {% if finding.element %}
+            <span><span class="upload-field-label">{% trans "XML element" %}:</span> <code>{{ finding.element }}</code></span>
+        {% endif %}
+
         {% if finding.reference %}
             <span><span class="upload-field-label">{% trans "Reference" %}:</span> {{ finding.reference }}</span>
         {% endif %}
