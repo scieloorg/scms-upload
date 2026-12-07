@@ -1605,7 +1605,8 @@ class Package(CommonControlField, ClusterableModel):
         websites = []
         if qa or xml_changed:
             websites.append("QA")
-            new_status = choices.PS_READY_TO_PREVIEW
+            if self.status not in choices.EDITORIAL_PENDING_STATUSES:
+                new_status = choices.PS_READY_TO_PREVIEW
         if public:
             if self.sps_pkg.registered_in_core:
                 websites.append("PUBLIC")
@@ -1781,7 +1782,10 @@ class Package(CommonControlField, ClusterableModel):
                         choices.PS_PUBLISHED,
                     )
                 )
-                if not keep_editorial_approval:
+                if (
+                    not keep_editorial_approval
+                    and self.status not in choices.EDITORIAL_PENDING_STATUSES
+                ):
                     self.status = choices.PS_PREVIEW
                 self.save()
                 if self.change_role != choices.CPR_ORIGINAL:
