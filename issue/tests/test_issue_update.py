@@ -277,6 +277,18 @@ class IssueProcGetIssuePidTests(TestCase):
         self._issue_proc(self.arg, "1234-567820240001")
         self.assertEqual(IssueProc.get_issue_pid(self.issue), "1234-567820240001")
 
+    def test_ignores_issue_proc_without_pid(self):
+        self._issue_proc(self.scl, None)
+        self._issue_proc(self.arg, "")
+        self.assertFalse(IssueProc.has_issue_pid(self.issue))
+        self.assertIsNone(IssueProc.get_issue_pid(self.issue))
+
+    def test_has_issue_pid(self):
+        self._issue_proc(self.scl, "")
+        self._issue_proc(self.arg, "1234-567820240001")
+        self.assertTrue(IssueProc.has_issue_pid(self.issue))
+        self.assertEqual(IssueProc.get_issue_pid(self.issue), "1234-567820240001")
+
     def test_raises_when_collections_have_different_pids(self):
         # não escolhe um IssueProc qualquer
         from proc.exceptions import IssuePidMismatchError
@@ -345,3 +357,20 @@ class UploadIssueDataCheckerTests(TestCase):
         self._checker().check(response)
         self.assertEqual(response["issue"], self.issue)
         mock_fetch.assert_not_called()
+
+    @patch("proc.source_core_api.fetch_and_create_issues")
+    def test_rejects_issue_proc_with_empty_pid(self, mock_fetch):
+        # IssueProc sem PID não basta: falharia depois na geração do pid_v2
+        from upload.controller import PackageDataError
+
+        mock_fetch.return_value = []
+        for pid in (None, ""):
+            IssueProc.objects.all().delete()
+            IssueProc.objects.create(
+                creator=self.user, collection=self.collection, issue=self.issue,
+                pid=pid,
+            )
+            response = {}
+            with self.assertRaises(PackageDataError):
+                self._checker().check(response)
+            self.assertIsNone(response["issue"])

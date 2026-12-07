@@ -2682,6 +2682,16 @@ class IssueProc(BaseProc, ClusterableModel):
         return tracker_choices.PROGRESS_STATUS_PENDING
 
     @staticmethod
+    def with_issue_pid(issue):
+        """IssueProc do fascículo com PID preenchido (nem nulo, nem vazio)."""
+        return IssueProc.objects.filter(issue=issue, pid__isnull=False).exclude(pid="")
+
+    @staticmethod
+    def has_issue_pid(issue):
+        """True se o fascículo tem IssueProc com PID preenchido."""
+        return IssueProc.with_issue_pid(issue).exists()
+
+    @staticmethod
     def get_issue_pid(issue, collection=None):
         """
         PID do fascículo (obtido do core e registrado em IssueProc).
@@ -2695,7 +2705,7 @@ class IssueProc(BaseProc, ClusterableModel):
         Raises:
             IssuePidMismatchError: PIDs diferentes entre os IssueProc
         """
-        items = IssueProc.objects.filter(issue=issue, pid__isnull=False)
+        items = IssueProc.with_issue_pid(issue)
         if collection:
             items = items.filter(collection=collection)
         pids = {}

@@ -173,7 +173,7 @@ class UploadIssueDataChecker(IssueDataChecker):
         gera o PID do fascículo.
         """
         issue = self.get_or_fetch()
-        if issue and IssueProc.objects.filter(issue=issue).exists():
+        if issue and IssueProc.has_issue_pid(issue):
             response["issue"] = issue
             return
 

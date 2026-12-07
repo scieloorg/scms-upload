@@ -350,38 +350,38 @@ class TestIssueDataChecker(TestCase):
             user=self.user,
         )
 
-    @patch("proc.source_core_api.IssueProc.objects.filter")
+    @patch("proc.source_core_api.IssueProc.has_issue_pid")
     def test_is_local_or_remote_returns_true_when_proc_exists(self, mock_proc_filter):
         
-        mock_proc_filter.return_value.exists.return_value = True
+        mock_proc_filter.return_value = True
         issue = MagicMock()
 
         self.assertEqual("local", self.checker.is_local_or_remote(issue))
 
-    @patch("proc.source_core_api.IssueProc.objects.filter")
+    @patch("proc.source_core_api.IssueProc.has_issue_pid")
     def test_is_local_or_remote_returns_false_when_proc_does_not_exist(self, mock_proc_filter):
-        mock_proc_filter.return_value.exists.return_value = False
+        mock_proc_filter.return_value = False
         issue = MagicMock()
 
         self.assertEqual("remote", self.checker.is_local_or_remote(issue))
 
     @patch.object(IssueDataChecker, "get_or_fetch")
-    @patch("proc.source_core_api.IssueProc.objects.filter")
+    @patch("proc.source_core_api.IssueProc.has_issue_pid")
     def test_ensure_proc_exists_success(self, mock_proc_filter, mock_get_or_fetch):
         mock_issue = MagicMock()
         mock_get_or_fetch.return_value = mock_issue
-        mock_proc_filter.return_value.exists.return_value = True
+        mock_proc_filter.return_value = True
 
         result = self.checker.ensure_proc_exists(force_update=False)
 
         self.assertEqual(result, mock_issue)
 
     @patch.object(IssueDataChecker, "get_or_fetch")
-    @patch("proc.source_core_api.IssueProc.objects.filter")
+    @patch("proc.source_core_api.IssueProc.has_issue_pid")
     def test_ensure_proc_exists_raises_does_not_exist(self, mock_proc_filter, mock_get_or_fetch):
         mock_issue = MagicMock()
         mock_get_or_fetch.return_value = mock_issue
-        mock_proc_filter.return_value.exists.return_value = False
+        mock_proc_filter.return_value = False
 
         with self.assertRaises(IssueProc.DoesNotExist):
             self.checker.ensure_proc_exists(force_update=False)

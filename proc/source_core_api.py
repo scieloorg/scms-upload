@@ -511,7 +511,7 @@ class IssueDataChecker(BaseDataChecker):
         return cls(journal, publication_year, xml.volume, xml.suppl, xml.number, user)
 
     def is_local_or_remote(self, obj):
-        if not IssueProc.objects.filter(issue=obj).exists():
+        if not IssueProc.has_issue_pid(obj):
             return "remote"
         return "local"
     
@@ -557,7 +557,7 @@ class IssueDataChecker(BaseDataChecker):
         """
         issue = self.get_or_fetch(force_update)
 
-        if issue and IssueProc.objects.filter(issue=issue).exists():
+        if issue and IssueProc.has_issue_pid(issue):
             return issue
 
         raise IssueProc.DoesNotExist(
