@@ -1,525 +1,559 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-#
-#, fuzzy
+# Translations for SciELO Content Manager.
+# This file is distributed under the same license as the project.
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: SciELO Content Manager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-01-06 05:08+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
+"POT-Creation-Date: 2026-12-01 21:35-0300\n"
+"PO-Revision-Date: 2026-12-01 12:00-0300\n"
+"Last-Translator: SciELO Upload translation maintenance (assisted)\n"
+"Language-Team: it\n"
+"Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-#: django_celery_beat/admin.py:69 django_celery_beat/forms.py:55
+
+#: django_celery_beat/admin.py:70 django_celery_beat/forms.py:55
 msgid "Task (registered)"
-msgstr ""
+msgstr "Attività (registrata)"
 
-#: django_celery_beat/admin.py:73 django_celery_beat/forms.py:59
+#: django_celery_beat/admin.py:74 django_celery_beat/forms.py:59
 msgid "Task (custom)"
-msgstr ""
+msgstr "Attività (personalizzata)"
 
-#: django_celery_beat/admin.py:90 django_celery_beat/forms.py:75
+#: django_celery_beat/admin.py:91 django_celery_beat/forms.py:75
 msgid "Need name of task"
-msgstr ""
+msgstr "Serve il nome dell'attività"
 
-#: django_celery_beat/admin.py:96 django_celery_beat/forms.py:81
+#: django_celery_beat/admin.py:97 django_celery_beat/forms.py:81
 #: django_celery_beat/models.py:672
 msgid "Only one can be set, in expires and expire_seconds"
-msgstr ""
+msgstr "È possibile impostare solo uno dei campi expires ed expire_seconds"
 
-#: django_celery_beat/admin.py:106 django_celery_beat/forms.py:91
+#: django_celery_beat/admin.py:107 django_celery_beat/forms.py:91
 #, python-format
 msgid "Unable to parse JSON: %s"
-msgstr ""
+msgstr "Impossibile analizzare JSON: %s"
 
-#: django_celery_beat/admin.py:151
+#: django_celery_beat/admin.py:152
 msgid "Schedule"
-msgstr ""
+msgstr "Pianificazione"
 
-#: django_celery_beat/admin.py:167
+#: django_celery_beat/admin.py:168
 msgid "Arguments"
-msgstr ""
+msgstr "Argomenti"
 
-#: django_celery_beat/admin.py:174
+#: django_celery_beat/admin.py:175
 msgid "Execution Options"
-msgstr ""
+msgstr "Opzioni di esecuzione"
 
-#: django_celery_beat/admin.py:226 django_celery_beat/wagtail_hooks.py:69
-#, python-brace-format
-msgid "{0} task{1} {2} successfully {3}"
-msgstr ""
-
-#: django_celery_beat/admin.py:229 django_celery_beat/admin.py:310
-#: django_celery_beat/wagtail_hooks.py:72
-#: django_celery_beat/wagtail_hooks.py:153
-msgid "was,were"
-msgstr ""
-
-#: django_celery_beat/admin.py:239 django_celery_beat/wagtail_hooks.py:82
+#: django_celery_beat/admin.py:232 django_celery_beat/wagtail_hooks.py:70
 msgid "Enable selected tasks"
-msgstr ""
+msgstr "Abilita le attività selezionate"
 
-#: django_celery_beat/admin.py:246 django_celery_beat/wagtail_hooks.py:89
+#: django_celery_beat/admin.py:239 django_celery_beat/wagtail_hooks.py:77
 msgid "Disable selected tasks"
-msgstr ""
+msgstr "Disabilita le attività selezionate"
 
-#: django_celery_beat/admin.py:261 django_celery_beat/wagtail_hooks.py:104
+#: django_celery_beat/admin.py:254 django_celery_beat/wagtail_hooks.py:92
 msgid "Toggle activity of selected tasks"
-msgstr ""
+msgstr "Attiva/disattiva l'attività delle attività selezionate"
 
-#: django_celery_beat/admin.py:286
+#: django_celery_beat/admin.py:279 django_celery_beat/wagtail_hooks.py:117
 #, python-brace-format
-msgid "task \"{not_found_task_name}\" not found"
-msgstr ""
+msgid "task \"{0}\" not found"
+msgstr "attività \"{0}\" non trovata"
 
-#: django_celery_beat/admin.py:307 django_celery_beat/wagtail_hooks.py:150
-#, python-brace-format
-msgid "{0} task{1} {2} successfully run"
-msgstr ""
-
-#: django_celery_beat/admin.py:314 django_celery_beat/wagtail_hooks.py:157
+#: django_celery_beat/admin.py:300 django_celery_beat/wagtail_hooks.py:140
 msgid "Run selected tasks"
-msgstr ""
+msgstr "Esegui le attività selezionate"
 
 #: django_celery_beat/apps.py:13
 msgid "Periodic Tasks"
-msgstr ""
+msgstr "Attività periodiche"
 
 #: django_celery_beat/button_helper.py:15
+#: django_celery_beat/test_task_messages.py:127
 msgid "Run"
-msgstr ""
+msgstr "Esegui"
 
 #: django_celery_beat/models.py:35
 msgid "Days"
-msgstr ""
+msgstr "Giorni"
 
 #: django_celery_beat/models.py:36
 msgid "Hours"
-msgstr ""
+msgstr "Ore"
 
 #: django_celery_beat/models.py:37
 msgid "Minutes"
-msgstr ""
+msgstr "Minuti"
 
 #: django_celery_beat/models.py:38
 msgid "Seconds"
-msgstr ""
+msgstr "Secondi"
 
 #: django_celery_beat/models.py:39
 msgid "Microseconds"
-msgstr ""
+msgstr "Microsecondi"
 
 #: django_celery_beat/models.py:43
 msgid "Day"
-msgstr ""
+msgstr "Giorno"
 
 #: django_celery_beat/models.py:44
 msgid "Hour"
-msgstr ""
+msgstr "Ora"
 
 #: django_celery_beat/models.py:45
 msgid "Minute"
-msgstr ""
+msgstr "Minuto"
 
 #: django_celery_beat/models.py:46
 msgid "Second"
-msgstr ""
+msgstr "Secondo"
 
 #: django_celery_beat/models.py:47
 msgid "Microsecond"
-msgstr ""
+msgstr "Microsecondo"
 
 #: django_celery_beat/models.py:51
 msgid "Astronomical dawn"
-msgstr ""
+msgstr "Alba astronomica"
 
 #: django_celery_beat/models.py:52
 msgid "Civil dawn"
-msgstr ""
+msgstr "Alba civile"
 
 #: django_celery_beat/models.py:53
 msgid "Nautical dawn"
-msgstr ""
+msgstr "Alba nautica"
 
 #: django_celery_beat/models.py:54
 msgid "Astronomical dusk"
-msgstr ""
+msgstr "Crepuscolo astronomico"
 
 #: django_celery_beat/models.py:55
 msgid "Civil dusk"
-msgstr ""
+msgstr "Crepuscolo civile"
 
 #: django_celery_beat/models.py:56
 msgid "Nautical dusk"
-msgstr ""
+msgstr "Crepuscolo nautico"
 
 #: django_celery_beat/models.py:57
 msgid "Solar noon"
-msgstr ""
+msgstr "Mezzogiorno solare"
 
 #: django_celery_beat/models.py:58
 msgid "Sunrise"
-msgstr ""
+msgstr "Alba"
 
 #: django_celery_beat/models.py:59
 msgid "Sunset"
-msgstr ""
+msgstr "Tramonto"
 
 #: django_celery_beat/models.py:93
 msgid "Solar Event"
-msgstr ""
+msgstr "Evento Solare"
 
 #: django_celery_beat/models.py:94
 msgid "The type of solar event when the job should run"
-msgstr ""
+msgstr "Il tipo di evento solare in cui deve essere eseguito il lavoro"
 
 #: django_celery_beat/models.py:99
 msgid "Latitude"
-msgstr ""
+msgstr "Latitudine"
 
 #: django_celery_beat/models.py:100
 msgid "Run the task when the event happens at this latitude"
-msgstr ""
+msgstr "Esegui l'attività quando l'evento si verifica a questa latitudine"
 
 #: django_celery_beat/models.py:106
 msgid "Longitude"
-msgstr ""
+msgstr "Longitudine"
 
 #: django_celery_beat/models.py:107
 msgid "Run the task when the event happens at this longitude"
-msgstr ""
+msgstr "Esegui l'attività quando l'evento si verifica a questa longitudine"
 
 #: django_celery_beat/models.py:114
 msgid "solar event"
-msgstr ""
+msgstr "evento solare"
 
 #: django_celery_beat/models.py:115
 msgid "solar events"
-msgstr ""
+msgstr "eventi solari"
 
 #: django_celery_beat/models.py:164
 msgid "Number of Periods"
-msgstr ""
+msgstr "Numero di periodi"
 
 #: django_celery_beat/models.py:166
 msgid "Number of interval periods to wait before running the task again"
 msgstr ""
+"Numero di intervalli da attendere prima di eseguire nuovamente l'attività"
 
 #: django_celery_beat/models.py:173
 msgid "Interval Period"
-msgstr ""
+msgstr "Periodo di intervallo"
 
 #: django_celery_beat/models.py:174
 msgid "The type of period between task runs (Example: days)"
-msgstr ""
+msgstr "Il tipo di periodo tra le esecuzioni delle attività (esempio: giorni)"
 
 #: django_celery_beat/models.py:180
 msgid "interval"
-msgstr ""
+msgstr "intervallo"
 
 #: django_celery_beat/models.py:181
 msgid "intervals"
-msgstr ""
+msgstr "intervalli"
 
 #: django_celery_beat/models.py:207
 msgid "every {}"
-msgstr ""
+msgstr "ogni {}"
 
 #: django_celery_beat/models.py:212
 msgid "every {} {}"
-msgstr ""
+msgstr "ogni {} {}"
 
 #: django_celery_beat/models.py:223
 msgid "Clock Time"
-msgstr ""
+msgstr "Data e ora programmate"
 
 #: django_celery_beat/models.py:224
 msgid "Run the task at clocked time"
-msgstr ""
+msgstr "Esegui l'attività alla data e all'ora programmate"
 
 #: django_celery_beat/models.py:230 django_celery_beat/models.py:231
 msgid "clocked"
-msgstr ""
+msgstr "programmato per data e ora"
 
 #: django_celery_beat/models.py:272
 msgid "Minute(s)"
-msgstr ""
+msgstr "Minuto/i"
 
 #: django_celery_beat/models.py:273
 msgid "Cron Minutes to Run. Use \"*\" for \"all\". (Example: \"0,30\")"
-msgstr ""
+msgstr "Minuti di esecuzione cron. Usa \"*\" per tutti. (Esempio: \"0,30\")"
 
 #: django_celery_beat/models.py:279
 msgid "Hour(s)"
-msgstr ""
+msgstr "Ora(e)"
 
 #: django_celery_beat/models.py:280
 msgid "Cron Hours to Run. Use \"*\" for \"all\". (Example: \"8,20\")"
-msgstr ""
+msgstr "Ore di esecuzione cron. Usa \"*\" per tutte. (Esempio: \"8,20\")"
 
 #: django_celery_beat/models.py:286
 msgid "Day(s) Of The Week"
-msgstr ""
+msgstr "Giorno/i della settimana"
 
 #: django_celery_beat/models.py:288
 msgid ""
 "Cron Days Of The Week to Run. Use \"*\" for \"all\", Sunday is 0 or 7, "
 "Monday is 1. (Example: \"0,5\")"
 msgstr ""
+"Cron giorni della settimana da eseguire. Utilizzare \"*\" per \"tutti\", "
+"domenica è 0 o 7, lunedì è 1. (Esempio: \"0,5\")"
 
 #: django_celery_beat/models.py:296
 msgid "Day(s) Of The Month"
-msgstr ""
+msgstr "Giorno/i del mese"
 
 #: django_celery_beat/models.py:298
-msgid ""
-"Cron Days Of The Month to Run. Use \"*\" for \"all\". (Example: \"1,15\")"
+msgid "Cron Days Of The Month to Run. Use \"*\" for \"all\". (Example: \"1,15\")"
 msgstr ""
+"Cron giorni del mese da eseguire. Utilizzare \"*\" per \"tutti\". (Esempio: "
+"\"1,15\")"
 
 #: django_celery_beat/models.py:305
 msgid "Month(s) Of The Year"
-msgstr ""
+msgstr "Mese(i) dell'anno"
 
 #: django_celery_beat/models.py:307
-msgid ""
-"Cron Months (1-12) Of The Year to Run. Use \"*\" for \"all\". (Example: "
-"\"1,12\")"
-msgstr ""
+msgid "Cron Months (1-12) Of The Year to Run. Use \"*\" for \"all\". (Example: \"1,12\")"
+msgstr "Mesi (1-12) di esecuzione cron. Usa \"*\" per tutti. (Esempio: \"1,12\")"
 
 #: django_celery_beat/models.py:316
 msgid "Cron Timezone"
-msgstr ""
+msgstr "Fuso orario Cron"
 
 #: django_celery_beat/models.py:317
 msgid "Timezone to Run the Cron Schedule on. Default is UTC."
 msgstr ""
+"Fuso orario su cui eseguire la pianificazione Cron. L'impostazione "
+"predefinita è UTC."
 
 #: django_celery_beat/models.py:323
 msgid "crontab"
-msgstr ""
+msgstr "crontab"
 
 #: django_celery_beat/models.py:324
 msgid "crontabs"
-msgstr ""
+msgstr "crontab"
 
 #: django_celery_beat/models.py:432
 msgid "Name"
-msgstr ""
+msgstr "Nome"
 
 #: django_celery_beat/models.py:433
 msgid "Short Description For This Task"
-msgstr ""
+msgstr "Breve descrizione di questa attività"
 
 #: django_celery_beat/models.py:439
 msgid ""
-"The Name of the Celery Task that Should be Run.  (Example: \"proj.tasks."
-"import_contacts\")"
+"The Name of the Celery Task that Should be Run.  (Example: "
+"\"proj.tasks.import_contacts\")"
 msgstr ""
+"Nome dell'attività Celery da eseguire. (Esempio: "
+"\"proj.tasks.import_contacts\")"
 
 #: django_celery_beat/models.py:451
 msgid "Interval Schedule"
-msgstr ""
+msgstr "Programma degli intervalli"
 
 #: django_celery_beat/models.py:453
 msgid ""
-"Interval Schedule to run the task on.  Set only one schedule type, leave the "
-"others null."
+"Interval Schedule to run the task on.  Set only one schedule type, leave the"
+" others null."
 msgstr ""
+"Programmazione degli intervalli in cui eseguire l'attività.  Imposta un solo"
+" tipo di pianificazione, lascia gli altri nulli."
 
 #: django_celery_beat/models.py:462
 msgid "Crontab Schedule"
-msgstr ""
+msgstr "Programma Crontab"
 
 #: django_celery_beat/models.py:464
 msgid ""
 "Crontab Schedule to run the task on.  Set only one schedule type, leave the "
 "others null."
 msgstr ""
+"Crontab Pianificazione su cui eseguire l'attività.  Imposta un solo tipo di "
+"pianificazione, lascia gli altri nulli."
 
 #: django_celery_beat/models.py:473
 msgid "Solar Schedule"
-msgstr ""
+msgstr "Programma solare"
 
 #: django_celery_beat/models.py:475
 msgid ""
 "Solar Schedule to run the task on.  Set only one schedule type, leave the "
 "others null."
 msgstr ""
+"Programma solare su cui eseguire l'attività.  Imposta un solo tipo di "
+"pianificazione, lascia gli altri nulli."
 
 #: django_celery_beat/models.py:484
 msgid "Clocked Schedule"
-msgstr ""
+msgstr "Programma orario"
 
 #: django_celery_beat/models.py:486
 msgid ""
 "Clocked Schedule to run the task on.  Set only one schedule type, leave the "
 "others null."
 msgstr ""
+"Pianificazione con orario su cui eseguire l'attività.  Imposta un solo tipo "
+"di pianificazione, lascia gli altri nulli."
 
 #: django_celery_beat/models.py:494
 msgid "Positional Arguments"
-msgstr ""
+msgstr "Argomenti posizionali"
 
 #: django_celery_beat/models.py:495
 msgid "JSON encoded positional arguments (Example: [\"arg1\", \"arg2\"])"
-msgstr ""
+msgstr "Argomenti posizionali codificati JSON (Esempio: [\"arg1\", \"arg2\"])"
 
 #: django_celery_beat/models.py:500
 msgid "Keyword Arguments"
-msgstr ""
+msgstr "Argomenti con parole chiave"
 
 #: django_celery_beat/models.py:502
 msgid "JSON encoded keyword arguments (Example: {\"argument\": \"value\"})"
-msgstr ""
+msgstr "Argomenti parola chiave codificati JSON (Esempio: {\"argument\": \"value\"})"
 
 #: django_celery_beat/models.py:511
 msgid "Queue Override"
-msgstr ""
+msgstr "Coda personalizzata"
 
 #: django_celery_beat/models.py:513
 msgid "Queue defined in CELERY_TASK_QUEUES. Leave None for default queuing."
 msgstr ""
+"Coda definita in CELERY_TASK_QUEUES. Lasciare None per l'accodamento "
+"predefinito."
 
 #: django_celery_beat/models.py:525
 msgid "Exchange"
-msgstr ""
+msgstr "Scambio"
 
 #: django_celery_beat/models.py:526
 msgid "Override Exchange for low-level AMQP routing"
-msgstr ""
+msgstr "Sostituisci Exchange per il routing AMQP di basso livello"
 
 #: django_celery_beat/models.py:533
 msgid "Routing Key"
-msgstr ""
+msgstr "Chiave di instradamento"
 
 #: django_celery_beat/models.py:534
 msgid "Override Routing Key for low-level AMQP routing"
 msgstr ""
+"Sostituisci chiave di instradamento per instradamento AMQP di basso livello"
 
 #: django_celery_beat/models.py:539
 msgid "AMQP Message Headers"
-msgstr ""
+msgstr "Intestazioni dei messaggi AMQP"
 
 #: django_celery_beat/models.py:540
 msgid "JSON encoded message headers for the AMQP message."
-msgstr ""
+msgstr "Intestazioni dei messaggi con codifica JSON per il messaggio AMQP."
 
 #: django_celery_beat/models.py:548
 msgid "Priority"
-msgstr ""
+msgstr "Priorità"
 
 #: django_celery_beat/models.py:550
 msgid ""
 "Priority Number between 0 and 255. Supported by: RabbitMQ, Redis (priority "
 "reversed, 0 is highest)."
 msgstr ""
+"Numero di priorità compreso tra 0 e 255. Supportato da: RabbitMQ, Redis "
+"(priorità invertita, 0 è la più alta)."
 
 #: django_celery_beat/models.py:557
 msgid "Expires Datetime"
-msgstr ""
+msgstr "Scadenza Datetime"
 
 #: django_celery_beat/models.py:559
 msgid ""
 "Datetime after which the schedule will no longer trigger the task to run"
 msgstr ""
+"Data e ora dopo la quale la pianificazione non attiverà più l'esecuzione "
+"dell'attività"
 
 #: django_celery_beat/models.py:566
 msgid "Expires timedelta with seconds"
-msgstr ""
+msgstr "Durata prima della scadenza in secondi"
 
 #: django_celery_beat/models.py:568
 msgid ""
-"Timedelta with seconds which the schedule will no longer trigger the task to "
-"run"
+"Timedelta with seconds which the schedule will no longer trigger the task to"
+" run"
 msgstr ""
+"Durata in secondi dopo la quale la pianificazione non attiverà più "
+"l'attività"
 
 #: django_celery_beat/models.py:574
 msgid "One-off Task"
-msgstr ""
+msgstr "Compito una tantum"
 
 #: django_celery_beat/models.py:575
 msgid "If True, the schedule will only run the task a single time"
-msgstr ""
+msgstr "Se True, la pianificazione eseguirà l'attività una sola volta"
 
 #: django_celery_beat/models.py:580
 msgid "Start Datetime"
-msgstr ""
+msgstr "Data e ora di avvio"
 
 #: django_celery_beat/models.py:582
 msgid "Datetime when the schedule should begin triggering the task to run"
 msgstr ""
+"Data e ora in cui la pianificazione dovrebbe iniziare ad attivare "
+"l'esecuzione dell'attività"
 
 #: django_celery_beat/models.py:587
 msgid "Enabled"
-msgstr ""
+msgstr "Abilitato"
 
 #: django_celery_beat/models.py:588
 msgid "Set to False to disable the schedule"
-msgstr ""
+msgstr "Impostare su False per disabilitare la pianificazione"
 
 #: django_celery_beat/models.py:596
 msgid "Last Run Datetime"
-msgstr ""
+msgstr "Data e ora dell'ultima esecuzione"
 
 #: django_celery_beat/models.py:598
 msgid ""
 "Datetime that the schedule last triggered the task to run. Reset to None if "
 "enabled is set to False."
 msgstr ""
+"Data e ora in cui la pianificazione ha attivato per l'ultima volta "
+"l'esecuzione dell'attività. Reimposta su None se abilitato è impostato su "
+"False."
 
 #: django_celery_beat/models.py:605
 msgid "Total Run Count"
-msgstr ""
+msgstr "Numero totale di esecuzioni"
 
 #: django_celery_beat/models.py:607
 msgid "Running count of how many times the schedule has triggered the task"
 msgstr ""
+"Conteggio corrente di quante volte la pianificazione ha attivato l'attività"
 
 #: django_celery_beat/models.py:612
 msgid "Last Modified"
-msgstr ""
+msgstr "Ultima modifica"
 
 #: django_celery_beat/models.py:613
 msgid "Datetime that this PeriodicTask was last modified"
-msgstr ""
+msgstr "Data e ora dell'ultima modifica di questa Attività Periodica"
 
 #: django_celery_beat/models.py:617
 msgid "Description"
-msgstr ""
+msgstr "Descrizione"
 
 #: django_celery_beat/models.py:618
 msgid "Detailed description about the details of this Periodic Task"
-msgstr ""
+msgstr "Descrizione dettagliata dei dettagli di questo compito periodico"
 
 #: django_celery_beat/models.py:627
 msgid "periodic task"
-msgstr ""
+msgstr "attività periodica"
 
 #: django_celery_beat/models.py:628
 msgid "periodic tasks"
-msgstr ""
+msgstr "attività periodiche"
+
+#: django_celery_beat/task_messages.py:9
+#, python-brace-format
+msgid "{count} task was successfully enabled"
+msgid_plural "{count} tasks were successfully enabled"
+msgstr[0] "{count} attività è stata attivata correttamente"
+msgstr[1] "{count} attività sono state attivate correttamente"
+
+#: django_celery_beat/task_messages.py:15
+#, python-brace-format
+msgid "{count} task was successfully disabled"
+msgid_plural "{count} tasks were successfully disabled"
+msgstr[0] "{count} attività è stata disattivata correttamente"
+msgstr[1] "{count} attività sono state disattivate correttamente"
+
+#: django_celery_beat/task_messages.py:21
+#, python-brace-format
+msgid "{count} task was successfully toggled"
+msgid_plural "{count} tasks were successfully toggled"
+msgstr[0] "{count} attività è stata commutata correttamente"
+msgstr[1] "{count} attività sono state commutate correttamente"
+
+#: django_celery_beat/task_messages.py:33
+#, python-brace-format
+msgid "{count} task was successfully run"
+msgid_plural "{count} tasks were successfully run"
+msgstr[0] "{count} attività è stata eseguita correttamente"
+msgstr[1] "{count} attività sono state eseguite correttamente"
 
 #: django_celery_beat/templates/admin/djcelery/change_list.html:6
 msgid "Home"
-msgstr ""
+msgstr "Pagina iniziale"
 
 #: django_celery_beat/views.py:39
 #, python-brace-format
 msgid "Task {0} was successfully run"
-msgstr ""
+msgstr "L'attività {0} è stata eseguita correttamente"
 
-#: django_celery_beat/wagtail_hooks.py:129
-#, python-brace-format
-msgid "task \"{0}\" not found"
-msgstr ""
-
-#: django_celery_beat/wagtail_hooks.py:192
-msgid "Tasks"
-msgstr ""
+#: django_celery_beat/wagtail_hooks.py:175
+msgid "Scheduled tasks"
+msgstr "Attività pianificate"
