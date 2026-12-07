@@ -403,8 +403,8 @@ def task_validate_xml_structure(
             sv = StructureValidator(xml_with_pre)
             summary = sv.validate()
         except Exception as exc:
-            logging.exception(exc)
-            return
+            record_reception_failure(package.creator, [package], exc)
+            raise
 
         report = ValidationReport.create_or_update(
             package.creator,
@@ -485,12 +485,12 @@ def task_validate_xml_structure(
 def task_validate_xml_content(
     self, file_path, xml_path, package_id, journal_id, issue_id, article_id
 ):
+    operation = None
     try:
         logging.info("\ntask_validate_xml_content")
         logging.info(
             (file_path, xml_path, package_id, journal_id, issue_id, article_id)
         )
-        operation = None
         package = Package.objects.get(pk=package_id)
         operation = package.start(package.creator, "xml_data_checker")
         if journal_id:
@@ -520,7 +520,8 @@ def task_validate_xml_content(
                 exception=e,
                 exc_traceback=exc_traceback,
             )
-            return
+            record_reception_failure(package.creator, [package], e)
+            raise
 
         UnexpectedEvent.create(
             exception=e,
@@ -530,6 +531,7 @@ def task_validate_xml_content(
                 "detail": dict(file_path=file_path, xml_path=xml_path),
             },
         )
+        raise
 
 
 @celery_app.task(bind=True)
