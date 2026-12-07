@@ -914,7 +914,11 @@ class Package(CommonControlField, ClusterableModel):
             "total_contested_xml_errors": xml_numbers["total_not-to-fix"],
             "total_declared_impossible_to_fix": xml_numbers["total_unable-to-fix"],
             "total_xml_issues": xml_numbers["total"],
-            "total_pkg_issues": pkg_numbers["total"] - pkg_numbers.get("total_ok", 0),
+            "total_pkg_issues": (
+                pkg_numbers["total"]
+                - pkg_numbers.get("total_ok", 0)
+                - pkg_numbers.get("total_info", 0)
+            ),
         }
         self.blocking_errors = pkg_numbers["total_blocking"]
         self.save()
