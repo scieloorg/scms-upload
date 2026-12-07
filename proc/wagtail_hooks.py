@@ -91,7 +91,6 @@ class JournalProcViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSe
     collection_field = "collection"
     menu_label = _("Journal processes")
     menu_icon = "folder"
-    menu_order = 200
     add_to_settings_menu = False
 
     list_display = [
@@ -126,7 +125,6 @@ class IssueProcViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet)
     menu_label = _("Issue processes")
 
     menu_icon = "folder"
-    menu_order = 300
     add_to_settings_menu = False
 
     list_display = [
@@ -164,7 +162,6 @@ class HTMLXMLViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     collection_field = "migrated_article__collection"
     menu_label = _("XML from HTML")
     menu_icon = "doc-full"
-    menu_order = 300
     add_to_settings_menu = False
     inspect_view_enabled = True
     filterset_class = HTMLXMLFilterSet
@@ -214,7 +211,6 @@ class SPSPkgViewSet(SuperuserOnlySnippetViewSetMixin, CommonControlFieldViewSet)
     menu_label = _("SPS Package")
     inspect_view_enabled = True
     menu_icon = "doc-full"
-    menu_order = 200
     add_to_settings_menu = False
     list_per_page = 10
     filterset_class = SPSPkgFilterSet  # <--- Filtro customizado associado
@@ -273,7 +269,6 @@ class ArticleProcViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSe
     collection_field = "collection"
     inspect_view_enabled = True
     menu_icon = "doc-full"
-    menu_order = 200
     add_to_settings_menu = False
     list_per_page = 10
     list_display = [
@@ -304,7 +299,6 @@ class ProcReportViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet
     menu_label = _("Processing Report")
     inspect_view_enabled = True
     menu_icon = "doc-full"
-    menu_order = 200
     add_to_settings_menu = False
 
     list_per_page = 50

@@ -41,6 +41,17 @@ def test_main_menu_order(rf, admin_user, language):
             ],
         ),
         (
+            "processing",
+            [
+                "proc_journalproc",
+                "proc_issueproc",
+                "proc_articleproc",
+                "package_spspkg",
+                "htmlxml_htmlxml",
+                "proc_procreport",
+            ],
+        ),
+        (
             "pid-provider",
             [
                 "pid_provider_pidproviderxml",
