@@ -163,7 +163,6 @@ class ArticleWebPageSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet
     collection_field = "collection"
     menu_label = _("Article URLs")
     menu_icon = "globe"
-    menu_order = 300
     add_to_settings_menu = False
     inspect_view_enabled = True
     list_per_page = 20

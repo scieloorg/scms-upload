@@ -36,7 +36,6 @@ class CollectionViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet
     collection_field = "id"
     menu_label = _("Collections")
     menu_icon = "doc-full"
-    menu_order = 100
     add_to_settings_menu = False
 
     list_display = (
