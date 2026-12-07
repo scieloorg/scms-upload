@@ -126,3 +126,39 @@ def test_reception_routes_by_destination(
         package.refresh_from_db()
         assert package.qa_ws_status == choices.PUBLISHED
         assert package.status == expected_status
+
+
+@pytest.mark.parametrize(
+    "decision, policy, websites",
+    [
+        ("ready-to-preview", "flexible", ["QA"]),
+        ("ready-to-publish", "manual", ["PUBLIC"]),
+    ],
+)
+def test_manual_action_uses_the_selected_destination(
+    validated_package, decision, policy, websites
+):
+    package = validated_package
+    package.qa_decision = decision
+    package.numbers = {"total_validations": 1}
+    package.save()
+
+    task = Mock()
+    validator = UploadValidator(publication_rule=policy)
+    with (
+        patch.object(
+            Package,
+            "upload_validator",
+            new_callable=PropertyMock,
+            return_value=validator,
+        ),
+        patch.object(Package, "xml_with_pre", new_callable=PropertyMock),
+        patch.object(Package, "check_xml_changed", return_value=False),
+        patch.object(Package, "prepare_sps_package"),
+    ):
+        assert package.process_qa_decision(package.creator, task)
+
+    assert task.apply_async.call_args.kwargs["kwargs"]["websites"] == websites
+    operation = package.upload_proc_result.get(name="process_qa_decision")
+    assert operation.completed
+    assert operation.detail["decision"] == decision

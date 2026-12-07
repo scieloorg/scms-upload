@@ -1324,6 +1324,9 @@ class Package(CommonControlField, ClusterableModel):
                 choices.PS_READY_TO_PREVIEW,
                 choices.PS_READY_TO_PUBLISH,
             ):
+                if not self.is_validation_finished:
+                    raise ValidationError(_("Package validation has not finished."))
+
                 qa = self.qa_decision == choices.PS_READY_TO_PREVIEW
                 editorial_change = self.change_requests.exclude(
                     change_type=article_choices.RCT_UPDATE
@@ -1336,10 +1339,8 @@ class Package(CommonControlField, ClusterableModel):
                         detail["waiting_for_related_packages"] = True
                         operation.finish(user, completed=True, detail=detail)
                         return True
-                public = self.is_ready_to_publish
+                public = not qa and self.is_ready_to_publish
 
-                # é desejável que qa e public sejam publicados simultaneamente
-                # exceto se há impedimento de em tornar público
                 response = self.prepare_to_publish(user, qa, public, True)
                 self.update_status_and_add_comments(
                     user, response.get("result"), response.get("new_status")
