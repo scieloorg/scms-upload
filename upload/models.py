@@ -906,7 +906,6 @@ class Package(CommonControlField, ClusterableModel):
             xml_numbers["total_unable-to-fix"], xml_numbers["total"]
         )
         self.numbers = {
-            "total_blocking": pkg_numbers["total_blocking"],
             "total_validations": total_validations,
             "total_xml_critical": xml_numbers["total_critical"],
             "total_xml_errors": xml_numbers["total_error"],
@@ -938,15 +937,6 @@ class Package(CommonControlField, ClusterableModel):
             self, blocking_error_status=blocking_error_status
         )
         self.save()
-
-    @property
-    def has_blocking_validation_errors(self):
-        numbers = self.numbers or {}
-        return bool(
-            self.blocking_errors
-            or numbers.get("total_blocking")
-            or numbers.get("blocking_errors")
-        )
 
     @property
     def has_errors(self):
@@ -1241,7 +1231,7 @@ class Package(CommonControlField, ClusterableModel):
             self.save()
             return True
 
-        if self.has_blocking_validation_errors:
+        if self.blocking_errors:
             self.status = choices.PS_PENDING_CORRECTION
             self.save()
             return True
@@ -1273,7 +1263,7 @@ class Package(CommonControlField, ClusterableModel):
         if (
             not self.is_validation_finished
             or not numbers.get("total_validations")
-            or self.has_blocking_validation_errors
+            or self.blocking_errors
         ):
             return
 
@@ -1328,11 +1318,6 @@ class Package(CommonControlField, ClusterableModel):
                 "assignee": str(self.assignee) if self.assignee else None,
             }
             logging.info(f"process_qa_decision: {self.qa_decision}")
-
-            if not self.blocking_errors and (self.numbers or {}).get("blocking_errors"):
-                # corrige valor de self.blocking_errors para pacotes anteriores a criação do campo
-                self.blocking_errors = self.numbers.get("blocking_errors")
-                self.save()
 
             if self.qa_decision in (
                 choices.PS_PENDING_QA_DECISION,
@@ -2776,7 +2761,7 @@ class UploadValidator(CommonControlField):
         """Avalia os limites aplicáveis à conclusão da revisão do pacote."""
         if not package.is_validation_finished:
             return False
-        if package.has_blocking_validation_errors:
+        if package.blocking_errors:
             return False
 
         logging.info(
@@ -2824,38 +2809,20 @@ class UploadValidator(CommonControlField):
         return self.check_xml_warnings_percentage(package.xml_warnings_percentage)
 
     def get_pos_validation_status(self, package, blocking_error_status=None):
-        metrics = package.metrics
-        logging.info(f"UploadValidator.get_pos_validation_status - {metrics}")
-
-        total_validations = metrics["total_validations"]
-        if not total_validations:
-            # zero validações: problema inesperado
+        if not (package.numbers or {}).get("total_validations"):
             return choices.PS_ENQUEUED_FOR_VALIDATION
 
-        # verifica status a partir destes números
-        if metrics["total_blocking"]:
-            # pacote tem erros indiscutíveis
-            # choices.PS_PENDING_CORRECTION | choices.PS_UNEXPECTED
+        if package.blocking_errors:
             return blocking_error_status or choices.PS_PENDING_CORRECTION
 
-        if metrics["total_xml_issues"] + metrics["total_pkg_issues"] == 0:
-            # pacote sem erros identificados no XML, pode seguir
+        if not package.has_errors:
             return choices.PS_READY_TO_PREVIEW
 
-        logging.info(
-            f"UploadValidator.get_pos_validation_status: {self.publication_rule}"
-        )
-        # algum erro identificado
         if self.publication_rule == choices.STRICT_AUTO_PUBLICATION:
-            # não importa o nível de criticidade, solicita correção
             return choices.PS_PENDING_CORRECTION
 
-        if package.metrics["critical_errors"]:
-            # solicita correção ou revisão dos problemas
-            # PS_PENDING_CORRECTION or PS_VALIDATED_WITH_ERRORS
+        if package.critical_errors:
             return self.decision_for_critical_errors
-
-        # solicita revisão dos problemas
 
         return choices.PS_VALIDATED_WITH_ERRORS
 

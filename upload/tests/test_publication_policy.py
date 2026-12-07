@@ -115,6 +115,10 @@ def test_reception_routes_by_destination(
         package.finish_reception(task)
 
     assert package.status == expected_status
+    if finding == "BLOCKING":
+        assert package.blocking_errors == 1
+        assert not validator.can_publish_automatically(package)
+
     if not websites:
         prepare.assert_not_called()
         task.apply_async.assert_not_called()
@@ -126,26 +130,6 @@ def test_reception_routes_by_destination(
         package.refresh_from_db()
         assert package.qa_ws_status == choices.PUBLISHED
         assert package.status == expected_status
-
-
-@pytest.mark.parametrize("counter", ["total_blocking", "blocking_errors", "field"])
-def test_persisted_validation_blockers_prevent_both_destinations(
-    validated_package, counter
-):
-    package = validated_package
-    package.status = choices.PS_PENDING_CORRECTION
-    package.numbers = {"total_validations": 1}
-    if counter == "field":
-        package.blocking_errors = 1
-    else:
-        package.numbers[counter] = 1
-
-    validator = UploadValidator(publication_rule=choices.FLEXIBLE_AUTO_PUBLICATION)
-    with patch.object(Package, "prepare_to_publish") as prepare:
-        package.process_system_decision(Mock())
-
-    prepare.assert_not_called()
-    assert not validator.can_publish_automatically(package)
 
 
 @pytest.mark.parametrize(
