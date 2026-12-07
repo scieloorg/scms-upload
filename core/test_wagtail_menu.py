@@ -29,6 +29,18 @@ def test_main_menu_order(rf, admin_user, language):
     ("submenu", "snippets"),
     [
         (
+            "catalog",
+            [
+                "collection_collection",
+                "journal_journal",
+                "issue_issue",
+                "article_article",
+                "journal_journalcollection",
+                "issue_toc",
+                "article_articlewebpage",
+            ],
+        ),
+        (
             "pid-provider",
             [
                 "pid_provider_pidproviderxml",

@@ -61,7 +61,6 @@ class JournalViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     journal_field = "id"
     menu_label = _("Journals")
     menu_icon = "folder"
-    menu_order = 200
     add_to_settings_menu = False
     add_to_admin_menu = False
 
