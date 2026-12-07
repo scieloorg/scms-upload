@@ -940,6 +940,15 @@ class Package(CommonControlField, ClusterableModel):
         self.save()
 
     @property
+    def has_blocking_validation_errors(self):
+        numbers = self.numbers or {}
+        return bool(
+            self.blocking_errors
+            or numbers.get("total_blocking")
+            or numbers.get("blocking_errors")
+        )
+
+    @property
     def has_errors(self):
         return self.numbers.get("total_xml_issues") or self.numbers.get(
             "total_pkg_issues"
@@ -1214,7 +1223,7 @@ class Package(CommonControlField, ClusterableModel):
             self.save()
             return True
 
-        if self.blocking_errors or (self.numbers or {}).get("blocking_errors"):
+        if self.has_blocking_validation_errors:
             self.status = choices.PS_PENDING_CORRECTION
             self.save()
             return True
@@ -1246,9 +1255,7 @@ class Package(CommonControlField, ClusterableModel):
         if (
             not self.is_validation_finished
             or not numbers.get("total_validations")
-            or self.blocking_errors
-            or numbers.get("total_blocking")
-            or numbers.get("blocking_errors")
+            or self.has_blocking_validation_errors
         ):
             return
 
@@ -2760,7 +2767,7 @@ class UploadValidator(CommonControlField):
         """Avalia os limites aplicáveis à conclusão da revisão do pacote."""
         if not package.is_validation_finished:
             return False
-        if package.blocking_errors or package.numbers.get("blocking_errors"):
+        if package.has_blocking_validation_errors:
             return False
 
         logging.info(
@@ -2792,7 +2799,6 @@ class UploadValidator(CommonControlField):
             return False
         if (
             not numbers.get("total_validations")
-            or numbers.get("total_blocking")
             or not self.is_acceptable_package(package)
         ):
             return False
