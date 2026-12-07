@@ -1019,19 +1019,6 @@ class Package(CommonControlField, ClusterableModel):
 
     @property
     def is_acceptable_package(self):
-        """
-        Determina se o pacote é aceitável com base em vários critérios.
-
-        Retorna:
-            bool: True se o pacote for aceitável, False caso contrário.
-
-        O pacote é considerado aceitável se:
-        - Não houver erros bloqueadores.
-        - O total de problemas for zero.
-        - As porcentagens de erros e avisos XML estiverem dentro dos limites aceitáveis.
-        - As porcentagens de erros XML contestados e declarados impossíveis de
-          corrigir estiverem dentro dos limites aceitáveis.
-        """
         return self.upload_validator.is_acceptable_package(self)
 
     def get_errors_report_content(self):
@@ -1308,12 +1295,6 @@ class Package(CommonControlField, ClusterableModel):
         force_journal_publication=None,
         force_issue_publication=None,
     ):
-        # (PS_DEPUBLISHED, _("Depublish")),
-        # (PS_PENDING_CORRECTION, _("Request correction")),
-        # (PS_PENDING_QA_DECISION, _("Delegate quality review to other analyst")),
-        # (PS_READY_TO_PREVIEW, _("Publish on QA website")),
-        # (PS_READY_TO_PUBLISH, _("Publish on public website")),
-
         qa_decision = self.qa_decision
         try:
             operation = UploadProcResult.create(user, self, "process_qa_decision")
@@ -1395,26 +1376,12 @@ class Package(CommonControlField, ClusterableModel):
         return False
 
     def update_status_and_add_comments(self, user, result, new_status=None):
-        save = False
-        comments = []
-        if result:
-            for k in ("blocking_errors", "errors", "warnings"):
-                comments.extend(result.get(k) or [])
-
         if new_status and new_status != self.status:
             self.status = new_status
-            save = True
-
-        # não acrescentar os erros na caixa qa_comments
-        # if comments:
-        #     self.qa_comment = self.qa_comment or ""
-        #     self.qa_comment += "\n".join(str(c) for c in comments)
-        #     save = True
-
-        if save:
             self.save()
 
-        if comments:
+        result = result or {}
+        if any(result.get(key) for key in ("blocking_errors", "errors", "warnings")):
             self.register_qa_comment_as_error(user)
 
     def register_qa_comment_as_error(self, user, data=None):
@@ -1793,15 +1760,6 @@ class Package(CommonControlField, ClusterableModel):
                 )
             return {"error_message": str(e), **publication_error_metadata(e)}
 
-    # def update_status(self):
-    #     if self.status == choices.PS_READY_TO_PREVIEW:
-    #         self.status = choices.PS_PREVIEW
-    #         self.save()
-    #     elif self.status == choices.PS_READY_TO_PUBLISH:
-    #         self.status = choices.PS_PUBLISHED
-    #         self.save()
-    #         self.article.update_status()
-
     def update_publication_stage(self, website_kind, completed):
         """
         Estabele o próxim estágio, após ser publicado no QA ou no Público
@@ -1837,11 +1795,6 @@ class Package(CommonControlField, ClusterableModel):
                 self.article.update_status(new_status=article_choices.AS_PUBLISHED)
                 for change_request in self.change_requests.all():
                     change_request.complete_if_published(self.updated_by or self.creator)
-
-    def update_sps_pkg_status(self):
-        # completou sps package
-        # TODO melhora a atribuição do status
-        pass
 
     def run_task_upload_workflow_publish_article(
         self,
@@ -2798,19 +2751,7 @@ class UploadValidator(CommonControlField):
         return value <= max_value
 
     def is_acceptable_package(self, package):
-        """
-        Determina se o pacote é aceitável com base em vários critérios.
-
-        Retorna:
-            bool: True se o pacote for aceitável, False caso contrário.
-
-        O pacote é considerado aceitável se:
-        - Não houver erros bloqueadores.
-        - O total de problemas for zero.
-        - As porcentagens de erros e avisos XML estiverem dentro dos limites aceitáveis.
-        - As porcentagens de erros XML contestados e declarados impossíveis de
-          corrigir estiverem dentro dos limites aceitáveis.
-        """
+        """Avalia os limites aplicáveis à conclusão da revisão do pacote."""
         if not package.is_validation_finished:
             return False
         if package.blocking_errors or package.numbers.get("blocking_errors"):
