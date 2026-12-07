@@ -3,7 +3,7 @@
 # Werkzeug[watchdog]==2.0.3 # https://github.com/pallets/werkzeug
 Werkzeug==3.0.1 # https://github.com/pallets/werkzeug
 ipdb==0.13.13  # https://github.com/gotcha/ipdb
-psycopg2==2.9.9  # https://github.com/psycopg/psycopg2
+psycopg2==2.9.13  # https://github.com/psycopg/psycopg2
 watchgod==0.8.2  # https://github.com/samuelcolvin/watchgod
 
 # Testing
@@ -36,4 +36,4 @@ django-debug-toolbar==4.2.0  # https://github.com/jazzband/django-debug-toolbar
 django-extensions==3.2.3  # https://github.com/django-extensions/django-extensions
 django-coverage-plugin==3.1.0  # https://github.com/nedbat/django_coverage_plugin
 pytest-django==4.8.0  # UPGRADE de 4.7.0
-tornado>=6.5.2 # not directly required, pinned by Snyk to avoid a vulnerability
+tornado>=6.6.2 # not directly required, pinned by Snyk to avoid a vulnerability
