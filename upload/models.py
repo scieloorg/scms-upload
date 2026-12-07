@@ -2781,6 +2781,31 @@ class UploadValidator(CommonControlField):
 
         return True
 
+    def can_publish_automatically(self, package):
+        numbers = package.numbers or {}
+        if self.publication_rule not in (
+            choices.FLEXIBLE_AUTO_PUBLICATION,
+            choices.STRICT_AUTO_PUBLICATION,
+        ):
+            return False
+        if (
+            not numbers.get("total_validations")
+            or numbers.get("total_blocking")
+            or not self.is_acceptable_package(package)
+        ):
+            return False
+
+        if self.publication_rule == choices.STRICT_AUTO_PUBLICATION:
+            return not package.has_errors
+
+        if (
+            package.critical_errors
+            and self.decision_for_critical_errors == choices.PS_PENDING_CORRECTION
+        ):
+            return False
+
+        return self.check_xml_warnings_percentage(package.xml_warnings_percentage)
+
     def get_pos_validation_status(self, package, blocking_error_status=None):
         metrics = package.metrics
         logging.info(f"UploadValidator.get_pos_validation_status - {metrics}")

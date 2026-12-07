@@ -1,0 +1,73 @@
+from unittest.mock import Mock, PropertyMock, patch
+
+import pytest
+
+from article.models import Article
+from package.models import SPSPkg
+from upload import choices
+from upload.models import Package, UploadValidator, ValidationReport, XMLError, XMLErrorReport
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def validated_package(admin_user):
+    sps_pkg = SPSPkg.objects.create(
+        creator=admin_user,
+        registered_in_core=True,
+        valid_texts=True,
+        valid_components=True,
+    )
+    article = Article.objects.create(creator=admin_user, sps_pkg=sps_pkg)
+    return Package.objects.create(
+        creator=admin_user,
+        article=article,
+        sps_pkg=sps_pkg,
+        status=choices.PS_ENQUEUED_FOR_VALIDATION,
+    )
+
+
+@pytest.mark.parametrize(
+    "policy, critical_decision, result, xml_warning, warning_limit, expected",
+    [
+        ("flexible", "pending-correction", "CRITICAL", False, 50, False),
+        ("flexible", "validated-with-errors", "CRITICAL", True, 50, True),
+        ("flexible", "validated-with-errors", "OK", True, 49, False),
+        ("strict", "pending-correction", "INFO", False, 50, True),
+        ("strict", "validated-with-errors", "WARNING", False, 50, False),
+        ("strict", "validated-with-errors", "OK", True, 50, False),
+        ("manual", "validated-with-errors", "OK", False, 50, False),
+    ],
+)
+def test_public_automatic_policy(
+    validated_package, policy, critical_decision, result, xml_warning, warning_limit, expected
+):
+    package = validated_package
+    report = ValidationReport.objects.create(
+        package=package,
+        creator=package.creator,
+        category=choices.VAL_CAT_PACKAGE_FILE,
+    )
+    report.add_validation_result(status=result, message="Package check")
+    report.finish_validations()
+    if xml_warning:
+        xml_report = XMLErrorReport.objects.create(
+            package=package,
+            creator=package.creator,
+            category=choices.VAL_CAT_XML_CONTENT,
+        )
+        XMLError.objects.create(
+            report=xml_report,
+            creator=package.creator,
+            status=choices.VALIDATION_RESULT_WARNING,
+        )
+        xml_report.finish_validations()
+    package.calculate_validation_numbers()
+
+    validator = UploadValidator(
+        publication_rule=policy,
+        decision_for_critical_errors=critical_decision,
+        max_xml_warnings_percentage=warning_limit,
+    )
+
+    assert validator.can_publish_automatically(package) is expected
