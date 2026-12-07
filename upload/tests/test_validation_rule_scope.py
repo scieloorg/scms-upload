@@ -132,10 +132,12 @@ def test_processing_uses_the_journal_collection_rule_and_ignores_global_rows(
         publication_rule=choices.FLEXIBLE_AUTO_PUBLICATION,
         validation_params={"test_parameter": "configured"},
     )
-    package = Package.objects.create(journal=journal, creator=user)
+    package = Package.objects.create(
+        journal=journal, creator=user, numbers={"total_validations": 1}
+    )
 
     assert package.upload_validator == rule
-    assert package.is_ready_to_publish
+    assert package.can_publish_automatically
     with patch("upload.tasks.XMLDataChecker") as checker:
         task_validate_xml_content.run(
             "unused.zip", "unused.xml", package.pk, journal.pk, None, None
@@ -146,7 +148,12 @@ def test_processing_uses_the_journal_collection_rule_and_ignores_global_rows(
     rule.publication_rule = choices.MANUAL_PUBLICATION
     rule.save()
 
-    assert not package.is_ready_to_publish
+    assert not package.can_publish_automatically
+
+    package.qa_decision = choices.PS_READY_TO_PUBLISH
+
+    assert package.is_manual_publication_approved
+    assert not package.can_publish_automatically
 
 
 def test_missing_rule_uses_manual_policy_without_creating_global_configuration(
@@ -159,7 +166,7 @@ def test_missing_rule_uses_manual_policy_without_creating_global_configuration(
     assert rule.collection == collection
     assert rule.pk is None
     assert rule.publication_rule == choices.MANUAL_PUBLICATION
-    assert not package.is_ready_to_publish
+    assert not package.can_publish_automatically
     assert UploadValidator.objects.count() == 0
 
     JournalCollection.objects.create(journal=journal, collection=outside, creator=user)

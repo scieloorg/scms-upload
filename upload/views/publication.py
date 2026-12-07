@@ -38,13 +38,13 @@ def retry_publication(request):
     destination = reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
     purpose = "PUBLIC" if package.status == choices.PS_READY_TO_PUBLISH else "QA"
     situation = package.publication_situation(purpose)
-    if package.status not in (
-        choices.PS_READY_TO_PREVIEW,
-        choices.PS_READY_TO_PUBLISH,
-    ) or situation["state"] not in (
-        PUBLICATION_FAILED,
-        PUBLICATION_BLOCKED,
-        PUBLICATION_UNCONFIRMED,
+    if (
+        package.status not in choices.PUBLICATION_RETRY_STATUSES
+        or situation["state"] not in (
+            PUBLICATION_FAILED,
+            PUBLICATION_BLOCKED,
+            PUBLICATION_UNCONFIRMED,
+        )
     ):
         messages.error(
             request, _("No failed publication attempt is available to retry.")

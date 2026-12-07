@@ -906,7 +906,6 @@ class Package(CommonControlField, ClusterableModel):
             xml_numbers["total_unable-to-fix"], xml_numbers["total"]
         )
         self.numbers = {
-            "total_blocking": pkg_numbers["total_blocking"],
             "total_validations": total_validations,
             "total_xml_critical": xml_numbers["total_critical"],
             "total_xml_errors": xml_numbers["total_error"],
@@ -914,7 +913,11 @@ class Package(CommonControlField, ClusterableModel):
             "total_contested_xml_errors": xml_numbers["total_not-to-fix"],
             "total_declared_impossible_to_fix": xml_numbers["total_unable-to-fix"],
             "total_xml_issues": xml_numbers["total"],
-            "total_pkg_issues": pkg_numbers["total"] - pkg_numbers.get("total_ok", 0),
+            "total_pkg_issues": (
+                pkg_numbers["total"]
+                - pkg_numbers.get("total_ok", 0)
+                - pkg_numbers.get("total_info", 0)
+            ),
         }
         self.blocking_errors = pkg_numbers["total_blocking"]
         self.save()
@@ -1019,19 +1022,6 @@ class Package(CommonControlField, ClusterableModel):
 
     @property
     def is_acceptable_package(self):
-        """
-        Determina se o pacote é aceitável com base em vários critérios.
-
-        Retorna:
-            bool: True se o pacote for aceitável, False caso contrário.
-
-        O pacote é considerado aceitável se:
-        - Não houver erros bloqueadores.
-        - O total de problemas for zero.
-        - As porcentagens de erros e avisos XML estiverem dentro dos limites aceitáveis.
-        - As porcentagens de erros XML contestados e declarados impossíveis de
-          corrigir estiverem dentro dos limites aceitáveis.
-        """
         return self.upload_validator.is_acceptable_package(self)
 
     def get_errors_report_content(self):
@@ -1125,27 +1115,41 @@ class Package(CommonControlField, ClusterableModel):
             status__in=states,
         ).exists():
             raise ValidationError(_("Publication requires the current, received article change request."))
-        if require_group_approval and requests.exclude(change_type=article_choices.RCT_UPDATE).exists():
-            if not self.is_change_group_approved:
-                raise ValidationError(
-                    _("Approve the notice and all updated originals before publication in Production.")
-                )
+        if (
+            require_group_approval
+            and self.requires_group_approval
+            and not self.is_change_group_approved
+        ):
+            raise ValidationError(
+                _("Approve the notice and all updated originals before publication in Production.")
+            )
 
     @property
-    def is_ready_to_publish(self):
-        if self.change_requests.exclude(change_type=article_choices.RCT_UPDATE).exists():
-            return self.is_change_group_approved
-        if (
-            self.linked
-            and self.linked.filter(~Q(status=choices.PS_READY_TO_PUBLISH)).exists()
-        ):
-            return False
-        if self.qa_decision == choices.PS_READY_TO_PUBLISH:
-            return True
-        if self.upload_validator.publication_rule == choices.FLEXIBLE_AUTO_PUBLICATION:
-            return self.is_acceptable_package
+    def requires_group_approval(self):
+        return self.change_requests.exclude(
+            change_type=article_choices.RCT_UPDATE
+        ).exists()
 
-        return False
+    @property
+    def is_manual_publication_approved(self):
+        if self.requires_group_approval:
+            return self.is_change_group_approved
+        return (
+            self.qa_decision == choices.PS_READY_TO_PUBLISH
+            and not self.linked.exclude(
+                status=choices.PS_READY_TO_PUBLISH,
+                qa_decision=choices.PS_READY_TO_PUBLISH,
+            ).exists()
+        )
+
+    @property
+    def can_publish_automatically(self):
+        return (
+            self.qa_decision != choices.PS_READY_TO_PUBLISH
+            and not self.requires_group_approval
+            and not self.linked.exists()
+            and self.upload_validator.can_publish_automatically(self)
+        )
 
     def can_delegate_review(self, user):
         return (
@@ -1226,7 +1230,7 @@ class Package(CommonControlField, ClusterableModel):
             self.save()
             return True
 
-        if self.blocking_errors or (self.numbers or {}).get("blocking_errors"):
+        if self.blocking_errors:
             self.status = choices.PS_PENDING_CORRECTION
             self.save()
             return True
@@ -1249,57 +1253,51 @@ class Package(CommonControlField, ClusterableModel):
         return True
 
     def process_system_decision(self, task_upload_workflow_publish_article):
-        is_ready_to_preview = False
-
-        if self.status in (
+        if not task_upload_workflow_publish_article or self.status not in (
             choices.PS_READY_TO_PREVIEW,
-            choices.PS_VALIDATED_WITH_ERRORS,
+            *choices.EDITORIAL_PENDING_STATUSES,
         ):
-            is_ready_to_preview = True
+            return
+        numbers = self.numbers or {}
+        if (
+            not self.is_validation_finished
+            or not numbers.get("total_validations")
+            or self.blocking_errors
+        ):
+            return
 
-        if task_upload_workflow_publish_article and is_ready_to_preview:
-            try:
-                user = self.updated_by or self.creator
-                # é desejável que o artigo seja publicado diretamente
-                # prepare_to_publish verficará se há impedimentos
-                detail = None
-                event = None
-                event = self.start(user, "process_system_decision")
+        user = self.updated_by or self.creator
+        event = None
+        detail = {"qa": True, "public": False}
+        try:
+            event = self.start(user, "process_system_decision")
+            public = self.can_publish_automatically
+            detail["public"] = public
+            response = self.prepare_to_publish(user, qa=True, public=public)
+            detail.update(response or {})
 
-                is_ready_to_publish = self.is_ready_to_publish
-                detail = {"is_ready_to_publish": is_ready_to_publish}
+            self.update_status_and_add_comments(
+                user, response.get("result"), response.get("new_status")
+            )
+            event.finish(user, completed=True, detail=detail)
 
-                response = self.prepare_to_publish(
+            self.run_task_upload_workflow_publish_article(
+                user,
+                task_upload_workflow_publish_article,
+                response.get("websites") or [],
+                True,
+                True,
+            )
+        except Exception as e:
+            exc_type, exc_value, exc_traceback = sys.exc_info()
+            if event:
+                event.finish(
                     user,
-                    qa=is_ready_to_preview,
-                    public=is_ready_to_publish,
-                    force_update=None,
+                    completed=False,
+                    exception=e,
+                    exc_traceback=exc_traceback,
+                    detail=detail,
                 )
-                detail.update(response or {})
-
-                self.update_status_and_add_comments(
-                    user, response.get("result"), response.get("new_status")
-                )
-                event.finish(user, completed=True, detail=detail)
-
-                self.run_task_upload_workflow_publish_article(
-                    user,
-                    task_upload_workflow_publish_article,
-                    response.get("websites") or [],
-                    self.upload_validator.publication_rule,
-                    True,
-                    True,
-                )
-            except Exception as e:
-                exc_type, exc_value, exc_traceback = sys.exc_info()
-                if event:
-                    event.finish(
-                        user,
-                        completed=False,
-                        exception=e,
-                        exc_traceback=exc_traceback,
-                        detail=detail,
-                    )
 
     def process_qa_decision(
         self,
@@ -1308,12 +1306,6 @@ class Package(CommonControlField, ClusterableModel):
         force_journal_publication=None,
         force_issue_publication=None,
     ):
-        # (PS_DEPUBLISHED, _("Depublish")),
-        # (PS_PENDING_CORRECTION, _("Request correction")),
-        # (PS_PENDING_QA_DECISION, _("Delegate quality review to other analyst")),
-        # (PS_READY_TO_PREVIEW, _("Publish on QA website")),
-        # (PS_READY_TO_PUBLISH, _("Publish on public website")),
-
         qa_decision = self.qa_decision
         try:
             operation = UploadProcResult.create(user, self, "process_qa_decision")
@@ -1326,11 +1318,6 @@ class Package(CommonControlField, ClusterableModel):
             }
             logging.info(f"process_qa_decision: {self.qa_decision}")
 
-            if not self.blocking_errors and (self.numbers or {}).get("blocking_errors"):
-                # corrige valor de self.blocking_errors para pacotes anteriores a criação do campo
-                self.blocking_errors = self.numbers.get("blocking_errors")
-                self.save()
-
             if self.qa_decision in (
                 choices.PS_PENDING_QA_DECISION,
                 choices.PS_PENDING_CORRECTION,
@@ -1342,22 +1329,21 @@ class Package(CommonControlField, ClusterableModel):
                 choices.PS_READY_TO_PREVIEW,
                 choices.PS_READY_TO_PUBLISH,
             ):
+                if not self.is_validation_finished:
+                    raise ValidationError(_("Package validation has not finished."))
+
                 qa = self.qa_decision == choices.PS_READY_TO_PREVIEW
-                editorial_change = self.change_requests.exclude(
-                    change_type=article_choices.RCT_UPDATE
-                ).exists()
-                if editorial_change and self.qa_decision == choices.PS_READY_TO_PUBLISH:
+                if not qa and (self.requires_group_approval or self.linked.exists()):
                     self.validate_change_publication(require_group_approval=False)
                     self.status = choices.PS_READY_TO_PUBLISH
                     self.save(update_fields=["status", "updated"])
-                    if not self.is_ready_to_publish:
-                        detail["waiting_for_related_packages"] = True
-                        operation.finish(user, completed=True, detail=detail)
-                        return True
-                public = self.is_ready_to_publish
 
-                # é desejável que qa e public sejam publicados simultaneamente
-                # exceto se há impedimento de em tornar público
+                public = not qa and self.is_manual_publication_approved
+                if not qa and not public:
+                    detail["waiting_for_related_packages"] = True
+                    operation.finish(user, completed=True, detail=detail)
+                    return True
+
                 response = self.prepare_to_publish(user, qa, public, True)
                 self.update_status_and_add_comments(
                     user, response.get("result"), response.get("new_status")
@@ -1370,7 +1356,6 @@ class Package(CommonControlField, ClusterableModel):
                     user,
                     task_upload_workflow_publish_article,
                     response.get("websites") or [],
-                    self.upload_validator.publication_rule,
                     force_journal_publication,
                     force_issue_publication,
                 )
@@ -1395,26 +1380,12 @@ class Package(CommonControlField, ClusterableModel):
         return False
 
     def update_status_and_add_comments(self, user, result, new_status=None):
-        save = False
-        comments = []
-        if result:
-            for k in ("blocking_errors", "errors", "warnings"):
-                comments.extend(result.get(k) or [])
-
         if new_status and new_status != self.status:
             self.status = new_status
-            save = True
-
-        # não acrescentar os erros na caixa qa_comments
-        # if comments:
-        #     self.qa_comment = self.qa_comment or ""
-        #     self.qa_comment += "\n".join(str(c) for c in comments)
-        #     save = True
-
-        if save:
             self.save()
 
-        if comments:
+        result = result or {}
+        if any(result.get(key) for key in ("blocking_errors", "errors", "warnings")):
             self.register_qa_comment_as_error(user)
 
     def register_qa_comment_as_error(self, user, data=None):
@@ -1637,7 +1608,8 @@ class Package(CommonControlField, ClusterableModel):
         websites = []
         if qa or xml_changed:
             websites.append("QA")
-            new_status = choices.PS_READY_TO_PREVIEW
+            if self.status not in choices.EDITORIAL_PENDING_STATUSES:
+                new_status = choices.PS_READY_TO_PREVIEW
         if public:
             if self.sps_pkg.registered_in_core:
                 websites.append("PUBLIC")
@@ -1793,15 +1765,6 @@ class Package(CommonControlField, ClusterableModel):
                 )
             return {"error_message": str(e), **publication_error_metadata(e)}
 
-    # def update_status(self):
-    #     if self.status == choices.PS_READY_TO_PREVIEW:
-    #         self.status = choices.PS_PREVIEW
-    #         self.save()
-    #     elif self.status == choices.PS_READY_TO_PUBLISH:
-    #         self.status = choices.PS_PUBLISHED
-    #         self.save()
-    #         self.article.update_status()
-
     def update_publication_stage(self, website_kind, completed):
         """
         Estabele o próxim estágio, após ser publicado no QA ou no Público
@@ -1812,17 +1775,18 @@ class Package(CommonControlField, ClusterableModel):
             if website_kind == collection_choices.QA:
                 self.qa_ws_status = status
                 self.qa_ws_pubdate = datetime.utcnow()
-                # QA is an intermediate destination for an approved editorial
-                # change, not a revocation of its Production approval.
-                keep_editorial_approval = (
-                    self.change_role
-                    and self.qa_decision == choices.PS_READY_TO_PUBLISH
+                keep_public_approval = (
+                    self.qa_decision == choices.PS_READY_TO_PUBLISH
                     and self.status in (
                         choices.PS_READY_TO_PUBLISH,
                         choices.PS_PUBLISHED,
                     )
+                    and (self.change_role or self.linked.exists())
                 )
-                if not keep_editorial_approval:
+                if (
+                    not keep_public_approval
+                    and self.status not in choices.EDITORIAL_PENDING_STATUSES
+                ):
                     self.status = choices.PS_PREVIEW
                 self.save()
                 if self.change_role != choices.CPR_ORIGINAL:
@@ -1838,17 +1802,11 @@ class Package(CommonControlField, ClusterableModel):
                 for change_request in self.change_requests.all():
                     change_request.complete_if_published(self.updated_by or self.creator)
 
-    def update_sps_pkg_status(self):
-        # completou sps package
-        # TODO melhora a atribuição do status
-        pass
-
     def run_task_upload_workflow_publish_article(
         self,
         user,
         task_upload_workflow_publish_article,
         websites,
-        publication_rule,
         force_journal_publication,
         force_issue_publication,
     ):
@@ -1862,7 +1820,6 @@ class Package(CommonControlField, ClusterableModel):
                 websites=websites,
                 article_proc_id=None,
                 upload_package_id=self.id,
-                publication_rule=publication_rule,
                 force_journal_publication=force_journal_publication,
                 force_issue_publication=force_issue_publication,
             )
@@ -1880,7 +1837,6 @@ class Package(CommonControlField, ClusterableModel):
                         websites=websites,
                         article_proc_id=None,
                         upload_package_id=item.id,
-                        publication_rule=publication_rule,
                     )
                 )
 
@@ -2798,22 +2754,10 @@ class UploadValidator(CommonControlField):
         return value <= max_value
 
     def is_acceptable_package(self, package):
-        """
-        Determina se o pacote é aceitável com base em vários critérios.
-
-        Retorna:
-            bool: True se o pacote for aceitável, False caso contrário.
-
-        O pacote é considerado aceitável se:
-        - Não houver erros bloqueadores.
-        - O total de problemas for zero.
-        - As porcentagens de erros e avisos XML estiverem dentro dos limites aceitáveis.
-        - As porcentagens de erros XML contestados e declarados impossíveis de
-          corrigir estiverem dentro dos limites aceitáveis.
-        """
+        """Avalia os limites aplicáveis à conclusão da revisão do pacote."""
         if not package.is_validation_finished:
             return False
-        if package.blocking_errors or package.numbers.get("blocking_errors"):
+        if package.blocking_errors:
             return False
 
         logging.info(
@@ -2836,39 +2780,45 @@ class UploadValidator(CommonControlField):
 
         return True
 
-    def get_pos_validation_status(self, package, blocking_error_status=None):
-        metrics = package.metrics
-        logging.info(f"UploadValidator.get_pos_validation_status - {metrics}")
+    def can_publish_automatically(self, package):
+        numbers = package.numbers or {}
+        if self.publication_rule not in (
+            choices.FLEXIBLE_AUTO_PUBLICATION,
+            choices.STRICT_AUTO_PUBLICATION,
+        ):
+            return False
+        if (
+            not numbers.get("total_validations")
+            or not self.is_acceptable_package(package)
+        ):
+            return False
 
-        total_validations = metrics["total_validations"]
-        if not total_validations:
-            # zero validações: problema inesperado
+        if self.publication_rule == choices.STRICT_AUTO_PUBLICATION:
+            return not package.has_errors
+
+        if (
+            package.critical_errors
+            and self.decision_for_critical_errors == choices.PS_PENDING_CORRECTION
+        ):
+            return False
+
+        return self.check_xml_warnings_percentage(package.xml_warnings_percentage)
+
+    def get_pos_validation_status(self, package, blocking_error_status=None):
+        if not (package.numbers or {}).get("total_validations"):
             return choices.PS_ENQUEUED_FOR_VALIDATION
 
-        # verifica status a partir destes números
-        if metrics["total_blocking"]:
-            # pacote tem erros indiscutíveis
-            # choices.PS_PENDING_CORRECTION | choices.PS_UNEXPECTED
+        if package.blocking_errors:
             return blocking_error_status or choices.PS_PENDING_CORRECTION
 
-        if metrics["total_xml_issues"] + metrics["total_pkg_issues"] == 0:
-            # pacote sem erros identificados no XML, pode seguir
+        if not package.has_errors:
             return choices.PS_READY_TO_PREVIEW
 
-        logging.info(
-            f"UploadValidator.get_pos_validation_status: {self.publication_rule}"
-        )
-        # algum erro identificado
         if self.publication_rule == choices.STRICT_AUTO_PUBLICATION:
-            # não importa o nível de criticidade, solicita correção
             return choices.PS_PENDING_CORRECTION
 
-        if package.metrics["critical_errors"]:
-            # solicita correção ou revisão dos problemas
-            # PS_PENDING_CORRECTION or PS_VALIDATED_WITH_ERRORS
+        if package.critical_errors:
             return self.decision_for_critical_errors
-
-        # solicita revisão dos problemas
 
         return choices.PS_VALIDATED_WITH_ERRORS
 

@@ -59,6 +59,8 @@ def test_only_unsuccessful_package_validations_count_as_issues(
 
     assert package.numbers["total_validations"] == len(statuses)
     assert package.numbers["total_pkg_issues"] == expected_issues
+    assert "total_blocking" not in package.numbers
+    assert package.blocking_errors == statuses.count(choices.VALIDATION_RESULT_BLOCKING)
     assert bool(package.has_errors) == bool(expected_issues)
     assert validator.get_pos_validation_status(package) == expected_status
 

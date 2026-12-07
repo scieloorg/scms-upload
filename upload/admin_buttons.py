@@ -211,7 +211,7 @@ def get_package_action_buttons(
             )
         )
 
-    if package.status in (choices.PS_READY_TO_PREVIEW, choices.PS_READY_TO_PUBLISH):
+    if package.status in choices.PUBLICATION_RETRY_STATUSES:
         purpose = "PUBLIC" if package.status == choices.PS_READY_TO_PUBLISH else "QA"
         if user_can_act_on_package(
             user, PUBLISH_PACKAGE, package
