@@ -166,3 +166,44 @@ def test_manual_action_uses_the_selected_destination(
     operation = package.upload_proc_result.get(name="process_qa_decision")
     assert operation.completed
     assert operation.detail["decision"] == decision
+
+
+def test_reciprocally_linked_packages_wait_for_both_publication_decisions(validated_package):
+    first = validated_package
+    second = Package.objects.create(
+        creator=first.creator, article=first.article, sps_pkg=first.sps_pkg,
+        numbers={"total_validations": 1},
+    )
+    first.linked.add(second)
+    second.linked.add(first)
+    task = Mock()
+
+    with (
+        patch.object(Package, "xml_with_pre", new_callable=PropertyMock),
+        patch.object(Package, "check_xml_changed", return_value=False),
+        patch.object(Package, "prepare_sps_package"),
+    ):
+        first.qa_decision = choices.PS_READY_TO_PUBLISH
+        first.save()
+        assert first.process_qa_decision(first.creator, task)
+        task.apply_async.assert_not_called()
+        assert first.upload_proc_result.get(name="process_qa_decision").detail[
+            "waiting_for_related_packages"
+        ]
+
+        first.update_publication_stage("QA", completed=True)
+
+        with patch.object(
+            Package, "upload_validator", new_callable=PropertyMock,
+            return_value=UploadValidator(publication_rule=choices.FLEXIBLE_AUTO_PUBLICATION),
+        ):
+            assert not second.can_publish_automatically
+        second.qa_decision = choices.PS_READY_TO_PUBLISH
+        second.save()
+        assert second.process_qa_decision(second.creator, task)
+
+    deliveries = [
+        (call.kwargs["kwargs"]["upload_package_id"], call.kwargs["kwargs"]["websites"])
+        for call in task.apply_async.call_args_list
+    ]
+    assert deliveries == [(second.pk, ["PUBLIC"]), (first.pk, ["PUBLIC"])]

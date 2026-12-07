@@ -1131,16 +1131,15 @@ class Package(CommonControlField, ClusterableModel):
         ).exists()
 
     @property
-    def has_linked_packages_pending_approval(self):
-        return self.linked.exclude(status=choices.PS_READY_TO_PUBLISH).exists()
-
-    @property
     def is_manual_publication_approved(self):
         if self.requires_group_approval:
             return self.is_change_group_approved
         return (
             self.qa_decision == choices.PS_READY_TO_PUBLISH
-            and not self.has_linked_packages_pending_approval
+            and not self.linked.exclude(
+                status=choices.PS_READY_TO_PUBLISH,
+                qa_decision=choices.PS_READY_TO_PUBLISH,
+            ).exists()
         )
 
     @property
@@ -1148,7 +1147,7 @@ class Package(CommonControlField, ClusterableModel):
         return (
             self.qa_decision != choices.PS_READY_TO_PUBLISH
             and not self.requires_group_approval
-            and not self.has_linked_packages_pending_approval
+            and not self.linked.exists()
             and self.upload_validator.can_publish_automatically(self)
         )
 
@@ -1334,14 +1333,13 @@ class Package(CommonControlField, ClusterableModel):
                     raise ValidationError(_("Package validation has not finished."))
 
                 qa = self.qa_decision == choices.PS_READY_TO_PREVIEW
-                group_approval_required = not qa and self.requires_group_approval
-                if group_approval_required:
+                if not qa and (self.requires_group_approval or self.linked.exists()):
                     self.validate_change_publication(require_group_approval=False)
                     self.status = choices.PS_READY_TO_PUBLISH
                     self.save(update_fields=["status", "updated"])
 
                 public = not qa and self.is_manual_publication_approved
-                if group_approval_required and not public:
+                if not qa and not public:
                     detail["waiting_for_related_packages"] = True
                     operation.finish(user, completed=True, detail=detail)
                     return True
@@ -1777,18 +1775,16 @@ class Package(CommonControlField, ClusterableModel):
             if website_kind == collection_choices.QA:
                 self.qa_ws_status = status
                 self.qa_ws_pubdate = datetime.utcnow()
-                # QA is an intermediate destination for an approved editorial
-                # change, not a revocation of its Production approval.
-                keep_editorial_approval = (
-                    self.change_role
-                    and self.qa_decision == choices.PS_READY_TO_PUBLISH
+                keep_public_approval = (
+                    self.qa_decision == choices.PS_READY_TO_PUBLISH
                     and self.status in (
                         choices.PS_READY_TO_PUBLISH,
                         choices.PS_PUBLISHED,
                     )
+                    and (self.change_role or self.linked.exists())
                 )
                 if (
-                    not keep_editorial_approval
+                    not keep_public_approval
                     and self.status not in choices.EDITORIAL_PENDING_STATUSES
                 ):
                     self.status = choices.PS_PREVIEW
