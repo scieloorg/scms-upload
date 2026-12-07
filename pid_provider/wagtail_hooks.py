@@ -22,7 +22,6 @@ class PidProviderXMLViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldVie
     collection_field = "collections"
     menu_label = _("PID records")
     menu_icon = "folder"
-    menu_order = 300
     add_to_settings_menu = False
     list_per_page = 20
 
@@ -75,7 +74,6 @@ class OtherPidViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     collection_field = "pid_provider_xml__collections"
     menu_label = _("Alternative PIDs")
     menu_icon = "folder"
-    menu_order = 300
     add_to_settings_menu = False
     list_per_page = 10
 
@@ -170,7 +168,6 @@ class XMLVersionViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet
     collection_field = "pid_provider_xml__collections"
     menu_label = _("XML Versions")
     menu_icon = "folder"
-    menu_order = 300
     add_to_settings_menu = False
     list_per_page = 10
 

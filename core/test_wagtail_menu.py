@@ -25,6 +25,35 @@ def test_main_menu_order(rf, admin_user, language):
         ]
 
 
+@pytest.mark.parametrize(
+    ("submenu", "snippets"),
+    [
+        (
+            "pid-provider",
+            [
+                "pid_provider_pidproviderxml",
+                "pid_provider_otherpid",
+                "pid_provider_xmlversion",
+                "pid_provider_fixpidv2",
+                "pid_provider_pidproviderxmlregistration",
+                "pid_provider_pidproviderconfig",
+            ],
+        ),
+    ],
+)
+def test_submenu_order(rf, admin_user, submenu, snippets):
+    request = rf.get("/admin/")
+    request.user = admin_user
+
+    group = next(
+        item for item in admin_menu.render_component(request) if item.name == submenu
+    )
+
+    assert [item.url for item in group.menu_items] == [
+        reverse(f"wagtailsnippets_{snippet}:list") for snippet in snippets
+    ]
+
+
 def test_menu_sections_and_moved_links(rf, admin_user):
     request = rf.get("/admin/")
     request.user = admin_user
@@ -46,9 +75,6 @@ def test_menu_sections_and_moved_links(rf, admin_user):
         if item.url == reverse("wagtailsnippets_migration_migrateddata:list")
     )
     assert source_data.attrs["aria-label"] == "Source files and data: Source data"
-    assert menu["pid-provider"][-1].url == reverse(
-        "wagtailsnippets_pid_provider_pidproviderconfig:list"
-    )
     system = {item.name: item for item in menu["system-administration"]}
     assert system["documents"].url == reverse("wagtaildocs:index")
     assert {"users", "groups", "sites", "collections"} <= {
