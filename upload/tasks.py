@@ -542,7 +542,6 @@ def task_upload_workflow_publish_article(
     websites,
     article_proc_id=None,
     upload_package_id=None,
-    publication_rule=None,
     force_journal_publication=None,
     force_issue_publication=None,
 ):
@@ -578,7 +577,6 @@ def task_upload_workflow_publish_article(
                 websites,
                 article_proc_id=None,
                 upload_package_id=upload_package_id,
-                publication_rule=None,
                 collection_id=collection.id,
                 force_journal_publication=force_journal_publication,
                 force_issue_publication=force_issue_publication,
@@ -620,7 +618,6 @@ def task_publish_article(
     websites,
     article_proc_id=None,
     upload_package_id=None,
-    publication_rule=None,
     collection_id=None,
     force_journal_publication=None,
     force_issue_publication=None,

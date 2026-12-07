@@ -1296,7 +1296,6 @@ class Package(CommonControlField, ClusterableModel):
                 user,
                 task_upload_workflow_publish_article,
                 response.get("websites") or [],
-                self.upload_validator.publication_rule,
                 True,
                 True,
             )
@@ -1374,7 +1373,6 @@ class Package(CommonControlField, ClusterableModel):
                     user,
                     task_upload_workflow_publish_article,
                     response.get("websites") or [],
-                    self.upload_validator.publication_rule,
                     force_journal_publication,
                     force_issue_publication,
                 )
@@ -1828,7 +1826,6 @@ class Package(CommonControlField, ClusterableModel):
         user,
         task_upload_workflow_publish_article,
         websites,
-        publication_rule,
         force_journal_publication,
         force_issue_publication,
     ):
@@ -1842,7 +1839,6 @@ class Package(CommonControlField, ClusterableModel):
                 websites=websites,
                 article_proc_id=None,
                 upload_package_id=self.id,
-                publication_rule=publication_rule,
                 force_journal_publication=force_journal_publication,
                 force_issue_publication=force_issue_publication,
             )
@@ -1860,7 +1856,6 @@ class Package(CommonControlField, ClusterableModel):
                         websites=websites,
                         article_proc_id=None,
                         upload_package_id=item.id,
-                        publication_rule=publication_rule,
                     )
                 )
 
