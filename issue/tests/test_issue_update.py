@@ -55,6 +55,8 @@ class IssueUpdateTests(TestCase):
             order="0007",
             issue_label="v10",
             sections_by_code={},
+            bibliographic_strip=[{"language": "pt", "months": "Jan./Mar."}],
+            publication_date="20240300",
         )
 
         with patch("migration.controller.classic_ws.Issue", return_value=classic):
@@ -72,6 +74,11 @@ class IssueUpdateTests(TestCase):
         self.assertIsNone(issue.supplement)
         self.assertTrue(issue.is_continuous_publishing_model)
         self.assertEqual((issue.order, issue.issue_pid_suffix), (7, "0007"))
+        # meses da legenda bibliográfica (v43^m)
+        self.assertEqual(
+            (issue.publication_initial_month_number, issue.publication_final_month_number),
+            (1, 3),
+        )
 
     def test_core_sync_updates_fields_and_preserves_identity_and_audit(self):
         data = dict(

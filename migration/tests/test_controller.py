@@ -308,6 +308,8 @@ class CreateOrUpdateIssueTests(unittest.TestCase):
         fake_classic_issue.sections_by_code = {
             "AA": [{"language": "pt", "code": "AA", "text": "Editorial"}]
         }
+        fake_classic_issue.bibliographic_strip = []
+        fake_classic_issue.publication_date = "20200100"
         mock_classic_ws.Issue.return_value = fake_classic_issue
 
         journal_proc = MagicMock()
@@ -356,6 +358,8 @@ class CreateOrUpdateIssueTests(unittest.TestCase):
         fake_classic_issue.order = "00012020000100001"
         fake_classic_issue.issue_label = "v10n1"
         fake_classic_issue.sections_by_code = {}
+        fake_classic_issue.bibliographic_strip = []
+        fake_classic_issue.publication_date = "20200100"
         mock_classic_ws.Issue.return_value = fake_classic_issue
 
         journal_proc = MagicMock()
@@ -416,6 +420,68 @@ class CreateOrUpdateIssueTests(unittest.TestCase):
             migration_controller.create_or_update_issue(
                 user, issue_proc, force_update=False, JournalProc=JournalProcCls
             )
+
+
+class GetIssuePublicationMonthsTests(unittest.TestCase):
+    def _classic_issue(self, strip, publication_date="20200000"):
+        classic_issue = MagicMock()
+        classic_issue.bibliographic_strip = strip
+        classic_issue.publication_date = publication_date
+        return classic_issue
+
+    def test_meses_da_legenda_bibliografica(self):
+        classic_issue = self._classic_issue(
+            [
+                {"language": "pt", "months": "jan./abr."},
+                {"language": "en", "months": "Jan./Apr."},
+            ],
+            "20200100",
+        )
+        self.assertEqual(
+            migration_controller._get_issue_publication_months(classic_issue),
+            (1, 4),
+        )
+
+    def test_usa_outro_idioma_quando_o_primeiro_nao_tem_mes(self):
+        classic_issue = self._classic_issue(
+            [
+                {"language": "pt", "months": None},
+                {"language": "es", "months": "sept./dic."},
+            ]
+        )
+        self.assertEqual(
+            migration_controller._get_issue_publication_months(classic_issue),
+            (9, 12),
+        )
+
+    def test_usa_mes_da_data_quando_legenda_sem_mes(self):
+        classic_issue = self._classic_issue(
+            [{"language": "pt", "short_title": "Rev."}], "20200600"
+        )
+        self.assertEqual(
+            migration_controller._get_issue_publication_months(classic_issue),
+            (6, 6),
+        )
+
+    def test_sem_mes(self):
+        classic_issue = self._classic_issue(None, "20200000")
+        self.assertEqual(
+            migration_controller._get_issue_publication_months(classic_issue),
+            (None, None),
+        )
+
+    def test_params_incluem_meses(self):
+        classic_issue = self._classic_issue(
+            [{"language": "en", "months": "Jul./Dec."}], "20201200"
+        )
+        classic_issue.order = "00012020000100002"
+        classic_issue.number = "2"
+        classic_issue.supplement = None
+        params = migration_controller._get_issue_params(
+            MagicMock(), MagicMock(), classic_issue
+        )
+        self.assertEqual(params["publication_initial_month_number"], 7)
+        self.assertEqual(params["publication_final_month_number"], 12)
 
 
 # ===========================================================================
