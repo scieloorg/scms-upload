@@ -1237,57 +1237,57 @@ class Package(CommonControlField, ClusterableModel):
         return True
 
     def process_system_decision(self, task_upload_workflow_publish_article):
-        is_ready_to_preview = False
-
-        if self.status in (
+        if not task_upload_workflow_publish_article or self.status not in (
             choices.PS_READY_TO_PREVIEW,
-            choices.PS_VALIDATED_WITH_ERRORS,
+            *choices.EDITORIAL_PENDING_STATUSES,
         ):
-            is_ready_to_preview = True
+            return
+        numbers = self.numbers or {}
+        if (
+            not self.is_validation_finished
+            or not numbers.get("total_validations")
+            or self.blocking_errors
+            or numbers.get("total_blocking")
+            or numbers.get("blocking_errors")
+        ):
+            return
 
-        if task_upload_workflow_publish_article and is_ready_to_preview:
-            try:
-                user = self.updated_by or self.creator
-                # é desejável que o artigo seja publicado diretamente
-                # prepare_to_publish verficará se há impedimentos
-                detail = None
-                event = None
-                event = self.start(user, "process_system_decision")
+        user = self.updated_by or self.creator
+        event = None
+        detail = {"qa": True, "public": False}
+        try:
+            event = self.start(user, "process_system_decision")
+            public = (
+                self.qa_decision != choices.PS_READY_TO_PUBLISH
+                and self.is_ready_to_publish
+            )
+            detail["public"] = public
+            response = self.prepare_to_publish(user, qa=True, public=public)
+            detail.update(response or {})
 
-                is_ready_to_publish = self.is_ready_to_publish
-                detail = {"is_ready_to_publish": is_ready_to_publish}
+            self.update_status_and_add_comments(
+                user, response.get("result"), response.get("new_status")
+            )
+            event.finish(user, completed=True, detail=detail)
 
-                response = self.prepare_to_publish(
+            self.run_task_upload_workflow_publish_article(
+                user,
+                task_upload_workflow_publish_article,
+                response.get("websites") or [],
+                self.upload_validator.publication_rule,
+                True,
+                True,
+            )
+        except Exception as e:
+            exc_type, exc_value, exc_traceback = sys.exc_info()
+            if event:
+                event.finish(
                     user,
-                    qa=is_ready_to_preview,
-                    public=is_ready_to_publish,
-                    force_update=None,
+                    completed=False,
+                    exception=e,
+                    exc_traceback=exc_traceback,
+                    detail=detail,
                 )
-                detail.update(response or {})
-
-                self.update_status_and_add_comments(
-                    user, response.get("result"), response.get("new_status")
-                )
-                event.finish(user, completed=True, detail=detail)
-
-                self.run_task_upload_workflow_publish_article(
-                    user,
-                    task_upload_workflow_publish_article,
-                    response.get("websites") or [],
-                    self.upload_validator.publication_rule,
-                    True,
-                    True,
-                )
-            except Exception as e:
-                exc_type, exc_value, exc_traceback = sys.exc_info()
-                if event:
-                    event.finish(
-                        user,
-                        completed=False,
-                        exception=e,
-                        exc_traceback=exc_traceback,
-                        detail=detail,
-                    )
 
     def process_qa_decision(
         self,
