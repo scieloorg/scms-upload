@@ -1133,10 +1133,7 @@ class Package(CommonControlField, ClusterableModel):
             return False
         if self.qa_decision == choices.PS_READY_TO_PUBLISH:
             return True
-        if self.upload_validator.publication_rule == choices.FLEXIBLE_AUTO_PUBLICATION:
-            return self.is_acceptable_package
-
-        return False
+        return self.upload_validator.can_publish_automatically(self)
 
     def can_delegate_review(self, user):
         return (

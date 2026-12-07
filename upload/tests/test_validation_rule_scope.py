@@ -132,7 +132,9 @@ def test_processing_uses_the_journal_collection_rule_and_ignores_global_rows(
         publication_rule=choices.FLEXIBLE_AUTO_PUBLICATION,
         validation_params={"test_parameter": "configured"},
     )
-    package = Package.objects.create(journal=journal, creator=user)
+    package = Package.objects.create(
+        journal=journal, creator=user, numbers={"total_validations": 1}
+    )
 
     assert package.upload_validator == rule
     assert package.is_ready_to_publish
