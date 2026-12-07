@@ -252,7 +252,7 @@ def test_group_approval_includes_originals_connected_through_shared_notices(
             set(original.change_publication_packages.values_list("pk", flat=True))
             == members
         )
-        assert not original.is_ready_to_publish
+        assert not original.is_manual_publication_approved
         with pytest.raises(ValidationError) as error:
             original.validate_change_publication()
 
@@ -266,7 +266,7 @@ def test_group_approval_includes_originals_connected_through_shared_notices(
         **{field: choices.PS_READY_TO_PUBLISH}
     )
     for original in originals:
-        assert original.is_ready_to_publish
+        assert original.is_manual_publication_approved
         original.validate_change_publication()
 
 

@@ -1125,24 +1125,42 @@ class Package(CommonControlField, ClusterableModel):
             status__in=states,
         ).exists():
             raise ValidationError(_("Publication requires the current, received article change request."))
-        if require_group_approval and requests.exclude(change_type=article_choices.RCT_UPDATE).exists():
-            if not self.is_change_group_approved:
-                raise ValidationError(
-                    _("Approve the notice and all updated originals before publication in Production.")
-                )
+        if (
+            require_group_approval
+            and self.requires_group_approval
+            and not self.is_change_group_approved
+        ):
+            raise ValidationError(
+                _("Approve the notice and all updated originals before publication in Production.")
+            )
 
     @property
-    def is_ready_to_publish(self):
-        if self.change_requests.exclude(change_type=article_choices.RCT_UPDATE).exists():
+    def requires_group_approval(self):
+        return self.change_requests.exclude(
+            change_type=article_choices.RCT_UPDATE
+        ).exists()
+
+    @property
+    def has_linked_packages_pending_approval(self):
+        return self.linked.exclude(status=choices.PS_READY_TO_PUBLISH).exists()
+
+    @property
+    def is_manual_publication_approved(self):
+        if self.requires_group_approval:
             return self.is_change_group_approved
-        if (
-            self.linked
-            and self.linked.filter(~Q(status=choices.PS_READY_TO_PUBLISH)).exists()
-        ):
-            return False
-        if self.qa_decision == choices.PS_READY_TO_PUBLISH:
-            return True
-        return self.upload_validator.can_publish_automatically(self)
+        return (
+            self.qa_decision == choices.PS_READY_TO_PUBLISH
+            and not self.has_linked_packages_pending_approval
+        )
+
+    @property
+    def can_publish_automatically(self):
+        return (
+            self.qa_decision != choices.PS_READY_TO_PUBLISH
+            and not self.requires_group_approval
+            and not self.has_linked_packages_pending_approval
+            and self.upload_validator.can_publish_automatically(self)
+        )
 
     def can_delegate_review(self, user):
         return (
@@ -1264,10 +1282,7 @@ class Package(CommonControlField, ClusterableModel):
         detail = {"qa": True, "public": False}
         try:
             event = self.start(user, "process_system_decision")
-            public = (
-                self.qa_decision != choices.PS_READY_TO_PUBLISH
-                and self.is_ready_to_publish
-            )
+            public = self.can_publish_automatically
             detail["public"] = public
             response = self.prepare_to_publish(user, qa=True, public=public)
             detail.update(response or {})
@@ -1335,18 +1350,17 @@ class Package(CommonControlField, ClusterableModel):
                     raise ValidationError(_("Package validation has not finished."))
 
                 qa = self.qa_decision == choices.PS_READY_TO_PREVIEW
-                editorial_change = self.change_requests.exclude(
-                    change_type=article_choices.RCT_UPDATE
-                ).exists()
-                if editorial_change and self.qa_decision == choices.PS_READY_TO_PUBLISH:
+                group_approval_required = not qa and self.requires_group_approval
+                if group_approval_required:
                     self.validate_change_publication(require_group_approval=False)
                     self.status = choices.PS_READY_TO_PUBLISH
                     self.save(update_fields=["status", "updated"])
-                    if not self.is_ready_to_publish:
-                        detail["waiting_for_related_packages"] = True
-                        operation.finish(user, completed=True, detail=detail)
-                        return True
-                public = not qa and self.is_ready_to_publish
+
+                public = not qa and self.is_manual_publication_approved
+                if group_approval_required and not public:
+                    detail["waiting_for_related_packages"] = True
+                    operation.finish(user, completed=True, detail=detail)
+                    return True
 
                 response = self.prepare_to_publish(user, qa, public, True)
                 self.update_status_and_add_comments(
