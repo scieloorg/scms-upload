@@ -34,6 +34,8 @@ from collection.models import Collection
 from core.forms import CoreAdminModelForm
 from core.models import CommonControlField
 from core.widgets import ReadOnlyPrettyJSONWidget
+from journal.exceptions import JournalCurrentCollectionsError
+from journal.models import JournalCollection
 from package import choices as package_choices
 from package.models import SPSPkg, update_zip_file
 from pid_provider.models import PidProviderXML
@@ -171,6 +173,67 @@ def upload_package_directory_path(instance, filename):
     subdir_xml_name = "/".join(subdirs)
 
     return f"upload/{subdir_xml_name}/{ext[1:]}/{filename}"
+
+
+def get_issue_proc_in_collection(issue, collection):
+    """IssueProc do fascículo na coleção, com o PID do fascículo preenchido"""
+    return (
+        IssueProc.objects.filter(issue=issue, collection=collection, pid__isnull=False)
+        .exclude(pid="")
+        .select_related("collection", "journal_proc")
+        .first()
+    )
+
+
+def get_issue_procs_in_collections(issue, collections):
+    """
+    IssueProc do fascículo, com o PID do fascículo, em cada coleção.
+
+    Todas as coleções são avaliadas, sem interrupção.
+
+    Returns:
+        (issue_procs, errors): IssueProc na ordem das coleções e os motivos
+        das coleções em que o fascículo não tem PID
+    """
+    issue_procs = []
+    errors = []
+    for collection in collections:
+        issue_proc = get_issue_proc_in_collection(issue, collection)
+        if issue_proc:
+            issue_procs.append(issue_proc)
+        else:
+            errors.append(
+                ValueError(
+                    _("The issue {} has no PID for the collection {}").format(
+                        issue, collection.acron
+                    )
+                )
+            )
+    return issue_procs, errors
+
+
+def identify_package_collections(journal, issue, date=None):
+    """
+    Coleções do pacote, identificadas na recepção do XML: aquelas em que o
+    periódico do XML está ativo (vigente) na data da recepção e em que o
+    fascículo tem PID na coleção.
+
+    O impedimento de uma coleção não impede as demais.
+
+    Returns:
+        (collections, errors): coleções ordenadas pelo acrônimo e os motivos
+        das coleções excluídas (ex.: periódico sem histórico na coleção,
+        fascículo sem PID na coleção)
+    """
+    errors = []
+    try:
+        collections = JournalCollection.get_current_collections(journal, date)
+    except JournalCurrentCollectionsError as e:
+        collections = e.current_collections
+        errors.extend(e.errors)
+    issue_procs, issue_errors = get_issue_procs_in_collections(issue, collections)
+    errors.extend(issue_errors)
+    return [item.collection for item in issue_procs], errors
 
 
 class PackageZip(CommonControlField):
@@ -341,6 +404,16 @@ class Package(CommonControlField, ClusterableModel):
         blank=True,
         null=True,
         on_delete=models.SET_NULL,
+    )
+    collections = models.ManyToManyField(
+        Collection,
+        verbose_name=_("Collections"),
+        blank=True,
+        related_name="upload_packages",
+        help_text=_(
+            "Collections in which the journal of the XML was active when the "
+            "package was received"
+        ),
     )
     assignee = models.ForeignKey(
         User,
@@ -921,6 +994,61 @@ class Package(CommonControlField, ClusterableModel):
         }
         self.blocking_errors = pkg_numbers["total_blocking"]
         self.save()
+
+    def get_collections(self):
+        """
+        Coleções do pacote, identificadas na recepção do XML (ordenadas pelo
+        acrônimo).
+
+        Pacote recebido antes da identificação das coleções na recepção: as
+        coleções do periódico.
+        """
+        if self.pk:
+            collections = list(self.collections.order_by("acron"))
+            if collections:
+                return collections
+        journal = self.journal
+        if not journal and self.issue_id:
+            journal = self.issue.journal
+        if not journal and self.article_id:
+            journal = self.article.journal
+        if not journal:
+            return []
+        return list(
+            Collection.objects.filter(journalcollection__journal=journal)
+            .distinct()
+            .order_by("acron")
+        )
+
+    def receive_collections(self, user, collections, errors=None):
+        """
+        Registra as coleções identificadas na recepção do XML e os motivos
+        das coleções excluídas
+        """
+        self.collections.set(collections)
+        event = self.start(user, "identify collections")
+        event.finish(
+            user,
+            completed=not errors,
+            detail={
+                "collections": [collection.acron for collection in collections],
+                "excluded": [str(error) for error in errors or []],
+            },
+        )
+
+    def get_issue_procs(self):
+        """
+        IssueProc do fascículo em cada coleção do pacote
+
+        Returns:
+            (issue_procs, errors), ver get_issue_procs_in_collections
+        """
+        if not self.issue:
+            return [], [ValueError(_("Package {} has no issue").format(self))]
+        collections = self.get_collections()
+        if not collections:
+            return [], [ValueError(_("Package {} has no collection").format(self))]
+        return get_issue_procs_in_collections(self.issue, collections)
 
     @property
     def upload_validator(self):
