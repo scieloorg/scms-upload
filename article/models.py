@@ -26,7 +26,7 @@ from wagtail.admin.panels import (
 from wagtail.models import Orderable
 from wagtailautocomplete.edit_handlers import AutocompletePanel
 
-from article.authorization import can_request_article_change
+from article.authorization import can_request_article_change, get_public_collections
 from article.forms import ArticleForm, RelatedItemForm, RequestArticleChangeForm
 from article.page_checker import (
     check_content,
@@ -1652,6 +1652,16 @@ class RequestArticleChange(CommonControlField):
     )
 
     was_public = models.BooleanField(default=False, editable=False)
+    # coleções em que o artigo estava público quando a mudança foi
+    # solicitada: nelas, a atualização não depende das regras da coleção;
+    # vazio (solicitação anterior à separação por coleção): todas
+    public_collections = models.ManyToManyField(
+        Collection,
+        blank=True,
+        editable=False,
+        related_name="+",
+        verbose_name=_("Collections where the article was public"),
+    )
 
     class Meta:
         constraints = [
@@ -1700,7 +1710,10 @@ class RequestArticleChange(CommonControlField):
         ).exists():
             raise ValidationError(_("This article already has an active change request"))
         change_request.full_clean()
+        # antes de gravar: a própria solicitação não é evidência
+        public_collections = get_public_collections(article)
         change_request.save()
+        change_request.public_collections.set(public_collections)
         return change_request
 
     @transaction.atomic
