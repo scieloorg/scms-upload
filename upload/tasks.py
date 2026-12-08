@@ -545,6 +545,7 @@ def task_upload_workflow_publish_article(
     force_journal_publication=None,
     force_issue_publication=None,
     collection_websites=None,
+    retry=None,
 ):
     """
     Tarefa que publica artigos ingressados pelo Upload, em cada coleção do
@@ -552,6 +553,8 @@ def task_upload_workflow_publish_article(
 
     collection_websites: sites decididos para cada coleção (acrônimo:
         sites); sem ele, todas as coleções do pacote recebem websites
+    retry: nova tentativa, somente nas coleções que não confirmaram a
+        publicação (não inicia um novo ciclo de publicação)
     """
     try:
         manager = None
@@ -574,6 +577,7 @@ def task_upload_workflow_publish_article(
 
         items, errors = manager.get_packages_in_collections()
         published_collections = []
+        dispatch = []
         for item in items:
             item_websites = flow_checks.get_collection_websites(
                 collection_websites, item.collection_acron, websites
@@ -587,6 +591,18 @@ def task_upload_workflow_publish_article(
                 )
                 continue
             item.article.create_or_update_article_collections(user)
+            dispatch.append((item, item_websites))
+            published_collections.append(item.collection_acron)
+
+        if dispatch:
+            # a publicação do pacote em cada site é concluída somente quando
+            # todas as coleções despachadas confirmam
+            manager.record_publication_dispatch(
+                user,
+                {item.collection_acron: item_websites for item, item_websites in dispatch},
+                retry=retry,
+            )
+        for item, item_websites in dispatch:
             task_publish_article.delay(
                 user_id,
                 username,
@@ -597,7 +613,6 @@ def task_upload_workflow_publish_article(
                 force_journal_publication=force_journal_publication,
                 force_issue_publication=force_issue_publication,
             )
-            published_collections.append(item.collection_acron)
 
         if errors:
             # o impedimento de uma coleção não impede as demais
