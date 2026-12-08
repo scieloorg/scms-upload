@@ -6,6 +6,7 @@ fascículo tem PID na coleção.
 
 from datetime import date
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -144,3 +145,23 @@ class ReceptionCollectionsTest(TestCase):
         self.assertFalse(event.completed)
         self.assertEqual(event.detail["collections"], ["scl", "psi"])
         self.assertEqual(event.detail["excluded"], ["arg: no history"])
+
+    def test_package_in_collection_uses_the_issue_pid_of_the_collection(self):
+        scl = self._collection("scl", issue_pid="1234-567820240001")
+        psi = self._collection("psi", issue_pid="4321-876520240001")
+        package = Package.objects.create(
+            creator=self.user, journal=self.journal, issue=self.issue
+        )
+        package.receive_collections(self.user, [scl, psi])
+
+        items, errors = package.get_packages_in_collections()
+
+        self.assertEqual(
+            [(item.collection_acron, item.issue_proc.pid) for item in items],
+            [("psi", "4321-876520240001"), ("scl", "1234-567820240001")],
+        )
+        self.assertEqual(package.in_collection(scl).issue_proc.pid, "1234-567820240001")
+        with pytest.raises(IssueProc.DoesNotExist):
+            package.in_collection(
+                Collection.objects.create(creator=self.user, acron="cub")
+            )
