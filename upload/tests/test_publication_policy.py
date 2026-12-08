@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import Mock, PropertyMock, patch
 
 import pytest
@@ -38,6 +39,18 @@ def validated_package(admin_user):
 @pytest.fixture
 def collection(admin_user):
     return Collection.objects.create(creator=admin_user, acron="scl")
+
+
+def prepared_in(package, collection):
+    """Retorno de Package.prepare_sps_package: pacote preparado na coleção"""
+    item = SimpleNamespace(
+        collection=collection,
+        collection_acron=collection.acron,
+        is_linked_to_collection=True,
+        article=package.article,
+        sps_pkg=package.sps_pkg,
+    )
+    return [item], []
 
 
 @pytest.mark.parametrize(
@@ -124,7 +137,11 @@ def test_reception_routes_by_destination(
         ),
         patch.object(Package, "xml_with_pre", new_callable=PropertyMock),
         patch.object(Package, "check_xml_changed", return_value=False),
-        patch.object(Package, "prepare_sps_package") as prepare,
+        patch.object(
+            Package,
+            "prepare_sps_package",
+            return_value=prepared_in(package, collection),
+        ) as prepare,
     ):
         package.finish_reception(task)
 
@@ -137,7 +154,9 @@ def test_reception_routes_by_destination(
         prepare.assert_not_called()
         task.apply_async.assert_not_called()
     else:
-        assert task.apply_async.call_args.kwargs["kwargs"]["websites"] == websites
+        kwargs = task.apply_async.call_args.kwargs["kwargs"]
+        assert kwargs["websites"] == websites
+        assert kwargs["collection_websites"] == {"scl": websites}
 
     if websites == ["QA"]:
         package.update_publication_stage("QA", completed=True)
@@ -172,7 +191,11 @@ def test_manual_action_uses_the_selected_destination(
         ),
         patch.object(Package, "xml_with_pre", new_callable=PropertyMock),
         patch.object(Package, "check_xml_changed", return_value=False),
-        patch.object(Package, "prepare_sps_package"),
+        patch.object(
+            Package,
+            "prepare_sps_package",
+            return_value=prepared_in(package, collection),
+        ),
     ):
         assert package.process_qa_decision(package.creator, task)
 
@@ -186,6 +209,8 @@ def test_reciprocally_linked_packages_wait_for_both_publication_decisions(
     validated_package, collection
 ):
     first = validated_package
+    first.numbers = {"total_validations": 1}
+    first.save()
     second = Package.objects.create(
         creator=first.creator, article=first.article, sps_pkg=first.sps_pkg,
         numbers={"total_validations": 1},
@@ -207,9 +232,14 @@ def test_reciprocally_linked_packages_wait_for_both_publication_decisions(
             Package, "upload_validator", new_callable=PropertyMock,
             return_value=rules,
         ),
+        patch.object(Package, "get_collections", return_value=[collection]),
         patch.object(Package, "xml_with_pre", new_callable=PropertyMock),
         patch.object(Package, "check_xml_changed", return_value=False),
-        patch.object(Package, "prepare_sps_package"),
+        patch.object(
+            Package,
+            "prepare_sps_package",
+            return_value=prepared_in(first, collection),
+        ),
     ):
         first.qa_decision = choices.PS_READY_TO_PUBLISH
         first.save()
@@ -231,3 +261,6 @@ def test_reciprocally_linked_packages_wait_for_both_publication_decisions(
         for call in task.apply_async.call_args_list
     ]
     assert deliveries == [(second.pk, ["PUBLIC"]), (first.pk, ["PUBLIC"])]
+    # o pacote vinculado é publicado conforme as regras das suas coleções
+    member = task.apply_async.call_args_list[1].kwargs["kwargs"]
+    assert member["collection_websites"] == {"scl": ["PUBLIC"]}
