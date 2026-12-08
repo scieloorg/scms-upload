@@ -62,6 +62,7 @@ from upload.permissions import (
 )
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
+    PUBLICATION_DISPATCH,
     PUBLICATION_BLOCKED,
     PUBLICATION_FAILED,
     PUBLICATION_PUBLISHED,
@@ -2056,12 +2057,22 @@ class Package(CommonControlField, ClusterableModel):
         )
         attempt = None
         result = None
+        # cada coleção tem a sua tentativa (detail["collection_id"]): vale a
+        # última de cada coleção e, se alguma não publicou, a dela, para que
+        # a falha de uma coleção não fique escondida pela publicação de outra
+        seen = set()
         for event in events:
             detail = event.detail or {}
             if purpose not in detail.get("websites", []):
                 continue
-            attempt = event
-            result = next(
+            collection_id = detail.get("collection_id")
+            if collection_id is None and seen:
+                # tentativa do pacote anterior às tentativas por coleção
+                break
+            if collection_id in seen:
+                continue
+            seen.add(collection_id)
+            event_result = next(
                 (
                     item
                     for item in detail.get("publication", [])
@@ -2069,8 +2080,13 @@ class Package(CommonControlField, ClusterableModel):
                 ),
                 None,
             )
-            state = (result or {}).get("state", detail.get("state", state))
-            break
+            event_state = (event_result or {}).get(
+                "state", detail.get("state", state)
+            )
+            if attempt is None or event_state not in PUBLISHED_PUBLICATION_STATES:
+                attempt, result, state = event, event_result, event_state
+            if collection_id is None or state not in PUBLISHED_PUBLICATION_STATES:
+                break
 
         if attempt is None and self.status == (
             choices.PS_READY_TO_PUBLISH
@@ -2136,11 +2152,13 @@ class Package(CommonControlField, ClusterableModel):
                     is_public=True,
                 )
             completed = flow_checks.is_publication_completed(response)
-            self.update_publication_stage(
-                website_kind, completed, article=target.article
-            )
             response.update(detail)
+            # registra a confirmação da coleção antes de avaliar se todas as
+            # coleções confirmaram (update_publication_stage)
             operation.finish(user, completed=completed, detail=response)
+            self.update_publication_stage(
+                website_kind, completed, article=target.article, collection=collection
+            )
             response["completed"] = completed
             return response
         except Exception as e:
@@ -2155,12 +2173,135 @@ class Package(CommonControlField, ClusterableModel):
                 )
             return {"error_message": str(e), **publication_error_metadata(e)}
 
-    def update_publication_stage(self, website_kind, completed, article=None):
+    def record_publication_dispatch(self, user, collection_websites, retry=None):
+        """
+        Registra as coleções (e os sites de cada uma) para as quais a
+        publicação foi despachada. O despacho que não é nova tentativa
+        inicia o ciclo de publicação: o pacote só é publicado no site quando
+        todas as coleções do ciclo confirmam
+        """
+        event = UploadProcResult.create(user, self, PUBLICATION_DISPATCH)
+        event.finish(
+            user,
+            completed=True,
+            detail={"collection_websites": collection_websites, "retry": bool(retry)},
+        )
+        return event
+
+    def get_publication_cycle(self, website_kind):
+        """
+        Último despacho (que não é nova tentativa) para o site e os
+        acrônimos das suas coleções; (None, set()) sem despacho registrado
+        """
+        events = self.upload_proc_result.filter(name=PUBLICATION_DISPATCH).order_by(
+            "-created", "-pk"
+        )
+        for event in events:
+            detail = event.detail or {}
+            if detail.get("retry"):
+                continue
+            targets = {
+                acron
+                for acron, websites in (detail.get("collection_websites") or {}).items()
+                if website_kind in (websites or [])
+            }
+            if targets:
+                return event, targets
+        return None, set()
+
+    def get_confirmed_publication_collections(self, website_kind, since=None):
+        """
+        Acrônimos das coleções em que a publicação do pacote no site foi
+        confirmada (evento Package.publish on <site> (<acrônimo>)),
+        a partir do despacho since
+        """
+        prefix = f"{flow_checks.get_publication_operation_name(website_kind)} ("
+        events = self.upload_proc_result.filter(
+            name__startswith=prefix, completed=True
+        )
+        if since is not None:
+            events = events.filter(created__gte=since.created)
+        return {
+            name[len(prefix) : -1] for name in events.values_list("name", flat=True)
+        }
+
+    def get_pending_publication_collections(self, website_kind):
+        """
+        Acrônimos das coleções do ciclo de publicação no site ainda sem
+        confirmação; None sem ciclo registrado (publicação anterior ao
+        registro do despacho)
+        """
+        event, targets = self.get_publication_cycle(website_kind)
+        if event is None:
+            return None
+        return targets - self.get_confirmed_publication_collections(
+            website_kind, since=event
+        )
+
+    def is_publication_confirmed_in_all_collections(
+        self, website_kind, collection=None
+    ):
+        """
+        Todas as coleções do ciclo confirmaram a publicação no site
+        (collection: coleção que acaba de confirmar)
+        """
+        pending = self.get_pending_publication_collections(website_kind)
+        if pending is None:
+            return True
+        if collection is not None:
+            pending.discard(collection.acron)
+        return not pending
+
+    def get_pending_collection_websites(self, websites):
+        """
+        Nova tentativa: sites de cada coleção (acrônimo: sites) em que a
+        publicação ainda não foi confirmada; a coleção que confirmou não
+        recebe a publicação de novo. Sem ciclo registrado para o site, os
+        sites decididos para cada coleção (get_collection_websites)
+        """
+        decided = self.get_collection_websites(websites)
+        pending = {
+            kind: self.get_pending_publication_collections(kind) for kind in websites
+        }
+        result = {}
+        for collection in self.get_collections():
+            acron = collection.acron
+            result[acron] = [
+                kind
+                for kind in websites
+                if (
+                    kind in decided.get(acron, [])
+                    if pending[kind] is None
+                    else acron in pending[kind]
+                )
+            ]
+        return result
+
+    def update_publication_stage(
+        self, website_kind, completed, article=None, collection=None
+    ):
         """
         Estabele o próxim estágio, após ser publicado no QA ou no Público
 
         article: Article da coleção publicada (padrão: self.article)
+        collection: coleção que confirmou a publicação; o pacote só passa ao
+            próximo estágio (e a solicitação de mudança só é concluída)
+            quando todas as coleções do ciclo de publicação confirmam
         """
+        if (
+            completed
+            and collection is not None
+            and not self.is_publication_confirmed_in_all_collections(
+                website_kind, collection
+            )
+        ):
+            # o artigo da coleção está publicado; o pacote aguarda as demais
+            if article and website_kind == collection_choices.PUBLIC:
+                article.update_status(new_status=article_choices.AS_PUBLISHED)
+            elif article and flow_checks.updates_article_status_on_qa(self):
+                article.update_status(new_status=article_choices.AS_PREPARE_TO_PUBLISH)
+            return
+
         articles = [item for item in (self.article, article) if item]
         articles = list({item.pk: item for item in articles}.values())
         if completed:
