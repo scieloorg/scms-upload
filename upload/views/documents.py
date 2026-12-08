@@ -47,6 +47,11 @@ from upload.utils.package_utils import render_html
 
 HISTORY_PER_PAGE = 20
 
+PRODUCER_RESPONSE_LABELS = (
+    (choices.ER_REACTION_FIX, _("Will fix")),
+    (choices.ER_REACTION_NOT_TO_FIX, _("Disagrees")),
+    (choices.ER_REACTION_IMPOSSIBLE_TO_FIX, _("Impossible to fix")),
+)
 
 HISTORY_FILTERS = {"all", "decisions", "delegations", "processing"}
 
@@ -179,6 +184,52 @@ class PackageAdminInspectView(TeamScopedInspectView):
         if self.request.GET.get("tab") != "files":
             return []
         return [field for field in super().get_fields() if field != "file"]
+
+    def get_validation_responses(self):
+        finding_labels = dict(choices.VALIDATION_RESULT_DISPLAY)
+        totals = Counter()
+        responses = {status: Counter() for status in finding_labels}
+        # New findings default to "will fix" before the updater records a response.
+        for result in (
+            XMLError.objects.filter(
+                report__package=self.object,
+                report__creation=choices.REPORT_CREATION_DONE,
+            )
+            .order_by()
+            .values("status", "reaction")
+            .annotate(total=Count("pk"), answered=Count("updated_by"))
+        ):
+            status = result["status"]
+            if status not in finding_labels:
+                status = choices.VALIDATION_RESULT_UNKNOWN
+            totals[status] += result["total"]
+            responses[status][result["reaction"]] += result["answered"]
+
+        rows = []
+        for status, label in finding_labels.items():
+            if totals[status]:
+                answered = [
+                    responses[status][reaction]
+                    for reaction, _label in PRODUCER_RESPONSE_LABELS
+                ]
+                rows.append(
+                    {
+                        "finding": {
+                            "status": status.lower(),
+                            "label": label,
+                            "total": totals[status],
+                        },
+                        "answered": answered,
+                        "unanswered": totals[status] - sum(answered),
+                    }
+                )
+
+        return {
+            "validation_response_headers": [
+                label for _reaction, label in PRODUCER_RESPONSE_LABELS
+            ],
+            "validation_response_rows": rows,
+        }
 
     def get_overview_context(self, decisions):
         reports = self.object.xml_error_report.filter(
@@ -413,6 +464,8 @@ class PackageAdminInspectView(TeamScopedInspectView):
 
         if active_tab in ("overview", "validations"):
             data.update(self.get_validation_context(validation_in_progress))
+            if not validation_in_progress:
+                data.update(self.get_validation_responses())
         if active_tab == "overview":
             data.update(self.get_overview_context(decisions))
         elif active_tab == "history":

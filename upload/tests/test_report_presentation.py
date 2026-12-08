@@ -6,7 +6,7 @@ from django.utils.translation import gettext
 
 from article.models import Article, ArticleTitle
 from upload import choices
-from upload.models import PkgValidationResult, ValidationReport, XMLError
+from upload.models import PkgValidationResult, ValidationReport, XMLError, XMLErrorReport
 
 
 def test_complete_long_text_is_saved_and_displayed(
@@ -89,6 +89,60 @@ def test_document_summary_matches_report(
         assert 'class="validation-count' in html
 
     assert 'name="reaction_' not in response.content.decode()
+
+
+def test_document_summary_counts_saved_producer_responses(
+    report_scope, client, report_factory, result_factory
+):
+    report = report_factory(XMLErrorReport)
+    report.xml_producer_ack = None
+    report.save(update_fields=["xml_producer_ack"])
+    finding_to_fix = result_factory(
+        report, XMLError, status=choices.VALIDATION_RESULT_FAILURE
+    )
+    disputed, impossible, _unanswered = [
+        result_factory(report, XMLError, status=choices.VALIDATION_RESULT_WARNING)
+        for _ in range(3)
+    ]
+    result_factory(report, XMLError, status=None)
+    url = reverse(
+        "wagtailsnippets_upload_package:inspect", args=[report_scope.package_1.pk]
+    )
+
+    response = client.get(url, headers={"Accept-Language": "en"})
+    assert [
+        row["unanswered"] for row in response.context["validation_response_rows"]
+    ] == [1, 1, 3]
+    assert response.context["pending_review_count"] == 1
+
+    report.save_responses(
+        {
+            finding_to_fix.pk: choices.ER_REACTION_FIX,
+            disputed.pk: choices.ER_REACTION_NOT_TO_FIX,
+            impossible.pk: choices.ER_REACTION_IMPOSSIBLE_TO_FIX,
+        },
+        report_scope.company_user,
+        complete_review=True,
+    )
+
+    assert client.get(url).context["pending_review_count"] == 0
+    for tab in ("overview", "validations"):
+        response = client.get(url, {"tab": tab}, headers={"Accept-Language": "en"})
+        assert response.status_code == 200
+        assert response.context["validation_total"] == 5
+        assert [
+            (
+                row["finding"]["status"],
+                row["finding"]["total"],
+                row["answered"],
+                row["unanswered"],
+            )
+            for row in response.context["validation_response_rows"]
+        ] == [
+            ("error", 1, [1, 0, 0], 0),
+            ("ukn", 1, [0, 0, 0], 1),
+            ("warning", 3, [0, 1, 1], 1),
+        ]
 
 
 @pytest.mark.parametrize(
