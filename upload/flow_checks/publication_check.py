@@ -4,6 +4,7 @@ coleção.
 """
 
 from upload import choices
+from upload.flow_checks.validation_check import is_editorial_pending
 
 QA = "QA"
 
@@ -41,6 +42,12 @@ def keeps_public_approval_after_qa(package):
         package.qa_decision == choices.PS_READY_TO_PUBLISH
         and package.status in (choices.PS_READY_TO_PUBLISH, choices.PS_PUBLISHED)
         and bool(package.change_role or package.linked.exists())
+    )
+
+
+def should_mark_as_preview_after_qa(package):
+    return not (
+        is_editorial_pending(package.status) or keeps_public_approval_after_qa(package)
     )
 
 
