@@ -5619,3 +5619,21 @@ msgstr "Flusso di lavoro"
 #: upload/wagtail_hooks.py:535
 msgid "Technical lookup"
 msgstr "Ricerca tecnica"
+
+msgid "Findings"
+msgstr "Rilievi"
+
+msgid "Will fix"
+msgstr "Correggerà"
+
+msgid "Disagrees"
+msgstr "Non è d’accordo"
+
+msgid "Impossible to fix"
+msgstr "Impossibile da correggere"
+
+msgid "Unanswered"
+msgstr "Senza risposta"
+
+msgid "Other results"
+msgstr "Altri risultati"

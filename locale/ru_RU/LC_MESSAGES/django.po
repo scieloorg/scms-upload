@@ -5592,3 +5592,21 @@ msgstr "Рабочий процесс"
 #: upload/wagtail_hooks.py:535
 msgid "Technical lookup"
 msgstr "Технический поиск"
+
+msgid "Findings"
+msgstr "Замечания"
+
+msgid "Will fix"
+msgstr "Будет исправлено"
+
+msgid "Disagrees"
+msgstr "Не согласен"
+
+msgid "Impossible to fix"
+msgstr "Невозможно исправить"
+
+msgid "Unanswered"
+msgstr "Без ответа"
+
+msgid "Other results"
+msgstr "Другие результаты"
