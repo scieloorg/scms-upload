@@ -105,6 +105,10 @@ def test_document_summary_counts_saved_producer_responses(
         for _ in range(3)
     ]
     result_factory(report, XMLError, status=None)
+    package_report = report_factory(ValidationReport)
+    result_factory(
+        package_report, PkgValidationResult, status=choices.VALIDATION_RESULT_WARNING
+    )
     url = reverse(
         "wagtailsnippets_upload_package:inspect", args=[report_scope.package_1.pk]
     )
@@ -129,7 +133,7 @@ def test_document_summary_counts_saved_producer_responses(
     for tab in ("overview", "validations"):
         response = client.get(url, {"tab": tab}, headers={"Accept-Language": "en"})
         assert response.status_code == 200
-        assert response.context["validation_total"] == 5
+        assert response.context["validation_total"] == 6
         assert [
             (
                 row["finding"]["status"],
@@ -143,6 +147,7 @@ def test_document_summary_counts_saved_producer_responses(
             ("ukn", 1, [0, 0, 0], 1),
             ("warning", 3, [0, 1, 1], 1),
         ]
+        assert [item["total"] for item in response.context["other_validation_counts"]] == [1]
         html = response.content.decode()
         assert '<th scope="col">Unanswered</th>' in html
         assert 'class="validation-count validation-count-error"' in html

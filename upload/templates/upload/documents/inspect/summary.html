@@ -29,6 +29,12 @@
                 </tbody>
             </table>
         </div>
+        {% if other_validation_counts %}
+            <div class="document-validation-totals document-other-results">
+                <p class="document-validation-total">{% trans "Other results" %}</p>
+                {% include "upload/reports/counts.html" with counts=other_validation_counts only %}
+            </div>
+        {% endif %}
     {% else %}
         <div class="document-validation-totals">
             {% if validation_outcome != "success" %}

@@ -185,9 +185,10 @@ class PackageAdminInspectView(TeamScopedInspectView):
             return []
         return [field for field in super().get_fields() if field != "file"]
 
-    def get_validation_responses(self):
+    def get_validation_responses(self, validation_counts):
         finding_labels = dict(choices.VALIDATION_RESULT_DISPLAY)
         totals = Counter()
+        reviewable_totals = Counter()
         responses = {status: Counter() for status in finding_labels}
         # New findings default to "will fix" before the updater records a response.
         for result in (
@@ -200,6 +201,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
             .annotate(total=Count("pk"), answered=Count("updated_by"))
         ):
             status = result["status"]
+            reviewable_totals[(status or "").lower()] += result["total"]
             if status not in finding_labels:
                 status = choices.VALIDATION_RESULT_UNKNOWN
             totals[status] += result["total"]
@@ -224,11 +226,18 @@ class PackageAdminInspectView(TeamScopedInspectView):
                     }
                 )
 
+        other_counts = []
+        for item in validation_counts:
+            other_total = item["total"] - reviewable_totals[item["status"]]
+            if other_total > 0:
+                other_counts.append({**item, "total": other_total})
+
         return {
             "validation_response_headers": [
                 label for _reaction, label in PRODUCER_RESPONSE_LABELS
             ],
             "validation_response_rows": rows,
+            "other_validation_counts": other_counts,
         }
 
     def get_overview_context(self, decisions):
@@ -465,7 +474,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
         if active_tab in ("overview", "validations"):
             data.update(self.get_validation_context(validation_in_progress))
             if not validation_in_progress:
-                data.update(self.get_validation_responses())
+                data.update(self.get_validation_responses(data["validation_counts"]))
         if active_tab == "overview":
             data.update(self.get_overview_context(decisions))
         elif active_tab == "history":
