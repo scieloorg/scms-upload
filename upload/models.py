@@ -6,6 +6,7 @@ import sys
 import zlib
 from datetime import date, datetime, timedelta
 from random import randint
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
@@ -141,6 +142,15 @@ class UploadProcResult(Operation, Orderable):
             "technical": technical,
             "created": self.created,
         }
+
+
+def merge_collections(*groups):
+    """Coleções dos grupos, sem repetição, em ordem de acrônimo"""
+    collections = {}
+    for group in groups:
+        for collection in group or []:
+            collections.setdefault(collection.acron, collection)
+    return [collections[acron] for acron in sorted(collections)]
 
 
 def calculate_percentage(value, total):
@@ -1050,6 +1060,25 @@ class Package(CommonControlField, ClusterableModel):
             return [], [ValueError(_("Package {} has no collection").format(self))]
         return get_issue_procs_in_collections(self.issue, collections)
 
+    def get_packages_in_collections(self):
+        """
+        Pacote em cada coleção (PackageInCollection)
+
+        Returns:
+            (items, errors), ver get_issue_procs_in_collections
+        """
+        issue_procs, errors = self.get_issue_procs()
+        return [PackageInCollection(self, item) for item in issue_procs], errors
+
+    def in_collection(self, collection):
+        """Pacote na coleção (PackageInCollection)"""
+        issue_proc = get_issue_proc_in_collection(self.issue, collection)
+        if not issue_proc:
+            raise IssueProc.DoesNotExist(
+                f"IssueProc does not exist: {self.issue} {collection}"
+            )
+        return PackageInCollection(self, issue_proc)
+
     @property
     def upload_validator(self):
         """Regras de validação / aceitação de cada coleção do pacote"""
@@ -1293,6 +1322,91 @@ class Package(CommonControlField, ClusterableModel):
     def can_publish_automatically(self):
         return bool(self.get_automatic_publication_collections())
 
+    def get_published_collections(self):
+        """
+        Coleções em que o artigo do pacote já está publicado: as registradas
+        na solicitação de mudança do pacote, quando ela foi aberta
+        (RequestArticleChange.public_collections). A recepção exige a
+        solicitação para atualizar um artigo público; sem ela, o artigo não
+        está publicado.
+
+        Um artigo publicado sempre pode ser atualizado, ainda que o pacote
+        tenha defeitos que as regras da coleção não aceitam: barrar a
+        atualização poderia impedir correções importantes. Vale para todo
+        o grupo da mudança (original e nota).
+
+        Solicitação sem coleções registradas (anterior à separação por
+        coleção): todas as coleções do pacote.
+        """
+        requests = list(
+            self.change_requests.filter(was_public=True).prefetch_related(
+                "public_collections"
+            )
+        )
+        if not requests:
+            return []
+        acrons = set()
+        for request in requests:
+            collections = list(request.public_collections.all())
+            if not collections:
+                return list(self.get_collections())
+            acrons.update(collection.acron for collection in collections)
+        return [
+            collection
+            for collection in self.get_collections()
+            if collection.acron in acrons
+        ]
+
+    def get_manual_publication_collections(self):
+        """
+        Coleções em que a aprovação manual pode publicar o pacote no site
+        público: as coleções cujas regras aceitam o pacote e as coleções em
+        que o artigo já está publicado (atualização)
+        """
+        return merge_collections(
+            self.upload_validator.get_manual_publication_collections(self),
+            self.get_published_collections(),
+        )
+
+    def get_public_publication_collections(self):
+        """
+        Coleções em que o pacote pode ser publicado no site público,
+        conforme as regras de cada coleção: as que aceitam o pacote, se a
+        publicação foi aprovada manualmente, ou as que permitem a
+        publicação automática; além das coleções em que o artigo já está
+        publicado (atualização)
+        """
+        if self.is_manual_publication_approved:
+            return self.get_manual_publication_collections()
+        return merge_collections(
+            self.get_automatic_publication_collections(),
+            self.get_published_collections(),
+        )
+
+    def get_collection_websites(self, websites):
+        """
+        Sites solicitados (websites) em cada coleção do pacote (acrônimo:
+        sites): o site público somente nas coleções cujas regras permitem
+        ou em que o artigo já está publicado
+        (get_public_publication_collections)
+        """
+        public_acrons = None
+        collection_websites = {}
+        for collection in self.get_collections():
+            selected = []
+            for website in websites or []:
+                if website == flow_checks.PUBLIC:
+                    if public_acrons is None:
+                        public_acrons = {
+                            item.acron
+                            for item in self.get_public_publication_collections()
+                        }
+                    if collection.acron not in public_acrons:
+                        continue
+                selected.append(website)
+            collection_websites[collection.acron] = selected
+        return collection_websites
+
     def can_delegate_review(self, user):
         return (
             self.status in choices.REVIEW_STATUSES
@@ -1395,6 +1509,11 @@ class Package(CommonControlField, ClusterableModel):
         return True
 
     def process_system_decision(self, task_upload_workflow_publish_article):
+        """
+        Decide a publicação sem intervenção manual: QA em todas as coleções
+        do pacote; site público somente nas coleções cujas regras permitem a
+        publicação automática
+        """
         if not flow_checks.is_ready_for_system_decision(
             self, task_upload_workflow_publish_article
         ):
@@ -1405,9 +1524,12 @@ class Package(CommonControlField, ClusterableModel):
         detail = {"qa": True, "public": False}
         try:
             event = self.start(user, "process_system_decision")
-            public = self.can_publish_automatically
+            public_collections = self.get_automatic_publication_collections()
+            public = bool(public_collections)
             detail["public"] = public
-            response = self.prepare_to_publish(user, qa=True, public=public)
+            response = self.prepare_to_publish(
+                user, qa=True, public=public, public_collections=public_collections
+            )
             detail.update(response or {})
 
             self.update_status_and_add_comments(
@@ -1421,6 +1543,7 @@ class Package(CommonControlField, ClusterableModel):
                 response.get("websites") or [],
                 True,
                 True,
+                collection_websites=response.get("collections"),
             )
         except Exception as e:
             exc_type, exc_value, exc_traceback = sys.exc_info()
@@ -1461,6 +1584,28 @@ class Package(CommonControlField, ClusterableModel):
                     raise ValidationError(_("Package validation has not finished."))
 
                 qa = self.qa_decision == choices.PS_READY_TO_PREVIEW
+                public_collections = None
+                if not qa:
+                    # a aprovação manual respeita as regras de cada coleção
+                    # e o artigo publicado sempre pode ser atualizado
+                    public_collections = self.get_manual_publication_collections()
+                    detail["public_collections"] = [
+                        item.acron for item in public_collections
+                    ]
+                    detail["published_collections"] = [
+                        item.acron for item in self.get_published_collections()
+                    ]
+                    if not public_collections:
+                        detail["collection_decisions"] = (
+                            self.upload_validator.get_decisions(self)
+                        )
+                        raise ValidationError(
+                            _(
+                                "The rules of the package collections do not "
+                                "allow its publication"
+                            )
+                        )
+
                 if not qa and flow_checks.requires_joint_publication_decision(self):
                     self.validate_change_publication(require_group_approval=False)
                     self.status = choices.PS_READY_TO_PUBLISH
@@ -1472,7 +1617,13 @@ class Package(CommonControlField, ClusterableModel):
                     operation.finish(user, completed=True, detail=detail)
                     return True
 
-                response = self.prepare_to_publish(user, qa, public, True)
+                response = self.prepare_to_publish(
+                    user,
+                    qa,
+                    public,
+                    force_update=True,
+                    public_collections=public_collections,
+                )
                 self.update_status_and_add_comments(
                     user, response.get("result"), response.get("new_status")
                 )
@@ -1486,6 +1637,7 @@ class Package(CommonControlField, ClusterableModel):
                     response.get("websites") or [],
                     force_journal_publication,
                     force_issue_publication,
+                    collection_websites=response.get("collections"),
                 )
 
             elif flow_checks.is_decision_to_depublish(self.qa_decision):
@@ -1577,7 +1729,15 @@ class Package(CommonControlField, ClusterableModel):
             pid_v2_gen = None
             event = self.start(user, "add_pid_v2")
             pid_v2_gen = PidV2Generator(xml_with_pre)
-            xml_with_pre.v2 = pid_v2_gen.generate(user, self.journal, self.issue)
+            # XML depositado: PID do fascículo da 1ª coleção do pacote; o XML
+            # de cada coleção recebe o pid v2 da coleção (PackageInCollection)
+            issue_procs, errors = self.get_issue_procs()
+            xml_with_pre.v2 = pid_v2_gen.generate(
+                user,
+                self.journal,
+                self.issue,
+                issue_pid=issue_procs[0].pid if issue_procs else None,
+            )
             detail = {"pid_v2": xml_with_pre.v2, "log": pid_v2_gen.log}
             event.finish(
                 user,
@@ -1664,93 +1824,177 @@ class Package(CommonControlField, ClusterableModel):
     def prepare_sps_package(
         self, user, xml_with_pre, xml_file_changed, force_update=None
     ):
+        """
+        Multiplica o pacote depositado: um XML / SPSPkg / Article por coleção
+        do pacote (ver PackageInCollection)
+
+        Todas as coleções são processadas; o impedimento de uma coleção não
+        impede as demais. Package.sps_pkg e Package.article recebem os da
+        1ª coleção preparada.
+
+        Returns:
+            (prepared, errors): PackageInCollection preparados e os motivos
+            das coleções não preparadas
+        """
         # Aplica-se também para um pacote de atualização de um conteúdo anteriormente migrado
         # TODO components, texts
         if xml_file_changed:
             update_zip_file(self.file.path, xml_with_pre.filename, xml_with_pre)
 
-        if (
-            xml_file_changed
-            or not self.sps_pkg
-            or not self.sps_pkg.registered_in_core
-            or not self.sps_pkg.valid_components
-            or force_update
-        ):
+        items, errors = self.get_packages_in_collections()
+        prepared = []
+        for item in items:
+            try:
+                prepared.append(
+                    item.prepare_sps_package(user, xml_file_changed, force_update)
+                )
+            except Exception as e:
+                exc_type, exc_value, exc_traceback = sys.exc_info()
+                item.start(user, "prepare_sps_package").finish(
+                    user,
+                    completed=False,
+                    exception=e,
+                    exc_traceback=exc_traceback,
+                )
+                errors.append(e)
 
-            texts = {
-                "xml_langs": list(xml_with_pre.langs),
-                "pdf_langs": [
-                    rendition["lang"] for rendition in xml_with_pre.renditions
-                ],
-            }
-            self.sps_pkg = SPSPkg.create_or_update(
-                user,
-                sps_pkg_zip_path=self.file.path,
-                origin=package_choices.PKG_ORIGIN_UPLOAD,
-                is_public=bool(self.article and self.article.is_public),
-                original_pkg_components=xml_with_pre.components,
-                texts=texts,
-                article_proc=self,
-            )
+        if prepared:
+            main = prepared[0]
+            self.sps_pkg = main.sps_pkg
+            self.article = main.article
+            if self.article:
+                # package.order com article.order, cujo valor position or fpage
+                self.order = self.article.position
             self.save()
+        return prepared, errors
 
-        if not self.article and self.sps_pkg:
-            self.create_or_update_article(user, save=True)
+    def analyze_sps_package(
+        self,
+        qa,
+        public,
+        xml_changed,
+        items=None,
+        collection_errors=None,
+        public_collections=None,
+    ):
+        """
+        Decide os sites de cada coleção do pacote.
 
-    def analyze_sps_package(self, qa, public, xml_changed):
+        items: PackageInCollection preparados (padrão: os das coleções do
+            pacote)
+        collection_errors: motivos das coleções não preparadas
+        public_collections: coleções em que o pacote pode ser publicado no
+            site público (padrão: todas)
+
+        Returns:
+            websites: sites de pelo menos uma coleção
+            collections: sites por acrônimo da coleção
+        """
         blocking_errors = []
         for item in PkgValidationResult.objects.filter(
             report__package=self, status=choices.VALIDATION_RESULT_BLOCKING
         ).iterator():
             blocking_errors.append(item.message)
 
-        if not self.sps_pkg:
-            blocking_errors.append(_("SPS Package was not created"))
+        if items is None:
+            items, collection_errors = self.get_packages_in_collections()
 
-        elif not self.article:
-            blocking_errors.append(_("Article was not created"))
+        errors = [str(error) for error in collection_errors or []]
+        ready = []
+        for item in items:
+            if not item.is_linked_to_collection:
+                errors.append(
+                    _("SPS Package was not created for {}").format(
+                        item.collection_acron
+                    )
+                )
+            elif not item.article:
+                errors.append(
+                    _("Article was not created for {}").format(item.collection_acron)
+                )
+            else:
+                ready.append(item)
+
+        if not ready:
+            blocking_errors.append(_("The package has no collection ready to be published"))
+            blocking_errors.extend(errors)
 
         if blocking_errors:
             return {
                 "websites": [],
+                "collections": {},
                 "result": {"blocking_errors": blocking_errors},
                 "new_status": choices.PS_PENDING_CORRECTION,
             }
 
-        result = {"blocking_errors": [], "errors": [], "warnings": []}
-        if not self.sps_pkg.valid_components:
-            for component in self.sps_pkg.components.filter(uri=None):
-                result["errors"].append(
-                    _("{} is not published on MinIO").format(component.basename)
+        result = {"blocking_errors": [], "errors": errors, "warnings": []}
+        public_acrons = (
+            None
+            if public_collections is None
+            else {collection.acron for collection in public_collections}
+        )
+        collection_websites = {}
+        for item in ready:
+            sps_pkg = item.sps_pkg
+            if not sps_pkg.valid_components:
+                for component in sps_pkg.components.filter(uri=None):
+                    result["errors"].append(
+                        _("{} is not published on MinIO ({})").format(
+                            component.basename, item.collection_acron
+                        )
+                    )
+            if not sps_pkg.valid_texts:
+                result["warnings"].append(
+                    _("Total of XML, PDF, HTML do not match {} ({})").format(
+                        sps_pkg.texts, item.collection_acron
+                    )
                 )
-        if not self.sps_pkg.valid_texts:
-            result["warnings"].append(
-                _("Total of XML, PDF, HTML do not match {}").format(self.sps_pkg.texts)
-            )
+
+            websites = []
+            if flow_checks.requires_qa_publication(qa, xml_changed):
+                websites.append(flow_checks.QA)
+            if public and (
+                public_acrons is None or item.collection_acron in public_acrons
+            ):
+                if flow_checks.is_registered_in_core(sps_pkg):
+                    websites.append(flow_checks.PUBLIC)
+                else:
+                    # blocking_errors somente para public
+                    result["blocking_errors"].append(
+                        _("SPS package requires PID provider registration ({})").format(
+                            item.collection_acron
+                        )
+                    )
+            collection_websites[item.collection_acron] = websites
+
+        websites = [
+            website
+            for website in (flow_checks.QA, flow_checks.PUBLIC)
+            if any(website in selected for selected in collection_websites.values())
+        ]
 
         new_status = None
-        websites = []
-        if qa or xml_changed:
-            websites.append("QA")
-            if self.status not in choices.EDITORIAL_PENDING_STATUSES:
-                new_status = choices.PS_READY_TO_PREVIEW
-        if public:
-            if self.sps_pkg.registered_in_core:
-                websites.append("PUBLIC")
-                new_status = choices.PS_READY_TO_PUBLISH
-            else:
-                # blocking_errors somente para public
-                result["blocking_errors"].append(
-                    _("SPS package requires PID provider registration")
-                )
+        if flow_checks.requires_qa_publication(
+            qa, xml_changed
+        ) and not flow_checks.is_editorial_pending(self.status):
+            new_status = choices.PS_READY_TO_PREVIEW
+        if flow_checks.PUBLIC in websites:
+            new_status = choices.PS_READY_TO_PUBLISH
 
         return {
             "websites": websites,
+            "collections": collection_websites,
             "result": result,
             "new_status": new_status,
         }
 
-    def prepare_to_publish(self, user, qa=None, public=None, force_update=None):
+    def prepare_to_publish(
+        self, user, qa=None, public=None, force_update=None, public_collections=None
+    ):
+        """
+        public_collections: coleções em que o pacote pode ser publicado no
+            site público (padrão: todas as coleções do pacote)
+        """
         # verifica se há impedimentos de tornar o artigo público
         detail = {"qa": qa, "public": public}
         if not qa and not public:
@@ -1765,8 +2009,17 @@ class Package(CommonControlField, ClusterableModel):
             xml_with_pre = self.xml_with_pre
 
             xml_changed = self.check_xml_changed(user, xml_with_pre, public)
-            self.prepare_sps_package(user, xml_with_pre, xml_changed, force_update)
-            result = self.analyze_sps_package(qa, public, xml_changed)
+            prepared, errors = self.prepare_sps_package(
+                user, xml_with_pre, xml_changed, force_update
+            )
+            result = self.analyze_sps_package(
+                qa,
+                public,
+                xml_changed,
+                items=prepared,
+                collection_errors=errors,
+                public_collections=public_collections,
+            )
 
             detail.update(result)
             event.finish(user, completed=True, detail=detail)
@@ -1844,7 +2097,12 @@ class Package(CommonControlField, ClusterableModel):
         force_update=None,
         content_type=None,
         bundle_id=None,
+        collection=None,
     ):
+        """
+        collection: publica o XML / SPSPkg / Article da coleção
+            (PackageInCollection)
+        """
         # manter a compatibilidade com ArticleProc
         operation = None
         response = {}
@@ -1859,20 +2117,25 @@ class Package(CommonControlField, ClusterableModel):
             }
             response = {}
             response.update(detail)
+            target = self.in_collection(collection) if collection else self
             operation = UploadProcResult.create(
-                user, self, f"Package.publish on {website_kind}"
+                user,
+                self,
+                flow_checks.get_publication_operation_name(website_kind, collection),
             )
             if api_data.get("error"):
                 response = api_data
             else:
                 response = callable_publish(
-                    self,
+                    target,
                     api_data,
                     bundle_id=bundle_id,
                     is_public=True,
                 )
             completed = flow_checks.is_publication_completed(response)
-            self.update_publication_stage(website_kind, completed)
+            self.update_publication_stage(
+                website_kind, completed, article=target.article
+            )
             response.update(detail)
             operation.finish(user, completed=completed, detail=response)
             response["completed"] = completed
@@ -1889,10 +2152,14 @@ class Package(CommonControlField, ClusterableModel):
                 )
             return {"error_message": str(e), **publication_error_metadata(e)}
 
-    def update_publication_stage(self, website_kind, completed):
+    def update_publication_stage(self, website_kind, completed, article=None):
         """
         Estabele o próxim estágio, após ser publicado no QA ou no Público
+
+        article: Article da coleção publicada (padrão: self.article)
         """
+        articles = [item for item in (self.article, article) if item]
+        articles = list({item.pk: item for item in articles}.values())
         if completed:
             status = choices.PUBLISHED
 
@@ -1905,15 +2172,17 @@ class Package(CommonControlField, ClusterableModel):
                     self.status = choices.PS_PREVIEW
                 self.save()
                 if flow_checks.updates_article_status_on_qa(self):
-                    self.article.update_status(
-                        new_status=article_choices.AS_PREPARE_TO_PUBLISH
-                    )
+                    for item in articles:
+                        item.update_status(
+                            new_status=article_choices.AS_PREPARE_TO_PUBLISH
+                        )
             elif website_kind == collection_choices.PUBLIC:
                 self.public_ws_status = status
                 self.public_ws_pubdate = datetime.utcnow()
                 self.status = choices.PS_PUBLISHED
                 self.save()
-                self.article.update_status(new_status=article_choices.AS_PUBLISHED)
+                for item in articles:
+                    item.update_status(new_status=article_choices.AS_PUBLISHED)
                 for change_request in self.change_requests.all():
                     change_request.complete_if_published(self.updated_by or self.creator)
 
@@ -1924,21 +2193,27 @@ class Package(CommonControlField, ClusterableModel):
         websites,
         force_journal_publication,
         force_issue_publication,
+        collection_websites=None,
     ):
+        """
+        collection_websites: sites decididos para cada coleção do pacote
+            (acrônimo: sites); sem ele, todas as coleções recebem websites
+        """
         if not websites:
             return
 
-        task_upload_workflow_publish_article.apply_async(
-            kwargs=dict(
-                user_id=user.id,
-                username=user.username,
-                websites=websites,
-                article_proc_id=None,
-                upload_package_id=self.id,
-                force_journal_publication=force_journal_publication,
-                force_issue_publication=force_issue_publication,
-            )
+        kwargs = dict(
+            user_id=user.id,
+            username=user.username,
+            websites=websites,
+            article_proc_id=None,
+            upload_package_id=self.id,
+            force_journal_publication=force_journal_publication,
+            force_issue_publication=force_issue_publication,
         )
+        if collection_websites is not None:
+            kwargs["collection_websites"] = collection_websites
+        task_upload_workflow_publish_article.apply_async(kwargs=kwargs)
         if flow_checks.PUBLIC in websites:
             members = (
                 self.change_publication_packages.exclude(pk=self.pk)
@@ -1952,6 +2227,8 @@ class Package(CommonControlField, ClusterableModel):
                         websites=websites,
                         article_proc_id=None,
                         upload_package_id=item.id,
+                        # as regras de cada coleção do pacote vinculado
+                        collection_websites=item.get_collection_websites(websites),
                     )
                 )
 
@@ -3024,6 +3301,199 @@ class ArchivedPackage(Package):
         verbose_name_plural = _("Archived documents")
 
 
+class PackageInCollection:
+    """
+    Pacote do Upload (Package) em uma das suas coleções.
+
+    O usuário deposita o pacote uma única vez; o XML é multiplicado, um por
+    coleção, como na migração (ArticleProc): cada XML recebe a coleção
+    (xml_with_pre.collection), o acrônimo do periódico na coleção
+    (JournalProc.acron) e o pid v2 com o PID do fascículo na coleção
+    (IssueProc.pid) e gera o SPSPkg e o Article da coleção.
+
+    Não é um modelo: o SPSPkg da coleção é identificado por
+    collection_pid_v2. Fornece a interface de "article_proc" esperada por
+    SPSPkg.create_or_update, pelo requester do pid provider e pela
+    publicação (start, pk, collection, issue_proc, sps_pkg, article).
+    """
+
+    def __init__(self, package, issue_proc):
+        self.package = package
+        self.issue_proc = issue_proc
+        self.collection = issue_proc.collection
+        self.journal_proc = issue_proc.journal_proc
+        self.sps_pkg = self._get_sps_pkg()
+        self.article = self._get_article()
+
+    def __str__(self):
+        return f"{self.package} ({self.collection_acron})"
+
+    @property
+    def pk(self):
+        return self.package.pk
+
+    @property
+    def collection_id(self):
+        return self.collection and self.collection.id
+
+    @property
+    def collection_acron(self):
+        return self.collection and self.collection.acron
+
+    @property
+    def journal(self):
+        return self.package.journal
+
+    @property
+    def issue(self):
+        return self.package.issue
+
+    def start(self, user, name):
+        return self.package.start(user, f"{name} ({self.collection_acron})")
+
+    def _is_of_this_collection(self, item):
+        return bool(
+            item
+            and item.collection_pid_v2_id
+            and item.collection_pid_v2.collection_id == self.collection.id
+        )
+
+    def _get_sps_pkg(self):
+        """
+        SPSPkg da coleção: vinculado à coleção (collection_pid_v2) ou,
+        pacote anterior à multiplicação por coleção, o SPSPkg do Package
+        ainda não vinculado a nenhuma coleção
+        """
+        if not self.package.sps_pkg_id:
+            return None
+        # consulta o banco: o SPSPkg do Package pode ter sido vinculado a
+        # outra coleção nesta mesma execução
+        sps_pkg = SPSPkg.objects.filter(pk=self.package.sps_pkg_id).first()
+        if not sps_pkg:
+            return None
+        if self._is_of_this_collection(sps_pkg):
+            return sps_pkg
+        if sps_pkg.ppx_id:
+            try:
+                return SPSPkg.search_by_ppx_id(sps_pkg.ppx_id, self.collection)
+            except SPSPkg.DoesNotExist:
+                pass
+        if not sps_pkg.collection_pid_v2_id:
+            return sps_pkg
+        return None
+
+    def _get_article(self):
+        if self.sps_pkg:
+            article = Article.objects.filter(sps_pkg=self.sps_pkg).first()
+            if article:
+                return article
+        article = self.package.article
+        if article and (
+            not article.collection_pid_v2_id or self._is_of_this_collection(article)
+        ):
+            # artigo anterior à multiplicação por coleção
+            return article
+        return None
+
+    @property
+    def is_linked_to_collection(self):
+        return self._is_of_this_collection(self.sps_pkg)
+
+    def complete_xml(self, user, xml_with_pre):
+        """
+        Completa o XML da coleção: coleção, acrônimo do periódico na coleção
+        e pid v2 com o PID do fascículo na coleção
+        """
+        # identifica a coleção de origem do XML (custom-meta)
+        if xml_with_pre.collection != self.collection_acron:
+            xml_with_pre.collection = self.collection_acron
+
+        # o acrônimo do periódico depende da coleção (JournalProc.acron)
+        journal_acron = self.journal_proc and self.journal_proc.acron
+        if journal_acron and journal_acron != xml_with_pre.journal_acron:
+            xml_with_pre.journal_acron = journal_acron
+
+        # pid v2 do documento na coleção: "S" + PID do fascículo na coleção
+        issue_pid = self.issue_proc.pid
+        article_pid_v2 = (
+            self.is_linked_to_collection and self.article and self.article.pid_v2
+        )
+        if flow_checks.is_pid_v2_of_issue(article_pid_v2, issue_pid):
+            pid_v2 = article_pid_v2
+        elif flow_checks.is_pid_v2_of_issue(xml_with_pre.v2, issue_pid):
+            pid_v2 = xml_with_pre.v2
+        else:
+            pid_v2_gen = PidV2Generator(xml_with_pre)
+            pid_v2 = pid_v2_gen.generate(
+                user, self.journal, self.issue, issue_pid=issue_pid
+            )
+        if xml_with_pre.v2 != pid_v2:
+            xml_with_pre.v2 = pid_v2
+
+    def requires_sps_pkg_update(self, xml_file_changed, force_update):
+        return flow_checks.requires_sps_pkg_update(
+            xml_file_changed,
+            force_update,
+            self.is_linked_to_collection,
+            self.sps_pkg,
+        )
+
+    def prepare_sps_package(self, user, xml_file_changed=None, force_update=None):
+        """
+        Cria / atualiza o SPSPkg e o Article da coleção a partir de uma
+        cópia do pacote depositado com o XML da coleção
+        """
+        if self.requires_sps_pkg_update(xml_file_changed, force_update):
+            with TemporaryDirectory() as targetdir:
+                zip_path = os.path.join(
+                    targetdir, os.path.basename(self.package.file.path)
+                )
+                copyfile(self.package.file.path, zip_path)
+                xml_with_pre = None
+                for xml_with_pre in XMLWithPre.create(path=zip_path):
+                    break
+                if not xml_with_pre:
+                    raise ValueError(f"Unable to read the XML of {self}")
+
+                self.complete_xml(user, xml_with_pre)
+                update_zip_file(zip_path, xml_with_pre.filename, xml_with_pre)
+
+                texts = {
+                    "xml_langs": list(xml_with_pre.langs),
+                    "pdf_langs": [
+                        rendition["lang"] for rendition in xml_with_pre.renditions
+                    ],
+                }
+                sps_pkg = SPSPkg.create_or_update(
+                    user,
+                    sps_pkg_zip_path=zip_path,
+                    origin=package_choices.PKG_ORIGIN_UPLOAD,
+                    is_public=bool(self.article and self.article.is_public),
+                    original_pkg_components=xml_with_pre.components,
+                    texts=texts,
+                    article_proc=self,
+                )
+            if not sps_pkg:
+                raise ValueError(f"Unable to create the SPS package of {self}")
+            if not self._is_of_this_collection(sps_pkg):
+                raise ValueError(
+                    f"SPS package {sps_pkg} of {self} is not linked to the collection"
+                )
+            self.sps_pkg = sps_pkg
+            self.article = None
+
+        if flow_checks.requires_article_update(self.article, self.sps_pkg):
+            self.article = Article.create_or_update(
+                user,
+                self.sps_pkg,
+                self.issue,
+                self.journal,
+                self.package.order,
+                collection=self.collection,
+            )
+        return self
+
+
 class PidReservation(models.Model):
     pkg_name = models.CharField(
         _("Package name"), max_length=100, null=True, blank=True
@@ -3085,24 +3555,34 @@ class PidV2Generator:
         self.issue_pid = None
         self.log = None
 
-    def generate(self, user, journal, issue):
+    def generate(self, user, journal, issue, issue_pid=None):
+        """
+        pid v2 do documento: "S" + PID do fascículo + sufixo
+
+        issue_pid: PID do fascículo na coleção do XML (xml_with_pre.collection);
+            pid v2 registrado ou reservado de outro fascículo (ex.: de outra
+            coleção, cujo PID do fascículo é outro) não é reaproveitado
+        """
         self.log = []
+        self.issue_pid = issue_pid
         registered = PidProviderXML.is_registered(self.xml_with_pre)
-        if registered and registered.get("v2"):
+        if registered and self.is_issue_pid_v2(registered.get("v2")):
             self.log.append(_("Setting package.pid_v2 from PidProviderXML"))
             return registered.get("v2")
 
         try:
-            try:
-                name_list = self.xml_with_pre.pkg_name_variations
-            except AttributeError:
-                name_list = [self.xml_with_pre.sps_pkg_name]
-                name_list.extend(self.xml_with_pre.deprecated_sps_pkg_name_list)
-            return PidReservation.get(name_list=name_list).pid_v2
-        except PidReservation.DoesNotExist:
-            pass
+            name_list = self.xml_with_pre.pkg_name_variations
+        except AttributeError:
+            name_list = [self.xml_with_pre.sps_pkg_name]
+            name_list.extend(self.xml_with_pre.deprecated_sps_pkg_name_list)
+        # o mesmo pacote pode ter uma reserva por coleção (PID do fascículo)
+        for pid_v2 in PidReservation.objects.filter(
+            pkg_name__in=name_list
+        ).values_list("pid_v2", flat=True):
+            if self.is_issue_pid_v2(pid_v2):
+                return pid_v2
 
-        self.issue_pid = self.get_issue_pid(user, journal, issue)
+        self.issue_pid = issue_pid or self.get_issue_pid(user, journal, issue)
         if not self.issue_pid:
             self.log.append(
                 _(
@@ -3126,6 +3606,14 @@ class PidV2Generator:
             self.update_pid_provider_v2(registered.get("v3"), pid_v2)
 
         return pid_v2
+
+    def is_issue_pid_v2(self, pid_v2):
+        """pid v2 pertence ao fascículo (issue_pid), se informado"""
+        if not pid_v2:
+            return False
+        if not self.issue_pid:
+            return True
+        return flow_checks.is_pid_v2_of_issue(pid_v2, self.issue_pid)
 
     def reserve_pid_v2(self, pid_v2):
         try:
