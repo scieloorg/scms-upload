@@ -23,7 +23,7 @@ from proc.models import JournalProc
 from proc.tasks import TaskExecution
 from publication.api.issue import sync_issue
 from tracker.models import UnexpectedEvent
-from upload import choices, publication
+from upload import choices, flow_checks, publication
 from upload.controller import (
     prepare_package_reception,
     receive_package,
@@ -34,7 +34,6 @@ from upload.models import (
     Package,
     PackageZip,
     UploadProcResult,
-    UploadValidator,
     ValidationReport,
 )
 from upload.publication_results import (
@@ -328,7 +327,7 @@ def task_receive_package(self, user_id, pkg_id):
         raise
 
     logging.info(response)
-    if response.get("error_level") != choices.VALIDATION_RESULT_BLOCKING:
+    if flow_checks.is_reception_accepted(response):
         file_path = package.file.path
         journal_id = response["journal"].id
         issue_id = response["issue"].id
@@ -503,7 +502,8 @@ def task_validate_xml_content(
         else:
             issue = None
 
-        params = UploadValidator.for_journal(journal).validation_params or {}
+        # parâmetros de validação das coleções do pacote
+        params = package.upload_validator.validation_params or {}
 
         logging.info((issue, journal))
 
