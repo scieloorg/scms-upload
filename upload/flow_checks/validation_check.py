@@ -52,6 +52,14 @@ def requires_correction_for_critical_errors(validator, package):
     )
 
 
+def requires_approval_of_all_collections(release):
+    """
+    A liberação automática do artigo em mais de uma coleção exige que as
+    regras de todas as coleções a permitam
+    """
+    return release == choices.RELEASE_WHEN_ALL_COLLECTIONS_APPROVE
+
+
 def most_favorable_status(statuses):
     """
     Status do pacote em várias coleções: o mais favorável à continuidade do
