@@ -143,6 +143,10 @@ def test_document_summary_counts_saved_producer_responses(
             ("ukn", 1, [0, 0, 0], 1),
             ("warning", 3, [0, 1, 1], 1),
         ]
+        html = response.content.decode()
+        assert '<th scope="col">Unanswered</th>' in html
+        assert 'class="validation-count validation-count-error"' in html
+        assert 'class="validation-count validation-count-warning"' in html
 
 
 @pytest.mark.parametrize(
