@@ -23,6 +23,7 @@ from package.models import update_zip_file
 from pid_provider.requester import PidRequester
 from proc.controller import IssueDataChecker, JournalDataChecker
 from team.models import get_user_membership_ids
+from upload import flow_checks
 from upload.article_changes import prepare_change_requests
 from upload.models import (
     NEWER_DOCUMENT,
@@ -236,7 +237,7 @@ def prepare_package_reception(user, packages, task, retry_package_id=None):
     selected = packages
     if retry_package_id:
         target = next(package for package in packages if package.pk == retry_package_id)
-        if target.status != choices.PS_SUBMITTED:
+        if not flow_checks.is_waiting_for_reception(target):
             return
     if packages[0].pkg_zip_id:
         prepare_change_requests(user, packages)
@@ -261,7 +262,7 @@ def prepare_package_reception(user, packages, task, retry_package_id=None):
             )
         if package.has_newer_accepted_attempt():
             raise ValidationError(NEWER_DOCUMENT)
-        if not package.file or not package.file.storage.exists(package.file.name):
+        if not flow_checks.has_submitted_file(package):
             raise ValidationError(_("The submitted ZIP is no longer available."))
 
     for package in selected:
@@ -315,12 +316,7 @@ def receive_package(user, package):
             package.expiration_date = response.get("expiration_date")
             package.save()
 
-            error = (
-                response.get("error_message")
-                or not package.journal
-                or not package.issue
-            )
-            if error:
+            if flow_checks.is_reception_blocked(response, package):
                 report = ValidationReport.create_or_update(
                     user=user,
                     package=package,
@@ -341,9 +337,13 @@ def receive_package(user, package):
                 )
                 return response
 
-            if response.get("v3") and not xml_with_pre.v3:
+            if flow_checks.requires_registered_pid_in_xml(
+                response.get("v3"), xml_with_pre.v3
+            ):
                 xml_with_pre.v3 = response["v3"]
-            if response.get("v2") and not xml_with_pre.v2:
+            if flow_checks.requires_registered_pid_in_xml(
+                response.get("v2"), xml_with_pre.v2
+            ):
                 xml_with_pre.v2 = response["v2"]
             update_zip_file(zip_xml_file_path, xml_with_pre.filename, xml_with_pre)
 
@@ -354,7 +354,7 @@ def receive_package(user, package):
                 response.get("collection_errors"),
             )
 
-            if package.article and not package.change_role:
+            if flow_checks.requires_article_status_update_on_reception(package):
                 package.article.update_status()
 
             # Old reception diagnostics have been preserved in the retry event.
@@ -424,17 +424,8 @@ def _check_article_and_journal(package, xml_with_pre, user):
         journal = response.get("journal")
 
         membership = get_user_membership_ids(user)
-        if (
-            not user
-            or not getattr(user, "is_authenticated", False)
-            or not user.is_active
-            or (
-                not user.is_superuser
-                and (
-                    not journal
-                    or journal.id not in membership.get("journal_list_ids", [])
-                )
-            )
+        if not flow_checks.is_authorized_to_submit_for_journal(
+            user, journal, membership
         ):
             journal_title = journal.title if journal else _("Unknown")
             raise UnexpectedPackageError(
@@ -514,7 +505,7 @@ def _identify_collections(response, date=None):
     )
     response["collections"] = collections
     response["collection_errors"] = [str(error) for error in errors]
-    if not collections:
+    if not flow_checks.has_collections_to_receive(collections):
         raise PackageDataError(
             _(
                 "The journal {} is not active in any collection with the PID "
@@ -530,9 +521,8 @@ def _identify_collections(response, date=None):
 def _check_package_is_expected(response, package, sps_pkg_name, article, user=None):
     if article is not None:
         actor = user or package.creator
-        if not actor or not actor.is_active or (
-            not actor.is_superuser
-            and article.journal_id not in get_user_membership_ids(actor).get("journal_list_ids", [])
+        if not flow_checks.is_authorized_for_registered_article(
+            actor, article, actor and get_user_membership_ids(actor)
         ):
             raise UnexpectedPackageError(_("The depositor is not authorized for the registered article."))
 
