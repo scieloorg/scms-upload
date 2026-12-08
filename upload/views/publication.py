@@ -76,6 +76,16 @@ def retry_publication(request):
             },
         )
 
+    # somente as coleções que não confirmaram a publicação
+    collection_websites = package.get_pending_collection_websites([purpose])
+    if package.get_pending_publication_collections(purpose) == set():
+        # todas as coleções confirmaram: conclui a publicação do pacote
+        package.update_publication_stage(purpose, True)
+        messages.success(
+            request, _("The publication was confirmed in all the collections.")
+        )
+        return redirect(destination)
+
     attempt = UploadProcResult.create(
         request.user,
         package,
@@ -92,8 +102,10 @@ def retry_publication(request):
                 "upload_package_id": package.pk,
                 "websites": [purpose],
                 # o site público somente nas coleções cujas regras permitem
-                # ou em que o artigo já está publicado
-                "collection_websites": package.get_collection_websites([purpose]),
+                # ou em que o artigo já está publicado, e nunca de novo na
+                # coleção que já confirmou a publicação
+                "collection_websites": collection_websites,
+                "retry": True,
             },
         )
     )
