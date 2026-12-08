@@ -42,7 +42,7 @@ from pid_provider.models import PidProviderXML
 from proc.models import IssueProc, Operation
 from proc.source_core_api import IssueDataChecker
 from team.models import CollectionTeamMember, get_user_membership_ids
-from upload import choices
+from upload import choices, flow_checks
 from upload.forms import (
     PackageDecisionForm,
     PackageZipForm,
@@ -1052,19 +1052,27 @@ class Package(CommonControlField, ClusterableModel):
 
     @property
     def upload_validator(self):
-        journal = self.journal
-        if not journal and self.issue_id:
-            journal = self.issue.journal
-        if not journal and self.article_id:
-            journal = self.article.journal
-
-        return UploadValidator.for_journal(journal)
+        """Regras de validação / aceitação de cada coleção do pacote"""
+        return CollectionsUploadValidator.for_collections(self.get_collections())
 
     def evaluate_validation_numbers(self, blocking_error_status):
-        self.status = self.upload_validator.get_pos_validation_status(
+        validator = self.upload_validator
+        self.status = validator.get_pos_validation_status(
             self, blocking_error_status=blocking_error_status
         )
         self.save()
+        if validator.has_many_collections:
+            # cada coleção tem suas regras: registra a decisão de cada uma
+            event = self.start(
+                self.updated_by or self.creator, "evaluate collection rules"
+            )
+            event.finish(
+                self.updated_by or self.creator,
+                completed=True,
+                detail=validator.get_decisions(
+                    self, blocking_error_status=blocking_error_status
+                ),
+            )
 
     @property
     def has_errors(self):
@@ -1270,14 +1278,20 @@ class Package(CommonControlField, ClusterableModel):
             ).exists()
         )
 
+    def get_automatic_publication_collections(self):
+        """
+        Coleções em que o pacote pode ser publicado no site público sem
+        decisão manual, conforme as regras de cada coleção
+        """
+        if self.qa_decision == choices.PS_READY_TO_PUBLISH:
+            return []
+        if flow_checks.requires_joint_publication_decision(self):
+            return []
+        return self.upload_validator.get_automatic_publication_collections(self)
+
     @property
     def can_publish_automatically(self):
-        return (
-            self.qa_decision != choices.PS_READY_TO_PUBLISH
-            and not self.requires_group_approval
-            and not self.linked.exists()
-            and self.upload_validator.can_publish_automatically(self)
-        )
+        return bool(self.get_automatic_publication_collections())
 
     def can_delegate_review(self, user):
         return (
@@ -1351,14 +1365,14 @@ class Package(CommonControlField, ClusterableModel):
             return False
 
         metrics = self.metrics
-        if metrics.get("reaction_to_fix"):
+        if flow_checks.producer_agreed_to_fix_errors(metrics):
             # o produtor aceitar pelo menos 1 erro no XML,
             # fica pendente de correção, terminada ou não a revisão de erros
             self.status = choices.PS_PENDING_CORRECTION
             self.save()
             return True
 
-        if self.blocking_errors:
+        if flow_checks.has_blocking_errors(self):
             self.status = choices.PS_PENDING_CORRECTION
             self.save()
             return True
@@ -1381,16 +1395,8 @@ class Package(CommonControlField, ClusterableModel):
         return True
 
     def process_system_decision(self, task_upload_workflow_publish_article):
-        if not task_upload_workflow_publish_article or self.status not in (
-            choices.PS_READY_TO_PREVIEW,
-            *choices.EDITORIAL_PENDING_STATUSES,
-        ):
-            return
-        numbers = self.numbers or {}
-        if (
-            not self.is_validation_finished
-            or not numbers.get("total_validations")
-            or self.blocking_errors
+        if not flow_checks.is_ready_for_system_decision(
+            self, task_upload_workflow_publish_article
         ):
             return
 
@@ -1446,22 +1452,16 @@ class Package(CommonControlField, ClusterableModel):
             }
             logging.info(f"process_qa_decision: {self.qa_decision}")
 
-            if self.qa_decision in (
-                choices.PS_PENDING_QA_DECISION,
-                choices.PS_PENDING_CORRECTION,
-            ):
+            if flow_checks.is_decision_to_keep_in_review(self.qa_decision):
                 self.update_status_and_add_comments(user, {}, self.qa_decision)
                 operation.finish(user, completed=True, detail=detail)
 
-            elif self.qa_decision in (
-                choices.PS_READY_TO_PREVIEW,
-                choices.PS_READY_TO_PUBLISH,
-            ):
+            elif flow_checks.is_decision_to_publish(self.qa_decision):
                 if not self.is_validation_finished:
                     raise ValidationError(_("Package validation has not finished."))
 
                 qa = self.qa_decision == choices.PS_READY_TO_PREVIEW
-                if not qa and (self.requires_group_approval or self.linked.exists()):
+                if not qa and flow_checks.requires_joint_publication_decision(self):
                     self.validate_change_publication(require_group_approval=False)
                     self.status = choices.PS_READY_TO_PUBLISH
                     self.save(update_fields=["status", "updated"])
@@ -1488,7 +1488,7 @@ class Package(CommonControlField, ClusterableModel):
                     force_issue_publication,
                 )
 
-            elif self.qa_decision == choices.PS_DEPUBLISHED:
+            elif flow_checks.is_decision_to_depublish(self.qa_decision):
                 # TODO
                 detail["error"] = "not implemented"
 
@@ -1612,11 +1612,7 @@ class Package(CommonControlField, ClusterableModel):
                 # quando o upload há falha de conexão com pid provider central,
                 # o pid provider local sempre cria um pid v3
                 # para não impedir a publicação em QA
-                if (
-                    xml_with_pre.v3
-                    and self.sps_pkg
-                    and not self.sps_pkg.registered_in_core
-                ):
+                if flow_checks.requires_core_registration(xml_with_pre, self.sps_pkg):
                     xml_changed = True
                     sub_events.append(
                         f"xml pid v3: {xml_with_pre.v3}, core registration required"
@@ -1875,7 +1871,7 @@ class Package(CommonControlField, ClusterableModel):
                     bundle_id=bundle_id,
                     is_public=True,
                 )
-            completed = bool(response.get("result") == "OK")
+            completed = flow_checks.is_publication_completed(response)
             self.update_publication_stage(website_kind, completed)
             response.update(detail)
             operation.finish(user, completed=completed, detail=response)
@@ -1903,21 +1899,12 @@ class Package(CommonControlField, ClusterableModel):
             if website_kind == collection_choices.QA:
                 self.qa_ws_status = status
                 self.qa_ws_pubdate = datetime.utcnow()
-                keep_public_approval = (
-                    self.qa_decision == choices.PS_READY_TO_PUBLISH
-                    and self.status in (
-                        choices.PS_READY_TO_PUBLISH,
-                        choices.PS_PUBLISHED,
-                    )
-                    and (self.change_role or self.linked.exists())
-                )
-                if (
-                    not keep_public_approval
-                    and self.status not in choices.EDITORIAL_PENDING_STATUSES
-                ):
+                if not flow_checks.keeps_public_approval_after_qa(
+                    self
+                ) and not flow_checks.is_editorial_pending(self.status):
                     self.status = choices.PS_PREVIEW
                 self.save()
-                if self.change_role != choices.CPR_ORIGINAL:
+                if flow_checks.updates_article_status_on_qa(self):
                     self.article.update_status(
                         new_status=article_choices.AS_PREPARE_TO_PUBLISH
                     )
@@ -1952,7 +1939,7 @@ class Package(CommonControlField, ClusterableModel):
                 force_issue_publication=force_issue_publication,
             )
         )
-        if "PUBLIC" in websites:
+        if flow_checks.PUBLIC in websites:
             members = (
                 self.change_publication_packages.exclude(pk=self.pk)
                 if self.change_role else self.linked.all()
@@ -2846,25 +2833,6 @@ class UploadValidator(CommonControlField):
 
         return cls(collection=collection, publication_rule=choices.MANUAL_PUBLICATION)
 
-    @classmethod
-    def for_journal(cls, journal):
-        if not journal:
-            return cls.get()
-
-        collection_ids = list(
-            journal.journal_collections.values_list(
-                "collection_id", flat=True
-            ).distinct()
-        )
-        if len(collection_ids) != 1:
-            raise ValidationError(
-                _(
-                    "The journal must have exactly one collection to select its validation rules."
-                )
-            )
-
-        return cls.get(collection=Collection.objects.get(pk=collection_ids[0]))
-
     def check_xml_errors_percentage(self, value):
         return self.validate_number(value, self.max_xml_errors_percentage)
 
@@ -2877,7 +2845,7 @@ class UploadValidator(CommonControlField):
     def validate_number(self, value, max_value):
         if not value:
             return True
-        if self.publication_rule == choices.STRICT_AUTO_PUBLICATION:
+        if flow_checks.is_strict_publication_rule(self.publication_rule):
             return False
         return value <= max_value
 
@@ -2909,46 +2877,143 @@ class UploadValidator(CommonControlField):
         return True
 
     def can_publish_automatically(self, package):
-        numbers = package.numbers or {}
-        if self.publication_rule not in (
-            choices.FLEXIBLE_AUTO_PUBLICATION,
-            choices.STRICT_AUTO_PUBLICATION,
-        ):
+        if not flow_checks.is_automatic_publication_rule(self.publication_rule):
             return False
-        if (
-            not numbers.get("total_validations")
-            or not self.is_acceptable_package(package)
-        ):
+        if not flow_checks.has_validation_results(
+            package
+        ) or not self.is_acceptable_package(package):
             return False
 
-        if self.publication_rule == choices.STRICT_AUTO_PUBLICATION:
+        if flow_checks.is_strict_publication_rule(self.publication_rule):
             return not package.has_errors
 
-        if (
-            package.critical_errors
-            and self.decision_for_critical_errors == choices.PS_PENDING_CORRECTION
-        ):
+        if flow_checks.requires_correction_for_critical_errors(self, package):
             return False
 
         return self.check_xml_warnings_percentage(package.xml_warnings_percentage)
 
+    def allows_manual_publication(self, package):
+        """
+        A regra da coleção aceita o pacote: validação terminada, sem erros
+        bloqueantes, sem exigir a correção e dentro dos limites de erros
+        """
+        if not package.is_validation_finished:
+            return False
+        if not flow_checks.has_validation_results(package):
+            return False
+        if flow_checks.has_blocking_errors(package):
+            return False
+        if flow_checks.requires_correction(self.get_pos_validation_status(package)):
+            return False
+        return self.is_acceptable_package(package)
+
     def get_pos_validation_status(self, package, blocking_error_status=None):
-        if not (package.numbers or {}).get("total_validations"):
+        if not flow_checks.has_validation_results(package):
             return choices.PS_ENQUEUED_FOR_VALIDATION
 
-        if package.blocking_errors:
+        if flow_checks.has_blocking_errors(package):
             return blocking_error_status or choices.PS_PENDING_CORRECTION
 
         if not package.has_errors:
             return choices.PS_READY_TO_PREVIEW
 
-        if self.publication_rule == choices.STRICT_AUTO_PUBLICATION:
+        if flow_checks.is_strict_publication_rule(self.publication_rule):
             return choices.PS_PENDING_CORRECTION
 
         if package.critical_errors:
             return self.decision_for_critical_errors
 
         return choices.PS_VALIDATED_WITH_ERRORS
+
+
+class CollectionsUploadValidator:
+    """
+    Regras de validação / aceitação do pacote em cada uma das suas coleções
+    (um UploadValidator por coleção; coleção sem regra usa a publicação
+    manual).
+
+    O pacote tem um único status: o mais favorável entre as coleções, para
+    que a coleção que exige correção não impeça as demais. A publicação
+    automática no site público é decidida por coleção, assim como a
+    publicação aprovada manualmente (somente nas coleções que aceitam o
+    pacote).
+    """
+
+    def __init__(self, validators):
+        self.validators = list(validators)
+
+    @classmethod
+    def for_collections(cls, collections):
+        validators = [UploadValidator.get(collection=item) for item in collections]
+        return cls(validators or [UploadValidator.get()])
+
+    @property
+    def has_many_collections(self):
+        return len(self.validators) > 1
+
+    @property
+    def collections(self):
+        return [item.collection for item in self.validators if item.collection]
+
+    @property
+    def validation_params(self):
+        """
+        Parâmetros de validação do conteúdo do XML: os de todas as coleções;
+        para o mesmo parâmetro, prevalece o da 1ª coleção (ordem do acrônimo)
+        """
+        params = {}
+        for validator in self.validators:
+            for name, value in (validator.validation_params or {}).items():
+                params.setdefault(name, value)
+        return params
+
+    def get_pos_validation_status(self, package, blocking_error_status=None):
+        return flow_checks.most_favorable_status(
+            validator.get_pos_validation_status(
+                package, blocking_error_status=blocking_error_status
+            )
+            for validator in self.validators
+        )
+
+    def is_acceptable_package(self, package):
+        return any(
+            validator.is_acceptable_package(package) for validator in self.validators
+        )
+
+    def can_publish_automatically(self, package):
+        return bool(self.get_automatic_publication_collections(package))
+
+    def get_automatic_publication_collections(self, package):
+        """Coleções cujas regras permitem a publicação automática do pacote"""
+        return [
+            validator.collection
+            for validator in self.validators
+            if validator.collection and validator.can_publish_automatically(package)
+        ]
+
+    def get_manual_publication_collections(self, package):
+        """Coleções cujas regras aceitam a publicação manual do pacote"""
+        return [
+            validator.collection
+            for validator in self.validators
+            if validator.collection and validator.allows_manual_publication(package)
+        ]
+
+    def get_decisions(self, package, blocking_error_status=None):
+        """Decisão de cada coleção, conforme as suas regras"""
+        return {
+            (validator.collection and validator.collection.acron) or "": {
+                "rule_id": validator.pk,
+                "publication_rule": validator.publication_rule,
+                "status": validator.get_pos_validation_status(
+                    package, blocking_error_status=blocking_error_status
+                ),
+                "acceptable": validator.is_acceptable_package(package),
+                "automatic_publication": validator.can_publish_automatically(package),
+                "manual_publication": validator.allows_manual_publication(package),
+            }
+            for validator in self.validators
+        }
 
 
 class ArchivedPackage(Package):
