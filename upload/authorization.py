@@ -1,4 +1,5 @@
 from team.authorization import get_user_permission_journal_ids
+from upload.permissions import PUBLISH_PACKAGE, REQUEST_CORRECTION
 
 
 def user_can_act_on_package(user, permission, package):
@@ -11,3 +12,10 @@ def user_can_act_on_package(user, permission, package):
     journal_id = journal.pk if journal else None
 
     return journal_id in get_user_permission_journal_ids(user, "upload", permission)
+
+
+def user_can_decide_package(user, package):
+    return any(
+        user_can_act_on_package(user, permission, package)
+        for permission in (REQUEST_CORRECTION, PUBLISH_PACKAGE)
+    )
