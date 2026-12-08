@@ -544,9 +544,14 @@ def task_upload_workflow_publish_article(
     upload_package_id=None,
     force_journal_publication=None,
     force_issue_publication=None,
+    collection_websites=None,
 ):
     """
-    Tarefa que publica artigos ingressados pelo Upload
+    Tarefa que publica artigos ingressados pelo Upload, em cada coleção do
+    pacote, com o XML / SPSPkg / Article da coleção (PackageInCollection)
+
+    collection_websites: sites decididos para cada coleção (acrônimo:
+        sites); sem ele, todas as coleções do pacote recebem websites
     """
     try:
         manager = None
@@ -567,19 +572,46 @@ def task_upload_workflow_publish_article(
         ensure_journal_data_is_updated(user, journal, force_journal_publication)
         ensure_issue_data_is_updated(user, issue, force_issue_publication)
 
-        article.create_or_update_article_collections(user)
-
-        for collection in journal.collections:
-            # publica o artigo em cada coleção a que ele pertence
+        items, errors = manager.get_packages_in_collections()
+        published_collections = []
+        for item in items:
+            item_websites = flow_checks.get_collection_websites(
+                collection_websites, item.collection_acron, websites
+            )
+            if not item_websites:
+                # as regras da coleção não permitem a publicação
+                continue
+            if not item.article:
+                errors.append(
+                    ValueError(f"Article was not created for {item.collection_acron}")
+                )
+                continue
+            item.article.create_or_update_article_collections(user)
             task_publish_article.delay(
                 user_id,
                 username,
-                websites,
+                item_websites,
                 article_proc_id=None,
                 upload_package_id=upload_package_id,
-                collection_id=collection.id,
+                collection_id=item.collection.id,
                 force_journal_publication=force_journal_publication,
                 force_issue_publication=force_issue_publication,
+            )
+            published_collections.append(item.collection_acron)
+
+        if errors:
+            # o impedimento de uma coleção não impede as demais
+            event = UploadProcResult.create(
+                user, manager, "Publication blocked in collections"
+            )
+            event.finish(
+                user,
+                completed=False,
+                detail={
+                    "websites": websites,
+                    "collections": published_collections,
+                    "errors": [str(error) for error in errors],
+                },
             )
 
     except Exception as e:
@@ -653,12 +685,9 @@ def task_publish_article(
         }
         op_main.save(update_fields=["detail"])
 
-        article = manager.article
-        collection = (
-            article.article_collections.filter(collection_id=collection_id)
-            .first()
-            .collection
-        )
+        collection = Collection.objects.get(pk=collection_id)
+        # Article da coleção (PackageInCollection)
+        article = publication.get_article_in_collection(manager, collection)
 
         responses = publication.publish_article_on_collection_websites(
             user,
@@ -1057,6 +1086,11 @@ def task_publish_issue_articles(
                     username,
                     websites,
                     upload_package_id=pkg.id if pkg else None,
+                    # o site público nas coleções em que o artigo já está
+                    # publicado ou cujas regras aceitam o pacote
+                    collection_websites=(
+                        pkg.get_collection_websites(websites) if pkg else None
+                    ),
                 )
                 events.append(f"Scheduled article publication {article} {websites}")
             except Exception as e:
