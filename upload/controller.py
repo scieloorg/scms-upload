@@ -5,6 +5,7 @@ from functools import partial
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import gettext_noop
 from packtools.sps.pid_provider.xml_sps_lib import (
@@ -30,6 +31,7 @@ from upload.models import (
     UploadProcResult,
     ValidationReport,
     choices,
+    identify_package_collections,
 )
 from upload.utils import file_utils, xml_utils
 from upload.validation.article_changes import normalize_doi
@@ -345,6 +347,13 @@ def receive_package(user, package):
                 xml_with_pre.v2 = response["v2"]
             update_zip_file(zip_xml_file_path, xml_with_pre.filename, xml_with_pre)
 
+            # coleções em que o periódico do XML está ativo na recepção
+            package.receive_collections(
+                user,
+                response.get("collections") or [],
+                response.get("collection_errors"),
+            )
+
             if package.article and not package.change_role:
                 package.article.update_status()
 
@@ -472,6 +481,9 @@ def _check_article_and_journal(package, xml_with_pre, user):
             response, journal_checker, issue_checker
         )
         logging.info(f"_check_xml_and_registered_data_compatibility: {response}")
+
+        _identify_collections(response)
+        logging.info(f"_identify_collections: {response}")
         response["package_status"] = choices.PS_ENQUEUED_FOR_VALIDATION
 
         return response
@@ -486,6 +498,33 @@ def _check_article_and_journal(package, xml_with_pre, user):
             error_level=choices.VALIDATION_RESULT_BLOCKING,
         )
         return response
+
+
+def _identify_collections(response, date=None):
+    """
+    Identifica as coleções do pacote na recepção do XML: aquelas em que o
+    periódico do XML está ativo (vigente) na data da recepção e em que o
+    fascículo tem PID na coleção.
+
+    A coleção com impedimento é excluída (collection_errors) sem impedir as
+    demais; a recepção é interrompida somente se não há nenhuma coleção.
+    """
+    collections, errors = identify_package_collections(
+        response["journal"], response["issue"], date or timezone.now().date()
+    )
+    response["collections"] = collections
+    response["collection_errors"] = [str(error) for error in errors]
+    if not collections:
+        raise PackageDataError(
+            _(
+                "The journal {} is not active in any collection with the PID "
+                "of the issue {}. {}"
+            ).format(
+                response["journal"],
+                response["issue"],
+                "; ".join(response["collection_errors"]),
+            )
+        )
 
 
 def _check_package_is_expected(response, package, sps_pkg_name, article, user=None):
