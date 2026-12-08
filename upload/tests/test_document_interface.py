@@ -41,8 +41,8 @@ def test_overview_review_counts_and_shared_navigation(
 
     assert [section["key"] for section in sections] == [
         "overview",
-        "validations",
         "files",
+        "validations",
         "history",
     ]
     assert sections[0]["selected"]
