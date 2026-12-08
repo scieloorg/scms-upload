@@ -91,6 +91,9 @@ def retry_publication(request):
                 "username": request.user.username,
                 "upload_package_id": package.pk,
                 "websites": [purpose],
+                # o site público somente nas coleções cujas regras permitem
+                # ou em que o artigo já está publicado
+                "collection_websites": package.get_collection_websites([purpose]),
             },
         )
     )
