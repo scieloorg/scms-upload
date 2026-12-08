@@ -12,7 +12,7 @@ from team.models import (
     get_user_membership_ids,
 )
 from upload import choices
-from upload.permissions import ACCESS_PACKAGES, REQUEST_CORRECTION
+from upload.permissions import ACCESS_PACKAGES
 
 
 def package_journal_filter(journal_ids):
@@ -58,7 +58,7 @@ def scope_package_queryset(qs, user, permission=None):
         Q(journal__isnull=True) | scope_q | Q(status=choices.PS_UNEXPECTED)
     )
     responsible_q = own_q | (Q(assignee=user) & scope_q)
-    if user.has_perm(f"upload.{REQUEST_CORRECTION}"):
+    if membership["company_list_ids"]:
         colleague_contracts = active_contract_queryset().filter(
             company_id__in=membership["company_list_ids"],
             company__team_members__user_id=OuterRef("creator_id"),
