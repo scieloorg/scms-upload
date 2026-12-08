@@ -273,6 +273,21 @@ PUBLICATION_RULE = (
     (MANUAL_PUBLICATION, _("Manual publication")),
 )
 
+# liberação para o site público do artigo em mais de uma coleção
+RELEASE_BY_COLLECTION = "by-collection"
+RELEASE_WHEN_ALL_COLLECTIONS_APPROVE = "all-collections"
+
+MULTICOLLECTION_RELEASE = (
+    (
+        RELEASE_BY_COLLECTION,
+        _("In each collection, according to the rules of the collection"),
+    ),
+    (
+        RELEASE_WHEN_ALL_COLLECTIONS_APPROVE,
+        _("Only when the rules of all the collections approve"),
+    ),
+)
+
 # nunca publicado antes
 UNRELEASED = "unreleased"
 # publicado
