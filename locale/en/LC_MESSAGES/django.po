@@ -5572,3 +5572,21 @@ msgstr "Workflow"
 #: upload/wagtail_hooks.py:535
 msgid "Technical lookup"
 msgstr "Technical lookup"
+
+msgid "Findings"
+msgstr "Findings"
+
+msgid "Will fix"
+msgstr "Will fix"
+
+msgid "Disagrees"
+msgstr "Disagrees"
+
+msgid "Impossible to fix"
+msgstr "Impossible to fix"
+
+msgid "Unanswered"
+msgstr "Unanswered"
+
+msgid "Other results"
+msgstr "Other results"

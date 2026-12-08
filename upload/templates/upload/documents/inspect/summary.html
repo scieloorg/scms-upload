@@ -1,11 +1,46 @@
 {% load i18n %}
-<section class="document-section">
+<section class="document-section document-validation-summary">
     <h2>{% trans "Validation summary" %}</h2>
-    {% if validation_outcome != "error" and validation_outcome != "warning" %}
+    {% if validation_outcome != "error" and validation_outcome != "warning" and validation_outcome != "success" %}
         {% include "upload/reports/state.html" with state=validation_outcome only %}
     {% endif %}
-    <div class="document-validation-totals">
-        <p class="document-validation-total">{% blocktrans count total=validation_total %}{{ total }} result{% plural %}{{ total }} results{% endblocktrans %}</p>
-        {% include "upload/reports/counts.html" with counts=validation_counts only %}
-    </div>
+    {% if validation_response_rows %}
+        <div class="document-response-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{% trans "Findings" %}</th>
+                        {% for label in validation_response_headers %}
+                            <th scope="col">{{ label }}</th>
+                        {% endfor %}
+                        <th scope="col">{% trans "Unanswered" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in validation_response_rows %}
+                        <tr>
+                            <th scope="row">{% include "upload/reports/count.html" with count=row.finding only %}</th>
+                            {% for count in row.answered %}
+                                <td>{{ count }}</td>
+                            {% endfor %}
+                            <td>{% if row.unanswered %}<strong>{{ row.unanswered }}</strong>{% else %}0{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if other_validation_counts %}
+            <div class="document-validation-totals document-other-results">
+                <p class="document-validation-total">{% trans "Other results" %}</p>
+                {% include "upload/reports/counts.html" with counts=other_validation_counts only %}
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="document-validation-totals">
+            {% if validation_outcome != "success" %}
+                <p class="document-validation-total">{% blocktrans count total=validation_total %}{{ total }} result{% plural %}{{ total }} results{% endblocktrans %}</p>
+            {% endif %}
+            {% include "upload/reports/counts.html" with counts=validation_counts only %}
+        </div>
+    {% endif %}
 </section>

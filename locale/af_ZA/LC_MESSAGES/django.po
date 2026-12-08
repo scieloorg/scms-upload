@@ -5607,3 +5607,21 @@ msgstr "Werkvloei"
 #: upload/wagtail_hooks.py:535
 msgid "Technical lookup"
 msgstr "Tegniese soektog"
+
+msgid "Findings"
+msgstr "Bevindings"
+
+msgid "Will fix"
+msgstr "Sal regmaak"
+
+msgid "Disagrees"
+msgstr "Stem nie saam nie"
+
+msgid "Impossible to fix"
+msgstr "Onmoontlik om reg te maak"
+
+msgid "Unanswered"
+msgstr "Sonder antwoord"
+
+msgid "Other results"
+msgstr "Ander resultate"

@@ -5595,3 +5595,21 @@ msgstr "Fluxo de trabalho"
 #: upload/wagtail_hooks.py:535
 msgid "Technical lookup"
 msgstr "Consulta técnica"
+
+msgid "Findings"
+msgstr "Apontamentos"
+
+msgid "Will fix"
+msgstr "Vai corrigir"
+
+msgid "Disagrees"
+msgstr "Discorda"
+
+msgid "Impossible to fix"
+msgstr "Impossível corrigir"
+
+msgid "Unanswered"
+msgstr "Sem resposta"
+
+msgid "Other results"
+msgstr "Outros resultados"
