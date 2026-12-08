@@ -25,6 +25,7 @@ from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from packtools.sps.pid_provider.xml_sps_lib import XMLWithPre
 from wagtail.admin.panels import FieldPanel, InlinePanel, ObjectList, TabbedInterface
+from wagtail.contrib.settings.models import BaseGenericSetting, register_setting
 from wagtail.models import Orderable
 from wagtailautocomplete.edit_handlers import AutocompletePanel
 
@@ -1527,6 +1528,8 @@ class Package(CommonControlField, ClusterableModel):
             public_collections = self.get_automatic_publication_collections()
             public = bool(public_collections)
             detail["public"] = public
+            detail["public_collections"] = [item.acron for item in public_collections]
+            detail["release"] = self.upload_validator.release
             response = self.prepare_to_publish(
                 user, qa=True, public=public, public_collections=public_collections
             )
@@ -3026,6 +3029,34 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
         return numbers
 
 
+@register_setting
+class UploadSetting(BaseGenericSetting):
+    multicollection_release = models.CharField(
+        verbose_name=_("Release of articles in more than one collection"),
+        max_length=16,
+        choices=choices.MULTICOLLECTION_RELEASE,
+        default=choices.RELEASE_BY_COLLECTION,
+        help_text=_(
+            "Automatic publication on the public website of an article in "
+            "more than one collection: in each collection whose rules allow "
+            "it, or only when the rules of all the collections allow it. In "
+            "both cases, the manual approval can publish the article, as an "
+            "exception, in the collections whose rules accept the package."
+        ),
+    )
+
+    panels = [
+        FieldPanel("multicollection_release"),
+    ]
+
+    class Meta:
+        verbose_name = _("Upload settings")
+
+    @classmethod
+    def get_multicollection_release(cls):
+        return cls.load().multicollection_release or choices.RELEASE_BY_COLLECTION
+
+
 class UploadValidator(CommonControlField):
     collection = models.ForeignKey(
         Collection,
@@ -3211,18 +3242,28 @@ class CollectionsUploadValidator:
 
     O pacote tem um único status: o mais favorável entre as coleções, para
     que a coleção que exige correção não impeça as demais. A publicação
-    automática no site público é decidida por coleção, assim como a
-    publicação aprovada manualmente (somente nas coleções que aceitam o
-    pacote).
+    aprovada manualmente é decidida por coleção (somente nas coleções que
+    aceitam o pacote).
+
+    A publicação automática no site público depende da liberação
+    configurada (UploadSetting.multicollection_release): em cada coleção
+    cujas regras a permitem ou, se exigida a aprovação de todas as
+    coleções, somente quando as regras de todas a permitem. Sem a
+    publicação automática, a aprovação manual pode publicar o pacote, como
+    exceção, nas coleções que o aceitam.
     """
 
-    def __init__(self, validators):
+    def __init__(self, validators, release=None):
         self.validators = list(validators)
+        self.release = release or choices.RELEASE_BY_COLLECTION
 
     @classmethod
     def for_collections(cls, collections):
         validators = [UploadValidator.get(collection=item) for item in collections]
-        return cls(validators or [UploadValidator.get()])
+        release = None
+        if len(validators) > 1:
+            release = UploadSetting.get_multicollection_release()
+        return cls(validators or [UploadValidator.get()], release=release)
 
     @property
     def has_many_collections(self):
@@ -3261,12 +3302,23 @@ class CollectionsUploadValidator:
         return bool(self.get_automatic_publication_collections(package))
 
     def get_automatic_publication_collections(self, package):
-        """Coleções cujas regras permitem a publicação automática do pacote"""
-        return [
+        """
+        Coleções cujas regras permitem a publicação automática do pacote;
+        nenhuma se a liberação exige a aprovação de todas as coleções e a
+        regra de alguma delas não a permite
+        """
+        collections = [
             validator.collection
             for validator in self.validators
             if validator.collection and validator.can_publish_automatically(package)
         ]
+        if (
+            self.has_many_collections
+            and flow_checks.requires_approval_of_all_collections(self.release)
+            and len(collections) < len(self.validators)
+        ):
+            return []
+        return collections
 
     def get_manual_publication_collections(self, package):
         """Coleções cujas regras aceitam a publicação manual do pacote"""
