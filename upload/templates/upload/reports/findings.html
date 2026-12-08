@@ -1,11 +1,13 @@
 {% load i18n %}
 
 <div class="report-outcome">
-    {% if report_summary.state != "error" and report_summary.state != "warning" and report_summary.state != "processing" and report_summary.state != "info" %}
+    {% if report_summary.state == "empty" or report_summary.state == "review" %}
         {% include "upload/reports/state.html" with state=report_summary.state only %}
     {% endif %}
 
-    {% if report_summary.state != "success" %}
+    {% if report_summary.state == "success" %}
+        {% include "upload/reports/counts.html" with counts=report_summary.counts only %}
+    {% else %}
         <ul class="validation-counts">
             {% for finding in report_summary.counts %}
                 {% if finding.status != "ok" %}

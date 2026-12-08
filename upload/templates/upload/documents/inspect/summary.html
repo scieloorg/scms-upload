@@ -1,11 +1,13 @@
 {% load i18n %}
 <section class="document-section">
     <h2>{% trans "Validation summary" %}</h2>
-    {% if validation_outcome != "error" and validation_outcome != "warning" %}
+    {% if validation_outcome != "error" and validation_outcome != "warning" and validation_outcome != "success" %}
         {% include "upload/reports/state.html" with state=validation_outcome only %}
     {% endif %}
     <div class="document-validation-totals">
-        <p class="document-validation-total">{% blocktrans count total=validation_total %}{{ total }} result{% plural %}{{ total }} results{% endblocktrans %}</p>
+        {% if validation_outcome != "success" %}
+            <p class="document-validation-total">{% blocktrans count total=validation_total %}{{ total }} result{% plural %}{{ total }} results{% endblocktrans %}</p>
+        {% endif %}
         {% include "upload/reports/counts.html" with counts=validation_counts only %}
     </div>
 </section>

@@ -80,7 +80,10 @@ def test_document_summary_matches_report(
         "success": gettext("No issues found"),
     }
     html = response.content.decode()
-    if kind in ("processing", "success"):
+    if kind == "success":
+        assert labels[kind] not in html
+        assert html.count('class="validation-count validation-count-ok"') == 2
+    elif kind == "processing":
         assert labels[kind] in html
     else:
         assert 'class="validation-count' in html
