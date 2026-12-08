@@ -9,9 +9,7 @@
         <ul class="validation-counts">
             {% for finding in report_summary.counts %}
                 {% if finding.status != "ok" %}
-                    <li class="validation-count validation-count-{{ finding.status }}">
-                        <span>{{ finding.label }}</span><strong>{{ finding.total }}</strong>
-                    </li>
+                    <li>{% include "upload/reports/count.html" with count=finding only %}</li>
                 {% endif %}
             {% endfor %}
         </ul>
