@@ -181,12 +181,15 @@ class PackageAdminInspectView(TeamScopedInspectView):
         return [field for field in super().get_fields() if field != "file"]
 
     def get_overview_context(self, decisions):
-        reports = self.object.xml_error_report.all()
+        reports = self.object.xml_error_report.filter(
+            creation=choices.REPORT_CREATION_DONE
+        )
+        completed_review_count = reports.filter(xml_producer_ack=True).count()
+        pending_review_count = reports.exclude(xml_producer_ack=True).count()
+
         return {
-            "pending_review_count": reports.filter(
-                creation=choices.REPORT_CREATION_DONE, xml_producer_ack=False
-            ).count(),
-            "completed_review_count": reports.filter(xml_producer_ack=True).count(),
+            "pending_review_count": pending_review_count,
+            "completed_review_count": completed_review_count,
             "latest_activity": decisions.first(),
             "submitted_package_filename": (
                 os.path.basename(self.object.pkg_zip.file.name)
