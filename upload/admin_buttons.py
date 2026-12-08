@@ -18,8 +18,8 @@ from upload.querysets import get_scoped_package_queryset
 
 DOCUMENT_SECTIONS = (
     ("overview", _("Overview")),
-    ("validations", _("Validations")),
     ("files", _("Files and data")),
+    ("validations", _("Validations")),
     ("history", _("History")),
 )
 
