@@ -113,6 +113,18 @@ QUEUE_LABELS = (
     ("archived", _("Archived")),
 )
 
+DOCUMENT_WORK_STATUS_SUBMITTED = "submitted"
+DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION = "enqueued-for-validation"
+DOCUMENT_WORK_STATUS_PENDING_CORRECTION = "pending-correction"
+DOCUMENT_WORK_STATUS_UNEXPECTED = "unexpected"
+DOCUMENT_WORK_STATUS_ARCHIVED = "archived"
+DOCUMENT_WORK_STATUS_DEPUBLISHED = "depublished"
+DOCUMENT_WORK_STATUS_WORKING = "working"
+DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE = "awaiting-new-package"
+DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS = "awaiting-analysis"
+DOCUMENT_WORK_STATUS_AWAITING_PUBLICATION_DECISION = "awaiting-publication-decision"
+DOCUMENT_WORK_STATUS_NO_PENDING_WORK = "no-pending-work"
+
 WORK_STATUS_CHOICES = tuple(
     (value, _("Awaiting analysis") if value == PS_PREVIEW else label)
     for value, label in PACKAGE_STATUS

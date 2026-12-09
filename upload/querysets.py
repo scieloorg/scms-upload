@@ -1,6 +1,6 @@
 from django.apps import apps
 from django.contrib.auth import get_user_model
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Case, Exists, OuterRef, Q, Value, When
 from django.db.models.functions import Coalesce
 
 from team.authorization import get_user_permission_journal_ids
@@ -11,8 +11,16 @@ from team.models import (
     active_contract_queryset,
     get_user_membership_ids,
 )
-from upload import choices
+from upload import choices, flow_checks
 from upload.permissions import ACCESS_PACKAGES
+
+DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS = {
+    choices.PS_SUBMITTED: choices.DOCUMENT_WORK_STATUS_SUBMITTED,
+    choices.PS_ENQUEUED_FOR_VALIDATION: choices.DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION,
+    choices.PS_UNEXPECTED: choices.DOCUMENT_WORK_STATUS_UNEXPECTED,
+    choices.PS_ARCHIVED: choices.DOCUMENT_WORK_STATUS_ARCHIVED,
+    choices.PS_DEPUBLISHED: choices.DOCUMENT_WORK_STATUS_DEPUBLISHED,
+}
 
 
 def package_journal_filter(journal_ids):
@@ -82,6 +90,55 @@ def get_scoped_package_queryset(user, permission=None):
     Package = apps.get_model("upload", "Package")
 
     return scope_package_queryset(Package.objects.all(), user, permission=permission)
+
+
+def xml_review_findings(package_id):
+    XMLError = apps.get_model("upload", "XMLError")
+    return XMLError.objects.filter(
+        report__package_id=package_id, report__creation=choices.REPORT_CREATION_DONE
+    )
+
+
+def with_document_work_status(queryset):
+    findings = xml_review_findings(OuterRef("pk"))
+    pending = flow_checks.pending_xml_review_findings(findings)
+    corrections = flow_checks.findings_marked_for_correction(findings)
+    return queryset.annotate(
+        document_work_status=Case(
+            *(
+                When(status=package_status, then=Value(work_status))
+                for package_status, work_status in DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS.items()
+            ),
+            When(
+                Q(qa_decision=choices.PS_PENDING_CORRECTION)
+                | Q(blocking_errors__gt=0),
+                then=Value(choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION),
+            ),
+            When(
+                Q(Exists(pending)) | Q(Exists(corrections)),
+                then=Value(choices.DOCUMENT_WORK_STATUS_WORKING),
+            ),
+            When(
+                (
+                    Q(status=choices.PS_VALIDATED_WITH_ERRORS)
+                    | Q(Exists(findings))
+                )
+                & ~Q(qa_decision=choices.PS_READY_TO_PUBLISH),
+                then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS),
+            ),
+            When(
+                status=choices.PS_PENDING_CORRECTION,
+                then=Value(choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION),
+            ),
+            When(
+                Q(status=choices.PS_PREVIEW)
+                & ~Q(public_ws_status=choices.PUBLISHED)
+                & ~Q(qa_decision=choices.PS_READY_TO_PUBLISH),
+                then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_PUBLICATION_DECISION),
+            ),
+            default=Value(choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK),
+        )
+    )
 
 
 def correction_assignee_queryset(package):

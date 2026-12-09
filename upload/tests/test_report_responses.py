@@ -144,3 +144,38 @@ def test_restarting_a_report_preserves_findings_from_other_reports(
     assert (
         PkgValidationResult.objects.get(pk=retained.pk).message == "Authorship changed"
     )
+
+
+@pytest.mark.parametrize(
+    "answer, expected",
+    [
+        (choices.ER_REACTION_FIX, choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE),
+        (choices.ER_REACTION_NOT_TO_FIX, choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS),
+    ],
+)
+def test_last_report_completion_determines_document_work(
+    report_scope, client, report_factory, result_factory, answer, expected
+):
+    package = report_scope.package_1
+    package.status = choices.PS_PREVIEW
+    package.qa_ws_status = choices.PUBLISHED
+    package.save(update_fields=["status", "qa_ws_status"])
+    first, last = [report_factory(XMLErrorReport) for _ in range(2)]
+    first_finding = result_factory(first, XMLError)
+    last_finding = result_factory(last, XMLError)
+    producer = report_scope.company_user
+
+    first.save_responses(
+        {first_finding.pk: choices.ER_REACTION_NOT_TO_FIX}, producer, complete_review=True
+    )
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_WORKING
+
+    client.force_login(producer)
+    response = client.post(
+        reverse("upload:xml_error_report", args=[last.pk]),
+        {f"reaction_{last_finding.pk}": answer, "complete_review": "on"},
+    )
+
+    assert response.status_code == 302
+    package.refresh_from_db()
+    assert (package.work_status, package.qa_ws_status) == (expected, choices.PUBLISHED)

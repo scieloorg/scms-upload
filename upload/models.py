@@ -73,7 +73,12 @@ from upload.publication_results import (
     PUBLICATION_UNVERIFIED,
     publication_error_metadata,
 )
-from upload.querysets import get_scoped_package_queryset, review_assignee_queryset
+from upload.querysets import (
+    DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS,
+    get_scoped_package_queryset,
+    review_assignee_queryset,
+    with_document_work_status,
+)
 from upload.utils import file_utils
 from upload.utils.zip_pkg import PkgZip
 
@@ -761,6 +766,23 @@ class Package(CommonControlField, ClusterableModel):
             "identifier": self.name,
             "batch": self.pkg_zip.name if self.pkg_zip_id else None,
         }
+
+    @property
+    def work_status(self):
+        status = getattr(self, "document_work_status", None)
+        if status is None and self.pk:
+            status = with_document_work_status(
+                Package.objects.filter(pk=self.pk)
+            ).values_list("document_work_status", flat=True).first()
+        if status is not None:
+            return status
+
+        if self.status == choices.PS_PENDING_CORRECTION:
+            return choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION
+
+        return DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS.get(
+            self.status, choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK
+        )
 
     def work_situation(self):
         return choices.WORK_STATUS_LABELS.get(self.status, self.get_status_display())
