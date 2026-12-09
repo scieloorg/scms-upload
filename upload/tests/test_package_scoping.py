@@ -15,6 +15,8 @@ from django.urls import reverse
 from wagtail.snippets.views.snippets import SnippetViewSet
 
 from article.models import Article
+from collection.models import Collection
+from journal.models import JournalCollection
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from team.models import (
     CollectionTeamMember,
@@ -512,39 +514,42 @@ class PackageScopingTest(TestCase):
         self.assertIn(self.package_2, scoped)
         self.assertNotIn(other_company_package, scoped)
 
-    def test_mixed_roles_allow_corrections_but_reject_publication_in_company_scope(
-        self,
-    ):
+    def test_mixed_roles_only_allow_decisions_in_the_analyst_scope(self):
         colleague = self.add_company_scope_outside_collection()
-
-        self.assertTrue(
-            user_can_act_on_package(self.analyst_user, PUBLISH_PACKAGE, self.package_1)
-        )
-        self.assertFalse(
-            user_can_act_on_package(self.analyst_user, PUBLISH_PACKAGE, self.package_2)
+        outside = Collection.objects.create(acron="psi", creator=self.superuser)
+        JournalCollection.objects.create(
+            collection=outside, journal=self.journal_2, creator=self.superuser
         )
         self.client.force_login(self.analyst_user)
-        url = f"/admin/upload/decisions/edit/{self.package_2.pk}/"
-        data = self.correction_form(
-            self.analyst_user, colleague, choices.PS_READY_TO_PUBLISH
-        ).data
 
-        response = self.client.post(url, data)
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("qa_decision", response.context["form"].errors)
-        self.package_2.refresh_from_db()
-
-        self.assertIsNone(self.package_2.qa_decision)
-
-        data["qa_decision"] = choices.PS_PENDING_CORRECTION
-        response = self.client.post(url, data)
-
-        self.assertEqual(response.status_code, 302)
-        self.package_2.refresh_from_db()
-
-        self.assertEqual(self.package_2.status, choices.PS_PENDING_CORRECTION)
-        self.assertEqual(self.package_2.assignee, colleague)
+        for package, allowed in ((self.package_1, True), (self.package_2, False)):
+            with self.subTest(package=package.pk):
+                decision_url = reverse(
+                    "wagtailsnippets_upload_readytopublishpackage:edit",
+                    args=[package.pk],
+                )
+                document = self.client.get(
+                    reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
+                )
+                self.assertEqual(document.status_code, 200)
+                if allowed:
+                    self.assertContains(document, decision_url)
+                    self.assertEqual(self.client.get(decision_url).status_code, 200)
+                else:
+                    self.assertNotContains(document, decision_url)
+                    self.assertRedirects(
+                        self.client.get(decision_url),
+                        reverse("wagtailadmin_home"),
+                        fetch_redirect_response=False,
+                    )
+                    data = self.correction_form(self.analyst_user, colleague).data
+                    self.assertRedirects(
+                        self.client.post(decision_url, data),
+                        reverse("wagtailadmin_home"),
+                        fetch_redirect_response=False,
+                    )
+                    package.refresh_from_db()
+                    self.assertIsNone(package.qa_decision)
 
     def test_publication_rejects_linked_packages_and_articles_from_company_only_scope(
         self,
@@ -707,44 +712,36 @@ class PackageScopingTest(TestCase):
 
         self.assertNotIn(package, QualityAnalysisPackageViewSet().get_queryset(request))
 
-    def test_company_member_can_request_correction_but_cannot_publish(self):
-        self.package_1.analyst = CollectionTeamMember.objects.get(
-            user=self.analyst_user
-        )
-        self.package_1.save()
-        form = self.correction_form(self.company_user, self.company_user)
-
-        self.assertTrue(form.is_valid(), form.errors)
-        form = self.correction_form(
-            self.company_user,
-            self.company_user,
-            choices.PS_READY_TO_PUBLISH,
-        )
-
-        self.assertFalse(form.is_valid())
-        self.assertIn("qa_decision", form.errors)
-
-        self.package_1.refresh_from_db()
-        self.package_1.status = choices.PS_PREVIEW
-        self.package_1.save()
+    def test_company_member_can_review_but_cannot_decide(self):
         self.client.force_login(self.company_user)
-        url = f"/admin/upload/decisions/edit/{self.package_1.pk}/"
-        response = self.client.post(url, form.data)
+        package = self.package_1
+        document = self.client.get(
+            reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
+        )
+        self.assertEqual(document.status_code, 200)
+        self.assertContains(
+            document, reverse("upload:finish_deposit") + f"?package_id={package.pk}"
+        )
 
-        self.assertEqual(response.status_code, 200)
-        self.package_1.refresh_from_db()
+        data = self.correction_form(self.company_user, self.company_user).data
+        for model in ("readytopublishpackage", "qapackage"):
+            with self.subTest(model=model):
+                url = reverse(f"wagtailsnippets_upload_{model}:edit", args=[package.pk])
+                self.assertNotContains(document, url)
+                self.assertRedirects(
+                    self.client.get(url),
+                    reverse("wagtailadmin_home"),
+                    fetch_redirect_response=False,
+                )
+                self.assertRedirects(
+                    self.client.post(url, data),
+                    reverse("wagtailadmin_home"),
+                    fetch_redirect_response=False,
+                )
 
-        self.assertEqual(self.package_1.status, choices.PS_PREVIEW)
-        self.assertIsNone(self.package_1.qa_decision)
-        form = self.correction_form(self.company_user, self.company_user)
-        response = self.client.post(url, form.data)
-
-        self.assertEqual(response.status_code, 302)
-        self.package_1.refresh_from_db()
-
-        self.assertEqual(self.package_1.status, choices.PS_PENDING_CORRECTION)
-        self.assertEqual(self.package_1.assignee, self.company_user)
-        self.assertEqual(self.package_1.updated_by, self.company_user)
+        package.refresh_from_db()
+        self.assertEqual(package.status, choices.PS_VALIDATED_WITH_ERRORS)
+        self.assertIsNone(package.qa_decision)
 
     def test_correction_rejects_recipient_outside_company_and_missing_reason(self):
         form = self.correction_form(self.analyst_user, self.unrelated_user)
@@ -778,11 +775,11 @@ class PackageScopingTest(TestCase):
         self.assertIn("correction_assignee", form.errors)
 
     def test_pending_correction_can_be_reassigned_with_decision_history(self):
-        form = self.correction_form(self.company_user, self.company_user)
+        form = self.correction_form(self.analyst_user, self.company_user)
 
         self.assertTrue(form.is_valid(), form.errors)
-        package = form.save_all(self.company_user)
-        package.process_qa_decision(self.company_user)
+        package = form.save_all(self.analyst_user)
+        package.process_qa_decision(self.analyst_user)
         original = package.upload_proc_result.get(name="process_qa_decision")
         self.package_1.refresh_from_db()
         form = self.correction_form(self.analyst_user, self.company_user)
@@ -799,7 +796,7 @@ class PackageScopingTest(TestCase):
         self.assertEqual(
             package.upload_proc_result.filter(name="process_qa_decision").count(), 2
         )
-        self.client.force_login(self.company_user)
+        self.client.force_login(self.analyst_user)
         response = self.client.get(f"/admin/upload/decisions/edit/{package.pk}/")
 
         self.assertEqual(response.status_code, 200)

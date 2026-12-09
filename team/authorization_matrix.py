@@ -252,7 +252,7 @@ APP_ACCESS = {
                 "xmlerrorreport": ("change", "view"),
                 "xmlinforeport": ("change", "view"),
             },
-            "custom": (FINISH_DEPOSIT, REQUEST_CORRECTION, ASSIGN_PACKAGE),
+            "custom": (FINISH_DEPOSIT, ASSIGN_PACKAGE),
         },
         TeamGroups.COMPANY_MEMBER: {
             "access": FULL_ACCESS,
@@ -266,7 +266,7 @@ APP_ACCESS = {
                 "xmlerrorreport": ("change", "view"),
                 "xmlinforeport": ("change", "view"),
             },
-            "custom": (FINISH_DEPOSIT, REQUEST_CORRECTION, ASSIGN_PACKAGE),
+            "custom": (FINISH_DEPOSIT, ASSIGN_PACKAGE),
         },
     },
     "wagtailadmin": {

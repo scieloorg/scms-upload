@@ -8,7 +8,7 @@ from django.views.generic.edit import FormView
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
 from core.users.permission_policies import TeamScopedEditView
-from upload.authorization import user_can_act_on_package
+from upload.authorization import user_can_act_on_package, user_can_decide_package
 from upload.forms import DelegateReviewForm
 from upload.models import Package, choices
 from upload.permissions import ASSIGN_PACKAGE, PUBLISH_PACKAGE, REQUEST_CORRECTION
@@ -73,6 +73,12 @@ class PackageDecisionEditView(TeamScopedEditView):
     permission_error_message = _("Operation not available")
 
     page_subtitle = _("Record decision")
+
+    def get_object(self, queryset=None):
+        package = super().get_object(queryset)
+        if not user_can_decide_package(self.request.user, package):
+            raise PermissionDenied
+        return package
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
