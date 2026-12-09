@@ -18,6 +18,7 @@ from upload.admin_buttons import (
     get_document_sections,
     get_package_action_buttons,
 )
+from upload.authorization import user_can_submit_responses
 from upload.forms import ReportResponsesForm
 from upload.models import (
     BaseXMLValidationResult,
@@ -358,6 +359,9 @@ def finish_deposit(request):
         get_scoped_package_queryset(request.user, FINISH_DEPOSIT),
         pk=package_id,
     )
+
+    if not user_can_submit_responses(request.user, package):
+        raise PermissionDenied
 
     if package.xml_review_closed_for_resubmission:
         return redirect("wagtailsnippets_upload_package:inspect", pk=package_id)

@@ -1,5 +1,5 @@
 from team.authorization import get_user_permission_journal_ids
-from upload.permissions import PUBLISH_PACKAGE, REQUEST_CORRECTION
+from upload.permissions import FINISH_DEPOSIT, PUBLISH_PACKAGE, REQUEST_CORRECTION
 
 
 def user_can_act_on_package(user, permission, package):
@@ -18,4 +18,10 @@ def user_can_decide_package(user, package):
     return any(
         user_can_act_on_package(user, permission, package)
         for permission in (REQUEST_CORRECTION, PUBLISH_PACKAGE)
+    )
+
+
+def user_can_submit_responses(user, package):
+    return user_can_act_on_package(user, FINISH_DEPOSIT, package) and (
+        user.is_superuser or package.creator_id == user.pk
     )

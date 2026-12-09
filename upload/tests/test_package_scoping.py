@@ -187,6 +187,19 @@ class PackageScopingTest(TestCase):
                 self.assertContains(response, decisions_url)
                 self.assertContains(response, finish_url)
 
+    def test_delegated_reviewer_cannot_submit_responses(self):
+        self.package_1.assignee = self.analyst_user
+        self.package_1.save(update_fields=["assignee"])
+        self.client.force_login(self.analyst_user)
+
+        response = self.client.post(
+            reverse("upload:finish_deposit"), {"package_id": self.package_1.pk}
+        )
+
+        self.assertRedirects(
+            response, reverse("wagtailadmin_home"), fetch_redirect_response=False
+        )
+
     def test_decision_navigation_returns_to_documents(self):
         self.client.force_login(self.superuser)
         for model in ("qapackage", "readytopublishpackage"):
