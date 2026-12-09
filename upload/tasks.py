@@ -23,7 +23,7 @@ from proc.models import JournalProc
 from proc.tasks import TaskExecution
 from publication.api.issue import sync_issue
 from tracker.models import UnexpectedEvent
-from upload import choices, publication
+from upload import choices, flow_checks, publication
 from upload.controller import (
     prepare_package_reception,
     receive_package,
@@ -34,7 +34,6 @@ from upload.models import (
     Package,
     PackageZip,
     UploadProcResult,
-    UploadValidator,
     ValidationReport,
 )
 from upload.publication_results import (
@@ -328,7 +327,7 @@ def task_receive_package(self, user_id, pkg_id):
         raise
 
     logging.info(response)
-    if response.get("error_level") != choices.VALIDATION_RESULT_BLOCKING:
+    if flow_checks.is_reception_accepted(response):
         file_path = package.file.path
         journal_id = response["journal"].id
         issue_id = response["issue"].id
@@ -503,7 +502,8 @@ def task_validate_xml_content(
         else:
             issue = None
 
-        params = UploadValidator.for_journal(journal).validation_params or {}
+        # parâmetros de validação das coleções do pacote
+        params = package.upload_validator.validation_params or {}
 
         logging.info((issue, journal))
 
@@ -544,9 +544,17 @@ def task_upload_workflow_publish_article(
     upload_package_id=None,
     force_journal_publication=None,
     force_issue_publication=None,
+    collection_websites=None,
+    retry=None,
 ):
     """
-    Tarefa que publica artigos ingressados pelo Upload
+    Tarefa que publica artigos ingressados pelo Upload, em cada coleção do
+    pacote, com o XML / SPSPkg / Article da coleção (PackageInCollection)
+
+    collection_websites: sites decididos para cada coleção (acrônimo:
+        sites); sem ele, todas as coleções do pacote recebem websites
+    retry: nova tentativa, somente nas coleções que não confirmaram a
+        publicação (não inicia um novo ciclo de publicação)
     """
     try:
         manager = None
@@ -567,19 +575,58 @@ def task_upload_workflow_publish_article(
         ensure_journal_data_is_updated(user, journal, force_journal_publication)
         ensure_issue_data_is_updated(user, issue, force_issue_publication)
 
-        article.create_or_update_article_collections(user)
+        items, errors = manager.get_packages_in_collections()
+        published_collections = []
+        dispatch = []
+        for item in items:
+            item_websites = flow_checks.get_collection_websites(
+                collection_websites, item.collection_acron, websites
+            )
+            if not item_websites:
+                # as regras da coleção não permitem a publicação
+                continue
+            if not item.article:
+                errors.append(
+                    ValueError(f"Article was not created for {item.collection_acron}")
+                )
+                continue
+            item.article.create_or_update_article_collections(user)
+            dispatch.append((item, item_websites))
+            published_collections.append(item.collection_acron)
 
-        for collection in journal.collections:
-            # publica o artigo em cada coleção a que ele pertence
+        if dispatch:
+            # a publicação do pacote em cada site é concluída somente quando
+            # todas as coleções despachadas confirmam
+            manager.record_publication_dispatch(
+                user,
+                {item.collection_acron: item_websites for item, item_websites in dispatch},
+                retry=retry,
+            )
+        for item, item_websites in dispatch:
             task_publish_article.delay(
                 user_id,
                 username,
-                websites,
+                item_websites,
                 article_proc_id=None,
                 upload_package_id=upload_package_id,
-                collection_id=collection.id,
+                collection_id=item.collection.id,
                 force_journal_publication=force_journal_publication,
                 force_issue_publication=force_issue_publication,
+            )
+
+        if errors:
+            # o impedimento de uma coleção não impede as demais
+            event = UploadProcResult.create(
+                user, manager, "Publication blocked in collections"
+            )
+            event.finish(
+                user,
+                completed=False,
+                detail={
+                    "websites": websites,
+                    "collections": published_collections,
+                    "errors": [str(error) for error in errors],
+                },
             )
 
     except Exception as e:
@@ -653,12 +700,9 @@ def task_publish_article(
         }
         op_main.save(update_fields=["detail"])
 
-        article = manager.article
-        collection = (
-            article.article_collections.filter(collection_id=collection_id)
-            .first()
-            .collection
-        )
+        collection = Collection.objects.get(pk=collection_id)
+        # Article da coleção (PackageInCollection)
+        article = publication.get_article_in_collection(manager, collection)
 
         responses = publication.publish_article_on_collection_websites(
             user,
@@ -1057,6 +1101,11 @@ def task_publish_issue_articles(
                     username,
                     websites,
                     upload_package_id=pkg.id if pkg else None,
+                    # o site público nas coleções em que o artigo já está
+                    # publicado ou cujas regras aceitam o pacote
+                    collection_websites=(
+                        pkg.get_collection_websites(websites) if pkg else None
+                    ),
                 )
                 events.append(f"Scheduled article publication {article} {websites}")
             except Exception as e:
