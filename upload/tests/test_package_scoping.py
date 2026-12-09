@@ -802,6 +802,18 @@ class PackageScopingTest(TestCase):
         }
 
         self.assertEqual(max(counts.values()), 1)
+
+        filtered = self.client.get(
+            "/admin/upload/documents/results/",
+            {"queue": "mine", "status": choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK},
+        )
+
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(list(filtered.context["object_list"]), [])
+        self.assertContains(filtered, 'class="document-queues"')
+        self.assertEqual(
+            {item["count"] for item in filtered.context["document_queues"]}, {0}
+        )
         self.package_1.status = choices.PS_ARCHIVED
         self.package_1.save()
         response = self.client.get("/admin/upload/documents/")

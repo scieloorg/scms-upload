@@ -203,6 +203,7 @@ class PackageViewSet(BaseUploadViewSet):
 
     index_view_class = PackageIndexView
     index_template_name = "upload/documents/index.html"
+    index_results_template_name = "upload/documents/index_results.html"
 
     inspect_view_enabled = True
     inspect_view_class = PackageAdminInspectView
