@@ -58,8 +58,6 @@ PS_READY_TO_PREVIEW = "ready-to-preview"
 PS_PREVIEW = "preview"
 PS_READY_TO_PUBLISH = "ready-to-publish"
 PS_PUBLISHED = "published"
-PS_REQUIRED_ERRATUM = "required-erratum"
-PS_REQUIRED_UPDATE = "required-update"
 PS_DEPUBLISHED = "depublished"
 PS_ARCHIVED = "archived"
 
@@ -74,8 +72,6 @@ PS_WIP = (
 )
 
 PACKAGE_STATUS = (
-    (PS_REQUIRED_ERRATUM, _("Erratum required")),
-    (PS_REQUIRED_UPDATE, _("Update required")),
     (PS_SUBMITTED, _("Submitted")),
     (PS_ENQUEUED_FOR_VALIDATION, _("Processing")),
     (PS_VALIDATED_WITH_ERRORS, _("Validation issues found")),
