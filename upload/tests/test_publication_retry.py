@@ -88,6 +88,7 @@ def test_publication_failure_and_retry_keep_authorization(
     assert package.publication_situation(purpose)["state"] == expected_state
     client.force_login(user)
     url = reverse("upload:retry_publication")
+    inspect_url = reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
     button_url = f"{url}?package_id={package.pk}"
     buttons = get_package_action_buttons(user, package, Button)
     assert button_url in {button.url for button in buttons}
@@ -96,6 +97,9 @@ def test_publication_failure_and_retry_keep_authorization(
         "upload.views.publication.task_upload_workflow_publish_article.apply_async"
     ) as enqueue:
         assert client.get(url, {"package_id": package.pk}).status_code == 200
+        other_purpose = "QA" if purpose == "PUBLIC" else "PUBLIC"
+        stale_url = f"{url}?package_id={package.pk}&purpose={other_purpose}"
+        assert client.post(stale_url, {"package_id": package.pk}).url == inspect_url
         enqueue.assert_not_called()
         with django_capture_on_commit_callbacks(execute=True):
             assert client.post(url, {"package_id": package.pk}).status_code == 302

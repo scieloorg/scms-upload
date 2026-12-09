@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
 from upload import choices
-from upload.flow_checks import get_publication_retry
+from upload.flow_checks import PUBLIC, get_publication_retry
 from upload.models import Package, UploadProcResult
 from upload.permissions import PUBLISH_PACKAGE, REPUBLISH_PACKAGE
 from upload.publication_results import (
@@ -44,6 +44,11 @@ def retry_publication(request):
         return redirect(destination)
 
     purpose, situation = retry
+    requested_purpose = request.GET.get("purpose")
+    if requested_purpose and requested_purpose != purpose:
+        messages.error(request, _("The publication destination has changed."))
+        return redirect(destination)
+
     if request.method != "POST":
         return render(
             request,
@@ -60,7 +65,7 @@ def retry_publication(request):
                 ),
                 "message": (
                     _("Publish this document in Production?")
-                    if purpose == "PUBLIC"
+                    if purpose == PUBLIC
                     else _("Publish this document in QA?")
                 ),
                 "submit_label": _("Yes"),
