@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.admin.utils import quote
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -241,15 +241,18 @@ class PackageAdminInspectView(TeamScopedInspectView):
         }
 
     def get_overview_context(self, decisions):
-        reports = self.object.xml_error_report.filter(
-            creation=choices.REPORT_CREATION_DONE
+        review_counts = self.object.xml_error_report.filter(
+            creation=choices.REPORT_CREATION_DONE, xml_error__isnull=False
+        ).aggregate(
+            pending_review_count=Count(
+                "pk", filter=~Q(xml_producer_ack=True), distinct=True
+            ),
+            completed_review_count=Count(
+                "pk", filter=Q(xml_producer_ack=True), distinct=True
+            ),
         )
-        completed_review_count = reports.filter(xml_producer_ack=True).count()
-        pending_review_count = reports.exclude(xml_producer_ack=True).count()
-
         return {
-            "pending_review_count": pending_review_count,
-            "completed_review_count": completed_review_count,
+            **review_counts,
             "latest_activity": decisions.first(),
             "submitted_package_filename": (
                 os.path.basename(self.object.pkg_zip.file.name)

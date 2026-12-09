@@ -2,7 +2,7 @@ import pytest
 from django.urls import reverse
 
 from upload import choices
-from upload.models import DELEGATION_EVENT, UploadProcResult, XMLErrorReport
+from upload.models import DELEGATION_EVENT, UploadProcResult, XMLError, XMLErrorReport
 
 
 def document_url(package, tab="overview"):
@@ -14,12 +14,16 @@ def document_url(package, tab="overview"):
 
 @pytest.mark.django_db
 def test_overview_review_counts_and_shared_navigation(
-    client, report_scope, report_factory
+    client, report_scope, report_factory, result_factory
 ):
-    report_factory(XMLErrorReport)
+    pending = report_factory(XMLErrorReport)
     completed = report_factory(XMLErrorReport)
     completed.xml_producer_ack = True
     completed.save()
+    for report in (pending, completed):
+        result_factory(report, XMLError, status=choices.VALIDATION_RESULT_WARNING)
+    result_factory(pending, XMLError, status=choices.VALIDATION_RESULT_WARNING)
+    report_factory(XMLErrorReport)
     report_factory(XMLErrorReport, creation=choices.REPORT_CREATION_NONE)
     decision = UploadProcResult.objects.create(
         proc=report_scope.package_1,
