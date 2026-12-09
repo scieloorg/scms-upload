@@ -728,7 +728,7 @@ class PackageScopingTest(TestCase):
                 )
 
         package.refresh_from_db()
-        self.assertEqual(package.status, choices.PS_VALIDATED_WITH_ERRORS)
+        self.assertEqual(package.status, choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS)
         self.assertIsNone(package.qa_decision)
 
     def test_correction_rejects_recipient_outside_company_and_missing_reason(self):
@@ -834,7 +834,7 @@ class PackageScopingTest(TestCase):
             is_active_member=True,
         )
 
-        self.package_1.status = choices.PS_VALIDATED_WITH_ERRORS
+        self.package_1.status = choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
         self.package_1.save(update_fields=["status"])
 
         saved = Package.delegate_review(
@@ -843,7 +843,7 @@ class PackageScopingTest(TestCase):
         saved.refresh_from_db()
 
         self.assertEqual(saved.assignee, reviewer)
-        self.assertEqual(saved.status, choices.PS_VALIDATED_WITH_ERRORS)
+        self.assertEqual(saved.status, choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS)
         self.assertFalse(reviewer.has_perm("upload.publish_package"))
         self.assertIn(saved, get_scoped_package_queryset(reviewer))
 

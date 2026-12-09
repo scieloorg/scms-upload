@@ -15,7 +15,7 @@ AUTOMATIC_PUBLICATION_RULES = (
 # continuidade do fluxo
 POS_VALIDATION_STATUS_ORDER = (
     choices.PS_READY_TO_PREVIEW,
-    choices.PS_VALIDATED_WITH_ERRORS,
+    choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
     choices.PS_PENDING_CORRECTION,
 )
 
@@ -30,6 +30,7 @@ def has_blocking_errors(package):
 
 def pending_xml_review_findings(findings):
     return findings.exclude(report__xml_producer_ack=True)
+
 
 def findings_marked_for_correction(findings):
     # "Will fix" is also the initial value before the response is saved.
@@ -56,7 +57,8 @@ def requires_correction(status):
 def requires_correction_for_critical_errors(validator, package):
     """Há erros críticos e a regra da coleção exige a correção deles"""
     return bool(package.critical_errors) and (
-        validator.decision_for_critical_errors == choices.PS_PENDING_CORRECTION
+        validator.decision_for_critical_errors
+        == choices.PS_PENDING_CORRECTION
     )
 
 

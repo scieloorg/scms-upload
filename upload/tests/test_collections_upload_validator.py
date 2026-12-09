@@ -56,11 +56,11 @@ def test_status_is_the_most_favorable_among_the_collections():
     )
     assert (
         scl.get_pos_validation_status(package)
-        == choices.PS_VALIDATED_WITH_ERRORS
+        == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
     )
     assert (
         rules.get_pos_validation_status(package)
-        == choices.PS_VALIDATED_WITH_ERRORS
+        == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
     )
 
 
@@ -113,7 +113,7 @@ def test_decisions_of_each_collection():
 
     decisions = rules.get_decisions(_package())
 
-    assert decisions["scl"]["status"] == choices.PS_VALIDATED_WITH_ERRORS
+    assert decisions["scl"]["status"] == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
     assert decisions["scl"]["automatic_publication"] is True
     assert decisions["psi"]["status"] == choices.PS_PENDING_CORRECTION
     assert decisions["psi"]["automatic_publication"] is False

@@ -244,7 +244,7 @@ def test_manual_finalization_waives_pending_reviews_after_declaring_correction(
     client, report_scope, report_factory, result_factory
 ):
     package = report_scope.package_1
-    package.status = choices.PS_VALIDATED_WITH_ERRORS
+    package.status = choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
     package.save(update_fields=["status"])
     report = report_factory(XMLErrorReport)
     report.xml_producer_ack = None
@@ -258,7 +258,7 @@ def test_manual_finalization_waives_pending_reviews_after_declaring_correction(
 
     assert response.status_code == 302
     package.refresh_from_db()
-    assert package.status == choices.PS_VALIDATED_WITH_ERRORS
+    assert package.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
 
     report.save_responses({finding.pk: choices.ER_REACTION_NOT_TO_FIX}, producer)
     client.post(url, {"package_id": package.pk})

@@ -125,7 +125,7 @@ def test_validation_limits_accept_zero_and_reject_out_of_range(django_user_model
         "max_xml_warnings_percentage": 0,
         "max_xml_errors_percentage": 0,
         "max_impossible_to_fix_percentage": 0,
-        "decision_for_critical_errors": choices.PS_VALIDATED_WITH_ERRORS,
+        "decision_for_critical_errors": choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
         "publication_rule": choices.MANUAL_PUBLICATION,
         "validation_params": "{}",
     }

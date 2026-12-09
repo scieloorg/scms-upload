@@ -47,7 +47,7 @@ def package(admin_user):
         creator=admin_user,
         article=article,
         sps_pkg=sps_pkg,
-        status=choices.PS_VALIDATED_WITH_ERRORS,
+        status=choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
         qa_decision=choices.PS_READY_TO_PUBLISH,
         numbers={"total_validations": 10, "total_xml_issues": 1},
         xml_errors_percentage=Decimal("10"),

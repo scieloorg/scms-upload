@@ -50,7 +50,7 @@ def rule_data(collection):
         "max_xml_warnings_percentage": 5,
         "max_xml_errors_percentage": 5,
         "max_impossible_to_fix_percentage": 5,
-        "decision_for_critical_errors": choices.PS_VALIDATED_WITH_ERRORS,
+        "decision_for_critical_errors": choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
         "publication_rule": choices.FLEXIBLE_AUTO_PUBLICATION,
         "validation_params": "{}",
     }

@@ -78,7 +78,7 @@ pytestmark = pytest.mark.django_db
     "status",
     [
         choices.PS_PREVIEW,
-        choices.PS_VALIDATED_WITH_ERRORS,
+        choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
     ],
 )
 def test_assignment_preserves_workflow_and_history(quality_review_context, status):
@@ -286,7 +286,7 @@ def test_decision_form_protects_article_and_events(quality_review_context, forge
 def test_decision_post_rejects_delegation(client, quality_review_context, model):
     ctx = quality_review_context
     package = ctx["package"]
-    package.status = choices.PS_VALIDATED_WITH_ERRORS
+    package.status = choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
     package.save(update_fields=["status"])
     client.force_login(ctx["ana"])
 

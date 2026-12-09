@@ -124,7 +124,7 @@ def with_document_work_status(queryset):
             ),
             When(
                 (
-                    Q(status=choices.PS_VALIDATED_WITH_ERRORS)
+                    Q(status=choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS)
                     | Q(Exists(findings))
                 )
                 & ~Q(qa_decision=choices.PS_READY_TO_PUBLISH),

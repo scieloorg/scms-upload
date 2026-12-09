@@ -41,7 +41,7 @@ def test_requires_correction():
         choices.PS_PENDING_CORRECTION
     )
     assert not validation_check.requires_correction(
-        choices.PS_VALIDATED_WITH_ERRORS
+        choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
     )
     assert not validation_check.requires_correction(
         choices.PS_READY_TO_PREVIEW
@@ -52,7 +52,7 @@ def test_requires_correction():
     "critical_errors, decision, expected",
     [
         (1, choices.PS_PENDING_CORRECTION, True),
-        (1, choices.PS_VALIDATED_WITH_ERRORS, False),
+        (1, choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS, False),
         (0, choices.PS_PENDING_CORRECTION, False),
     ],
 )
@@ -78,9 +78,9 @@ def test_requires_correction_for_critical_errors(critical_errors, decision, expe
         (
             [
                 choices.PS_PENDING_CORRECTION,
-                choices.PS_VALIDATED_WITH_ERRORS,
+                choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
             ],
-            choices.PS_VALIDATED_WITH_ERRORS,
+            choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
         ),
         (
             [choices.PS_PENDING_CORRECTION],
@@ -105,7 +105,7 @@ def test_most_favorable_status(statuses, expected):
     [
         (Mock(), {}, True),
         (None, {}, False),
-        (Mock(), {"status": choices.PS_VALIDATED_WITH_ERRORS}, True),
+        (Mock(), {"status": choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS}, True),
         (Mock(), {"status": choices.PS_PUBLISHED}, False),
         (Mock(), {"is_validation_finished": False}, False),
         (Mock(), {"numbers": {}}, False),

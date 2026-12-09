@@ -956,7 +956,7 @@ class Package(CommonControlField, ClusterableModel):
         2. Calcula os números de problemas do pacote
         3. Decide o próximo status:
         - PS_PENDING_CORRECTION: produtor de XML tem que corrigir
-        - PS_VALIDATED_WITH_ERRORS: analista pode reavaliar e solicitar correção ou aprovar para a próxima etapa
+        - PACKAGE_STATUS_VALIDATED_WITH_ERRORS: analista pode reavaliar e solicitar correção ou aprovar para a próxima etapa
         - PS_READY_TO_PREVIEW: sem problemas no pacote, será avaliada a apresentação
 
         Retorna:
@@ -1198,7 +1198,7 @@ class Package(CommonControlField, ClusterableModel):
                 msgs.append(_("Finish the deposit"))
             return ". ".join(str(message) for message in msgs)
 
-        if self.status == choices.PS_VALIDATED_WITH_ERRORS:
+        if self.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS:
             return _("The error review is in progress")
 
         return _("Review and comment the errors")
@@ -1516,7 +1516,7 @@ class Package(CommonControlField, ClusterableModel):
     def can_finish_deposit(self):
         if self.xml_review_closed_for_resubmission:
             return False
-        if self.status == choices.PS_VALIDATED_WITH_ERRORS:
+        if self.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS:
             return True
         return (
             self.status in PUBLICATION_STATES_ALLOWING_RESUBMISSION
@@ -1527,7 +1527,7 @@ class Package(CommonControlField, ClusterableModel):
     def finish_deposit(self, task_upload_workflow_publish_article):
         self.refresh_from_db(from_queryset=Package.objects.select_for_update())
         if self.xml_review_closed_for_resubmission or self.status not in (
-            choices.PS_VALIDATED_WITH_ERRORS,
+            choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
             *PUBLICATION_STATES_ALLOWING_RESUBMISSION,
         ):
             return False
@@ -1535,13 +1535,13 @@ class Package(CommonControlField, ClusterableModel):
         if self.has_declared_xml_corrections:
             self.xml_review_closed_for_resubmission = True
             update_fields = ["xml_review_closed_for_resubmission", "updated"]
-            if self.status == choices.PS_VALIDATED_WITH_ERRORS:
+            if self.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS:
                 self.status = choices.PS_PENDING_CORRECTION
                 update_fields.append("status")
             self.save(update_fields=update_fields)
             return True
 
-        if self.status != choices.PS_VALIDATED_WITH_ERRORS:
+        if self.status != choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS:
             return False
 
         if (
@@ -3314,7 +3314,7 @@ class UploadValidator(CommonControlField):
         null=True,
         blank=True,
         choices=choices.CRITICAL_ERROR_DECISION,
-        default=choices.PS_VALIDATED_WITH_ERRORS,
+        default=choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
     )
     publication_rule = models.CharField(
         verbose_name=_("Publication policy"),
@@ -3454,7 +3454,7 @@ class UploadValidator(CommonControlField):
         if package.critical_errors:
             return self.decision_for_critical_errors
 
-        return choices.PS_VALIDATED_WITH_ERRORS
+        return choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
 
 
 class CollectionsUploadValidator:
