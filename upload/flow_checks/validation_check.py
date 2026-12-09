@@ -31,7 +31,6 @@ def has_blocking_errors(package):
 def pending_xml_review_findings(findings):
     return findings.exclude(report__xml_producer_ack=True)
 
-
 def findings_marked_for_correction(findings):
     # "Will fix" is also the initial value before the response is saved.
     return findings.filter(reaction=choices.ER_REACTION_FIX, updated_by__isnull=False)
@@ -100,11 +99,6 @@ def is_ready_for_system_decision(package, task_upload_workflow_publish_article):
         and has_validation_results(package)
         and not has_blocking_errors(package)
     )
-
-
-def producer_agreed_to_fix_errors(metrics):
-    """O produtor de XML aceitou corrigir pelo menos um erro"""
-    return bool((metrics or {}).get("reaction_to_fix"))
 
 
 def is_decision_to_publish(qa_decision):

@@ -179,8 +179,8 @@ def get_package_action_buttons(
 
     if (
         include_finish_deposit
-        and package.status == choices.PS_VALIDATED_WITH_ERRORS
         and user_can_act_on_package(user, FINISH_DEPOSIT, package)
+        and package.can_finish_deposit
     ):
         buttons.append(
             button_class(

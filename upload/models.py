@@ -83,6 +83,12 @@ from upload.querysets import (
 from upload.utils import file_utils
 from upload.utils.zip_pkg import PkgZip
 
+PUBLICATION_STATES_ALLOWING_RESUBMISSION = (
+    choices.PS_READY_TO_PREVIEW,
+    choices.PS_PREVIEW,
+    choices.PS_READY_TO_PUBLISH,
+    choices.PS_PUBLISHED,
+)
 DELEGATION_EVENT = "delegate_review"
 NEWER_DOCUMENT = _(
     "A newer version of this document has already been accepted. Open the latest document instead."
@@ -498,6 +504,8 @@ class Package(CommonControlField, ClusterableModel):
         blank=True,
         default="",
     )
+
+    xml_review_closed_for_resubmission = models.BooleanField(default=False)
 
     qa_ws_status = models.CharField(
         verbose_name=_("QA publication status"),
@@ -1487,48 +1495,59 @@ class Package(CommonControlField, ClusterableModel):
 
         return package
 
+    @property
+    def has_declared_xml_corrections(self):
+        return flow_checks.findings_marked_for_correction(
+            xml_review_findings(self.pk)
+        ).exists()
+
+    @property
+    def can_finish_deposit(self):
+        if self.xml_review_closed_for_resubmission:
+            return False
+        if self.status == choices.PS_VALIDATED_WITH_ERRORS:
+            return True
+        return (
+            self.status in PUBLICATION_STATES_ALLOWING_RESUBMISSION
+            and self.has_declared_xml_corrections
+        )
+
+    @transaction.atomic
     def finish_deposit(self, task_upload_workflow_publish_article):
-        """
-        1. Analisa as respostas do produtor de XML aos problemas encontrados no pacote
-        O produtor de XML pode concordar ou discordar com os erros
-        2. O resultado decide o próximo status:
-        - PS_PENDING_CORRECTION: os problemas foram confirmados e o produtor de XML tem que corrigi-los
-        - PS_READY_TO_PREVIEW: pacote tem problemas toleráveis, será avaliada a apresentação
-
-        Retorna:
-            None
-        """
-        if not self.status == choices.PS_VALIDATED_WITH_ERRORS:
+        self.refresh_from_db(from_queryset=Package.objects.select_for_update())
+        if self.xml_review_closed_for_resubmission or self.status not in (
+            choices.PS_VALIDATED_WITH_ERRORS,
+            *PUBLICATION_STATES_ALLOWING_RESUBMISSION,
+        ):
             return False
 
-        metrics = self.metrics
-        if flow_checks.producer_agreed_to_fix_errors(metrics):
-            # o produtor aceitar pelo menos 1 erro no XML,
-            # fica pendente de correção, terminada ou não a revisão de erros
-            self.status = choices.PS_PENDING_CORRECTION
-            self.save()
+        if self.has_declared_xml_corrections:
+            self.xml_review_closed_for_resubmission = True
+            update_fields = ["xml_review_closed_for_resubmission", "updated"]
+            if self.status == choices.PS_VALIDATED_WITH_ERRORS:
+                self.status = choices.PS_PENDING_CORRECTION
+                update_fields.append("status")
+            self.save(update_fields=update_fields)
             return True
 
-        if flow_checks.has_blocking_errors(self):
-            self.status = choices.PS_PENDING_CORRECTION
-            self.save()
-            return True
-
-        # terminada ou não a revisão de erros...
-        if self.is_acceptable_package:
-            # pode finalizar, se a quantidade de erros é tolerável
-            # para passar para o próximo passo
-            self.process_system_decision(task_upload_workflow_publish_article)
-            return True
-
-        if not self.is_error_review_finished:
-            # necessário finalizar a revisão de erros para definir status novo
+        if self.status != choices.PS_VALIDATED_WITH_ERRORS:
             return False
 
-        # revisão finalizada e a quantidade de erros não é tolerável
+        if (
+            self.qa_decision != choices.PS_PENDING_CORRECTION
+            and not flow_checks.has_blocking_errors(self)
+        ):
+            findings = xml_review_findings(self.pk)
+            if flow_checks.pending_xml_review_findings(findings).exists():
+                return False
+            if self.is_acceptable_package:
+                self.process_system_decision(task_upload_workflow_publish_article)
+                return True
+            if not findings.exists():
+                return False
+
         self.status = choices.PS_PENDING_CORRECTION
-        self.save()
-
+        self.save(update_fields=["status", "updated"])
         return True
 
     def process_system_decision(self, task_upload_workflow_publish_article):
@@ -3100,14 +3119,42 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
     base_form_class = XMLErrorReportForm
     ValidationResultClass = XMLError
 
+    @property
+    def review_is_waived(self):
+        return bool(
+            self.creation == choices.REPORT_CREATION_DONE
+            and not self.xml_producer_ack
+            and self.package_id
+            and self.package.xml_review_closed_for_resubmission
+        )
+
+    def is_review_read_only_for(self, user):
+        return bool(
+            self.package_id and self.package.xml_review_closed_for_resubmission
+        )
+
     @transaction.atomic
     def save_responses(self, responses, user, complete_review=False):
-        report = type(self).objects.select_for_update().filter(pk=self.pk).first()
-        if report is None or report.creation != choices.REPORT_CREATION_DONE:
+        # Lock the package before the report, as when submitting the responses.
+        package = Package.objects.select_for_update().filter(pk=self.package_id).first()
+        report = (
+            type(self).objects.select_for_update()
+            .filter(
+                pk=self.pk,
+                package_id=self.package_id,
+                creation=choices.REPORT_CREATION_DONE,
+            )
+            .first()
+        )
+        if package is None or report is None:
             raise ValidationError(
                 _("The report has changed. Reload it before saving your responses."),
                 code="report_changed",
             )
+
+        report.package = package
+        if report.is_review_read_only_for(user):
+            raise PermissionDenied
 
         results = list(
             report.validation_results.select_for_update().filter(pk__in=responses)
@@ -3137,7 +3184,7 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
             report.xml_producer_ack = True
             update_fields.append("xml_producer_ack")
         report.save(update_fields=update_fields)
-        report.package.calculate_validation_numbers()
+        package.calculate_validation_numbers()
 
     class Meta:
         verbose_name = _("XML Error Report")

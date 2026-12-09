@@ -100,8 +100,6 @@ def test_is_ready_for_system_decision(task, kwargs, expected):
 
 
 def test_qa_decisions():
-    assert validation_check.producer_agreed_to_fix_errors({"reaction_to_fix": 1})
-    assert not validation_check.producer_agreed_to_fix_errors({})
     assert validation_check.is_decision_to_publish(choices.PS_READY_TO_PREVIEW)
     assert validation_check.is_decision_to_publish(choices.PS_READY_TO_PUBLISH)
     assert not validation_check.is_decision_to_publish(choices.PS_PENDING_CORRECTION)
