@@ -45,7 +45,6 @@ from proc.models import IssueProc, Operation
 from proc.source_core_api import IssueDataChecker
 from team.models import CollectionTeamMember, get_user_membership_ids
 from upload import choices, flow_checks
-from upload.authorization import user_can_act_on_package
 from upload.forms import (
     PackageDecisionForm,
     PackageZipForm,
@@ -3140,12 +3139,15 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
         )
 
     def is_review_read_only_for(self, user):
-        if self.package_id and self.package.xml_review_closed_for_resubmission:
+        if not self.package_id or self.package.xml_review_closed_for_resubmission:
             return True
-        return bool(
-            self.xml_producer_ack
-            and self.package_id
-            and user_can_act_on_package(user, REQUEST_CORRECTION, self.package)
+
+        return not (
+            user.has_perm("upload.change_xmlerrorreport")
+            and (
+                user.is_superuser
+                or user.pk in (self.package.creator_id, self.package.assignee_id)
+            )
         )
 
     @transaction.atomic
