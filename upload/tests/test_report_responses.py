@@ -2,6 +2,7 @@ import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 
+from team.models import CollectionTeamMember, TeamRole
 from upload import choices
 from upload.models import (
     Package,
@@ -125,6 +126,45 @@ def test_responses_reject_wip_and_report_changed(
     result.refresh_from_db()
 
     assert result.reaction == choices.ER_REACTION_FIX
+
+
+def test_analyst_cannot_change_completed_producer_responses(
+    report_scope, client, report_factory, result_factory, django_user_model
+):
+    analyst = django_user_model.objects.create_user(username="collection-manager")
+    CollectionTeamMember.objects.create(
+        user=analyst,
+        collection=report_scope.collection,
+        role=TeamRole.MANAGER,
+        creator=report_scope.superuser,
+    )
+    report = report_factory(XMLErrorReport)
+    finding = result_factory(report, XMLError)
+    producer = report_scope.company_user
+    report.save_responses(
+        {finding.pk: choices.ER_REACTION_FIX}, producer, complete_review=True
+    )
+    client.force_login(analyst)
+    report_url = reverse("upload:xml_error_report", args=[report.pk])
+    edit_url = reverse("wagtailsnippets_upload_xmlerrorreport:edit", args=[report.pk])
+
+    assert analyst.has_perm("upload.change_xmlerrorreport")
+    response = client.get(report_url)
+    assert response.status_code == 200
+    assert response.context["form"] is None
+
+    responses = {finding.pk: choices.ER_REACTION_NOT_TO_FIX}
+    denied_url = reverse("wagtailadmin_home")
+    assert client.post(
+        report_url, {f"reaction_{finding.pk}": responses[finding.pk]}
+    ).url == denied_url
+    assert client.get(edit_url).url == denied_url
+    assert client.post(edit_url, {"xml_producer_ack": False}).url == denied_url
+    with pytest.raises(PermissionDenied):
+        report.save_responses(responses, analyst)
+
+    finding.refresh_from_db()
+    assert (finding.reaction, finding.updated_by) == (choices.ER_REACTION_FIX, producer)
 
 
 def test_restarting_a_report_preserves_findings_from_other_reports(
