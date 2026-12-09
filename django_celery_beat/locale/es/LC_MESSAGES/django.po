@@ -2,97 +2,76 @@
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
 # <mondejar1994@gmail.com>, 2020.
-#
+# Previous translator: Luis Saavedra <luis94855510@gmail.com>
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: SciELO Content Manager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-01-06 05:08+0000\n"
-"PO-Revision-Date: 2022-10-14 23:48+0200\n"
-"Last-Translator: Luis Saavedra <luis94855510@gmail.com>\n"
-"Language-Team: \n"
+"POT-Creation-Date: 2026-12-01 21:35-0300\n"
+"PO-Revision-Date: 2026-12-01 12:00-0300\n"
+"Last-Translator: SciELO Upload translation maintenance (assisted)\n"
+"Language-Team: es\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Poedit 3.1.1\n"
 
-#: django_celery_beat/admin.py:69 django_celery_beat/forms.py:55
+#: django_celery_beat/admin.py:70 django_celery_beat/forms.py:55
 msgid "Task (registered)"
 msgstr "Tarea (registrada)"
 
-#: django_celery_beat/admin.py:73 django_celery_beat/forms.py:59
+#: django_celery_beat/admin.py:74 django_celery_beat/forms.py:59
 msgid "Task (custom)"
 msgstr "Tarea (personalizada)"
 
-#: django_celery_beat/admin.py:90 django_celery_beat/forms.py:75
+#: django_celery_beat/admin.py:91 django_celery_beat/forms.py:75
 msgid "Need name of task"
 msgstr "Nombre de tarea necesario"
 
-#: django_celery_beat/admin.py:96 django_celery_beat/forms.py:81
+#: django_celery_beat/admin.py:97 django_celery_beat/forms.py:81
 #: django_celery_beat/models.py:672
 msgid "Only one can be set, in expires and expire_seconds"
 msgstr ""
 "Sólo uno de los campos puede ser definido, en expiración y segundos de "
 "expiración"
 
-#: django_celery_beat/admin.py:106 django_celery_beat/forms.py:91
+#: django_celery_beat/admin.py:107 django_celery_beat/forms.py:91
 #, python-format
 msgid "Unable to parse JSON: %s"
 msgstr "Incapaz de parsear el JSON: %s"
 
-#: django_celery_beat/admin.py:151
-#, fuzzy
-#| msgid "Solar Schedule"
+#: django_celery_beat/admin.py:152
 msgid "Schedule"
-msgstr "Programación solar"
+msgstr "Horario"
 
-#: django_celery_beat/admin.py:167
-#, fuzzy
-#| msgid "Keyword Arguments"
+#: django_celery_beat/admin.py:168
 msgid "Arguments"
-msgstr "Agumentos opcionales"
+msgstr "Argumentos"
 
-#: django_celery_beat/admin.py:174
+#: django_celery_beat/admin.py:175
 msgid "Execution Options"
-msgstr ""
+msgstr "Opciones de ejecución"
 
-#: django_celery_beat/admin.py:226 django_celery_beat/wagtail_hooks.py:69
-#, python-brace-format
-msgid "{0} task{1} {2} successfully {3}"
-msgstr "{0} tarea{1} {2} correctamente {3}"
-
-#: django_celery_beat/admin.py:229 django_celery_beat/admin.py:310
-#: django_celery_beat/wagtail_hooks.py:72
-#: django_celery_beat/wagtail_hooks.py:153
-msgid "was,were"
-msgstr "fue,fueron"
-
-#: django_celery_beat/admin.py:239 django_celery_beat/wagtail_hooks.py:82
+#: django_celery_beat/admin.py:232 django_celery_beat/wagtail_hooks.py:70
 msgid "Enable selected tasks"
 msgstr "Habilitar tareas seleccionadas"
 
-#: django_celery_beat/admin.py:246 django_celery_beat/wagtail_hooks.py:89
+#: django_celery_beat/admin.py:239 django_celery_beat/wagtail_hooks.py:77
 msgid "Disable selected tasks"
 msgstr "Deshabilitar tareas seleccionadas"
 
-#: django_celery_beat/admin.py:261 django_celery_beat/wagtail_hooks.py:104
+#: django_celery_beat/admin.py:254 django_celery_beat/wagtail_hooks.py:92
 msgid "Toggle activity of selected tasks"
 msgstr "Conmutar actividad de las tareas seleccionadas"
 
-#: django_celery_beat/admin.py:286
-#, fuzzy, python-brace-format
-#| msgid "task \"{0}\" not found"
-msgid "task \"{not_found_task_name}\" not found"
+#: django_celery_beat/admin.py:279 django_celery_beat/wagtail_hooks.py:117
+#, python-brace-format
+msgid "task \"{0}\" not found"
 msgstr "tarea \"{0}\" no encontrada"
 
-#: django_celery_beat/admin.py:307 django_celery_beat/wagtail_hooks.py:150
-#, python-brace-format
-msgid "{0} task{1} {2} successfully run"
-msgstr "{0} tarea{1} {2} correctamente ejecutadas"
-
-#: django_celery_beat/admin.py:314 django_celery_beat/wagtail_hooks.py:157
+#: django_celery_beat/admin.py:300 django_celery_beat/wagtail_hooks.py:140
 msgid "Run selected tasks"
 msgstr "Ejecutar tareas seleccionadas"
 
@@ -101,8 +80,9 @@ msgid "Periodic Tasks"
 msgstr "Tareas Periódicas"
 
 #: django_celery_beat/button_helper.py:15
+#: django_celery_beat/test_task_messages.py:127
 msgid "Run"
-msgstr ""
+msgstr "Ejecutar"
 
 #: django_celery_beat/models.py:35
 msgid "Days"
@@ -264,8 +244,7 @@ msgstr "Minuto(s)"
 
 #: django_celery_beat/models.py:273
 msgid "Cron Minutes to Run. Use \"*\" for \"all\". (Example: \"0,30\")"
-msgstr ""
-"Minutos Cron cuando ejecutar. Usa \"*\" para \"todos\". (Ejemplo: \"0,30\")"
+msgstr "Minutos Cron cuando ejecutar. Usa \"*\" para \"todos\". (Ejemplo: \"0,30\")"
 
 #: django_celery_beat/models.py:279
 msgid "Hour(s)"
@@ -273,8 +252,7 @@ msgstr "Hora(s)"
 
 #: django_celery_beat/models.py:280
 msgid "Cron Hours to Run. Use \"*\" for \"all\". (Example: \"8,20\")"
-msgstr ""
-"Horas Cron cuando ejecutar. Usa \"*\" para \"todas\". (Ejemplo: \"8,20\")"
+msgstr "Horas Cron cuando ejecutar. Usa \"*\" para \"todas\". (Ejemplo: \"8,20\")"
 
 #: django_celery_beat/models.py:286
 msgid "Day(s) Of The Week"
@@ -285,34 +263,26 @@ msgid ""
 "Cron Days Of The Week to Run. Use \"*\" for \"all\", Sunday is 0 or 7, "
 "Monday is 1. (Example: \"0,5\")"
 msgstr ""
-"Días de la semana Cron cuando ejecutar. Usa \"*\" para \"todos\", Domingo es "
-"0 o 7, Lunes es 1. (Ejemplo: \"0,5\")"
+"Días de la semana Cron cuando ejecutar. Usa \"*\" para \"todos\", Domingo es"
+" 0 o 7, Lunes es 1. (Ejemplo: \"0,5\")"
 
 #: django_celery_beat/models.py:296
 msgid "Day(s) Of The Month"
 msgstr "Día(s) del mes"
 
 #: django_celery_beat/models.py:298
-msgid ""
-"Cron Days Of The Month to Run. Use \"*\" for \"all\". (Example: \"1,15\")"
-msgstr ""
-"Días del mes Cron cuando ejecutar. Usa \"*\" para \"todos\". (Ejemplo: "
-"\"1,15\")"
+msgid "Cron Days Of The Month to Run. Use \"*\" for \"all\". (Example: \"1,15\")"
+msgstr "Días del mes Cron cuando ejecutar. Usa \"*\" para \"todos\". (Ejemplo: \"1,15\")"
 
 #: django_celery_beat/models.py:305
 msgid "Month(s) Of The Year"
 msgstr "Mes(es) del año"
 
 #: django_celery_beat/models.py:307
-#, fuzzy
-#| msgid ""
-#| "Cron Months Of The Year to Run. Use \"*\" for \"all\". (Example: \"0,6\")"
-msgid ""
-"Cron Months (1-12) Of The Year to Run. Use \"*\" for \"all\". (Example: "
-"\"1,12\")"
+msgid "Cron Months (1-12) Of The Year to Run. Use \"*\" for \"all\". (Example: \"1,12\")"
 msgstr ""
-"Meses del año Cron cuando ejecutar. Usa \"*\" para \"todos\". (Ejemplo: "
-"\"0,6\")"
+"Meses cron (1-12) del año para ejecutar. Utilice \"*\" para \"todos\". "
+"(Ejemplo: \"1,12\")"
 
 #: django_celery_beat/models.py:316
 msgid "Cron Timezone"
@@ -340,11 +310,11 @@ msgstr "Descripción corta para esta tarea"
 
 #: django_celery_beat/models.py:439
 msgid ""
-"The Name of the Celery Task that Should be Run.  (Example: \"proj.tasks."
-"import_contacts\")"
+"The Name of the Celery Task that Should be Run.  (Example: "
+"\"proj.tasks.import_contacts\")"
 msgstr ""
-"Nombre de la tarea Celery que debe ser ejecutada. (Ejemplo: \"proj.tasks."
-"import_contacts\")"
+"Nombre de la tarea Celery que debe ser ejecutada. (Ejemplo: "
+"\"proj.tasks.import_contacts\")"
 
 #: django_celery_beat/models.py:451
 msgid "Interval Schedule"
@@ -352,11 +322,11 @@ msgstr "Intervalo de programación"
 
 #: django_celery_beat/models.py:453
 msgid ""
-"Interval Schedule to run the task on.  Set only one schedule type, leave the "
-"others null."
+"Interval Schedule to run the task on.  Set only one schedule type, leave the"
+" others null."
 msgstr ""
-"Intervalo de programación donde ejecutar la tarea. Establece sólo un tipo de "
-"programación, deja el resto en blanco."
+"Intervalo de programación donde ejecutar la tarea. Establece sólo un tipo de"
+" programación, deja el resto en blanco."
 
 #: django_celery_beat/models.py:462
 msgid "Crontab Schedule"
@@ -477,8 +447,8 @@ msgstr "Delta de tiempo de expiración en segundos"
 
 #: django_celery_beat/models.py:568
 msgid ""
-"Timedelta with seconds which the schedule will no longer trigger the task to "
-"run"
+"Timedelta with seconds which the schedule will no longer trigger the task to"
+" run"
 msgstr ""
 "Delta de Tiempo en segundos después de los cuales la programación no "
 "provocará que la tarea vuelva a ejecutarse"
@@ -553,21 +523,43 @@ msgstr "tarea periódica"
 msgid "periodic tasks"
 msgstr "tareas periódicas"
 
+#: django_celery_beat/task_messages.py:9
+#, python-brace-format
+msgid "{count} task was successfully enabled"
+msgid_plural "{count} tasks were successfully enabled"
+msgstr[0] "{count} tarea se habilitó correctamente"
+msgstr[1] "{count} tareas se habilitaron correctamente"
+
+#: django_celery_beat/task_messages.py:15
+#, python-brace-format
+msgid "{count} task was successfully disabled"
+msgid_plural "{count} tasks were successfully disabled"
+msgstr[0] "{count} tarea se deshabilitó correctamente"
+msgstr[1] "{count} tareas se deshabilitaron correctamente"
+
+#: django_celery_beat/task_messages.py:21
+#, python-brace-format
+msgid "{count} task was successfully toggled"
+msgid_plural "{count} tasks were successfully toggled"
+msgstr[0] "{count} tarea se cambió de estado correctamente"
+msgstr[1] "{count} tareas se cambiaron de estado correctamente"
+
+#: django_celery_beat/task_messages.py:33
+#, python-brace-format
+msgid "{count} task was successfully run"
+msgid_plural "{count} tasks were successfully run"
+msgstr[0] "{count} tarea se ejecutó correctamente"
+msgstr[1] "{count} tareas se ejecutaron correctamente"
+
 #: django_celery_beat/templates/admin/djcelery/change_list.html:6
 msgid "Home"
 msgstr "Inicio"
 
 #: django_celery_beat/views.py:39
-#, fuzzy, python-brace-format
-#| msgid "{0} task{1} {2} successfully run"
-msgid "Task {0} was successfully run"
-msgstr "{0} tarea{1} {2} correctamente ejecutadas"
-
-#: django_celery_beat/wagtail_hooks.py:129
 #, python-brace-format
-msgid "task \"{0}\" not found"
-msgstr "tarea \"{0}\" no encontrada"
+msgid "Task {0} was successfully run"
+msgstr "La tarea {0} se ejecutó exitosamente"
 
-#: django_celery_beat/wagtail_hooks.py:192
-msgid "Tasks"
-msgstr ""
+#: django_celery_beat/wagtail_hooks.py:175
+msgid "Scheduled tasks"
+msgstr "Tareas programadas"

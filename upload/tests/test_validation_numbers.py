@@ -18,28 +18,32 @@ from upload.wagtail_hooks import UploadValidatorViewSet
 @pytest.mark.parametrize(
     "statuses, expected_issues, expected_status",
     [
-        ([choices.VALIDATION_RESULT_SUCCESS] * 4, 0, choices.PS_READY_TO_PREVIEW),
+        (
+            [choices.VALIDATION_RESULT_SUCCESS] * 4,
+            0,
+            choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+        ),
         (
             [choices.VALIDATION_RESULT_SUCCESS, choices.VALIDATION_RESULT_FAILURE],
             1,
-            choices.PS_PENDING_CORRECTION,
+            choices.PACKAGE_STATUS_PENDING_CORRECTION,
         ),
         (
             [choices.VALIDATION_RESULT_SUCCESS, choices.VALIDATION_RESULT_WARNING],
             1,
-            choices.PS_PENDING_CORRECTION,
+            choices.PACKAGE_STATUS_PENDING_CORRECTION,
         ),
         (
             [choices.VALIDATION_RESULT_SUCCESS, choices.VALIDATION_RESULT_UNKNOWN],
             1,
-            choices.PS_PENDING_CORRECTION,
+            choices.PACKAGE_STATUS_PENDING_CORRECTION,
         ),
         (
             [choices.VALIDATION_RESULT_SUCCESS, choices.VALIDATION_RESULT_BLOCKING],
             1,
-            choices.PS_PENDING_CORRECTION,
+            choices.PACKAGE_STATUS_PENDING_CORRECTION,
         ),
-        ([], 0, choices.PS_ENQUEUED_FOR_VALIDATION),
+        ([], 0, choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION),
     ],
 )
 def test_only_unsuccessful_package_validations_count_as_issues(
@@ -59,6 +63,8 @@ def test_only_unsuccessful_package_validations_count_as_issues(
 
     assert package.numbers["total_validations"] == len(statuses)
     assert package.numbers["total_pkg_issues"] == expected_issues
+    assert "total_blocking" not in package.numbers
+    assert package.blocking_errors == statuses.count(choices.VALIDATION_RESULT_BLOCKING)
     assert bool(package.has_errors) == bool(expected_issues)
     assert validator.get_pos_validation_status(package) == expected_status
 
@@ -67,12 +73,15 @@ def test_only_unsuccessful_package_validations_count_as_issues(
 @pytest.mark.parametrize("legacy_numbers", [False, True])
 def test_completed_review_summary_preserves_reaction_totals(legacy_numbers):
     user = get_user_model().objects.create_user(username="reviewer")
-    package = Package.objects.create(creator=user, status=choices.PS_PREVIEW)
+    package = Package.objects.create(
+        creator=user, status=choices.PACKAGE_STATUS_PREVIEW
+    )
     UploadValidator.objects.create(creator=user)
     report = XMLErrorReport.objects.create(
         package=package,
         creator=user,
         category=choices.VAL_CAT_XML_CONTENT,
+        creation=choices.REPORT_CREATION_DONE,
         xml_producer_ack=True,
     )
     for reaction in (
@@ -116,7 +125,7 @@ def test_validation_limits_accept_zero_and_reject_out_of_range(django_user_model
         "max_xml_warnings_percentage": 0,
         "max_xml_errors_percentage": 0,
         "max_impossible_to_fix_percentage": 0,
-        "decision_for_critical_errors": choices.PS_VALIDATED_WITH_ERRORS,
+        "decision_for_critical_errors": choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
         "publication_rule": choices.MANUAL_PUBLICATION,
         "validation_params": "{}",
     }

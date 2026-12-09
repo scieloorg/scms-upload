@@ -1,410 +1,648 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-#
+# Translations for SciELO Content Manager.
+# This file is distributed under the same license as the project.
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: SciELO Content Manager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-28 19:10+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
+"POT-Creation-Date: 2026-12-01 21:21-0300\n"
+"PO-Revision-Date: 2026-12-01 12:00-0300\n"
+"Last-Translator: SciELO Upload translation maintenance (assisted)\n"
+"Language-Team: pt_BR\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: article/choices.py:8 upload/choices.py:114
+#: article/choices.py:11 upload/choices.py:135
 msgid "Update"
 msgstr "Atualização"
 
-#: article/choices.py:9 upload/choices.py:115
+#: article/choices.py:12 upload/choices.py:136
 msgid "Erratum"
 msgstr "Errata"
 
-#: article/choices.py:22 article/choices.py:72
+#: article/choices.py:13 article/choices.py:40 article/choices.py:90
+#: upload/choices.py:137
 msgid "Addendum"
 msgstr "Adendo"
 
-#: article/choices.py:23
-msgid "Commentary article"
-msgstr "Artigo de comentário"
-
-#: article/choices.py:24
-msgid "Corrected article"
-msgstr "Artigo corrigido"
-
-#: article/choices.py:25 article/choices.py:92
-msgid "Letter"
-msgstr "Carta"
-
-#: article/choices.py:26
-msgid "Partial retraction"
-msgstr "Retratação parcial"
-
-#: article/choices.py:27
-msgid "Retracted article"
-msgstr "Artigo retratado"
-
-#: article/choices.py:71
-msgid "Abstract"
-msgstr "Resumo"
-
-#: article/choices.py:73
-msgid "Announcement"
-msgstr "Anúncio"
-
-#: article/choices.py:74
-msgid "Article-Commentary"
-msgstr "Artigo de comentário"
-
-#: article/choices.py:75
-msgid "Book-Review"
-msgstr "Resenha de livro"
-
-#: article/choices.py:76
-msgid "Books-Received"
-msgstr "Livros recebidos"
-
-#: article/choices.py:77
-msgid "Brief-Report"
-msgstr "Comunicação breve"
-
-#: article/choices.py:78
-msgid "Calendar"
-msgstr "Calendário"
-
-#: article/choices.py:79
-msgid "Case-Report"
-msgstr "Relato de caso"
-
-#: article/choices.py:80
-msgid "Clinical-Trial"
-msgstr "Ensaio clínico"
-
-#: article/choices.py:81 article/wagtail_hooks.py:33
-#: article/wagtail_hooks.py:142 upload/models.py:2227
-msgid "Collection"
-msgstr "Coleção"
-
-#: article/choices.py:82
-msgid "Correction"
-msgstr "Correção"
-
-#: article/choices.py:83
-msgid "Data-Article"
-msgstr "Artigo de dados"
-
-#: article/choices.py:84
-msgid "Discussion"
-msgstr "Discussão"
-
-#: article/choices.py:85
-msgid "Dissertation"
-msgstr "Dissertação"
-
-#: article/choices.py:86
-msgid "Editorial"
-msgstr "Editorial"
-
-#: article/choices.py:87
-msgid "Editorial-Material"
-msgstr "Material editorial"
-
-#: article/choices.py:88
-msgid "Guideline"
-msgstr "Diretriz"
-
-#: article/choices.py:89
-msgid "In-Brief"
-msgstr "Em resumo"
-
-#: article/choices.py:90
-msgid "Interview"
-msgstr "Entrevista"
-
-#: article/choices.py:91
-msgid "Introduction"
-msgstr "Introdução"
-
-#: article/choices.py:93
-msgid "Meeting-Report"
-msgstr "Relatório de reunião"
-
-#: article/choices.py:94
-msgid "News"
-msgstr "Notícias"
-
-#: article/choices.py:95
-msgid "Obituary"
-msgstr "Obituário"
-
-#: article/choices.py:96
-msgid "Oration"
-msgstr "Discurso"
-
-#: article/choices.py:97
-msgid "Other"
-msgstr "Outro"
-
-#: article/choices.py:98
-msgid "Partial-Retraction"
-msgstr "Retratação parcial"
-
-#: article/choices.py:99
-msgid "Product-Review"
-msgstr "Resenha de produto"
-
-#: article/choices.py:100
-msgid "Rapid-Communication"
-msgstr "Comunicação rápida"
-
-#: article/choices.py:101
-msgid "Reply"
-msgstr "Resposta"
-
-#: article/choices.py:102
-msgid "Reprint"
-msgstr "Reimpressão"
-
-#: article/choices.py:103
-msgid "Research-Article"
-msgstr "Artigo de pesquisa"
-
-#: article/choices.py:104
+#: article/choices.py:14 article/choices.py:122 upload/choices.py:138
 msgid "Retraction"
 msgstr "Retratação"
 
+#: article/choices.py:15 article/choices.py:44 upload/choices.py:139
+msgid "Partial retraction"
+msgstr "Retratação parcial"
+
+#: article/choices.py:24 article/models.py:2288 tracker/choices.py:40
+msgid "Pending"
+msgstr "Pendente"
+
+#: article/choices.py:25
+msgid "Received"
+msgstr "Recebido"
+
+#: article/choices.py:26 article/models.py:2290 upload/choices.py:199
+msgid "Completed"
+msgstr "Concluída"
+
+#: article/choices.py:27
+msgid "Cancelled"
+msgstr "Cancelado"
+
+#: article/choices.py:41
+msgid "Commentary article"
+msgstr "Artigo de comentário"
+
+#: article/choices.py:42
+msgid "Corrected article"
+msgstr "Artigo corrigido"
+
+#: article/choices.py:43 article/choices.py:110
+msgid "Letter"
+msgstr "Carta"
+
+#: article/choices.py:45
+msgid "Retracted article"
+msgstr "Artigo retratado"
+
+#: article/choices.py:89
+msgid "Abstract"
+msgstr "Resumo"
+
+#: article/choices.py:91
+msgid "Announcement"
+msgstr "Anúncio"
+
+#: article/choices.py:92
+msgid "Article-Commentary"
+msgstr "Artigo de comentário"
+
+#: article/choices.py:93
+msgid "Book-Review"
+msgstr "Resenha de livro"
+
+#: article/choices.py:94
+msgid "Books-Received"
+msgstr "Livros recebidos"
+
+#: article/choices.py:95
+msgid "Brief-Report"
+msgstr "Comunicação breve"
+
+#: article/choices.py:96
+msgid "Calendar"
+msgstr "Calendário"
+
+#: article/choices.py:97
+msgid "Case-Report"
+msgstr "Relato de caso"
+
+#: article/choices.py:98
+msgid "Clinical-Trial"
+msgstr "Ensaio clínico"
+
+#: article/choices.py:99 article/models.py:2350
+#: article/templates/article/report/data_availability.html:13
+#: article/wagtail_hooks.py:32 article/wagtail_hooks.py:152
+#: upload/models.py:2684
+msgid "Collection"
+msgstr "Coleção"
+
+#: article/choices.py:100
+msgid "Correction"
+msgstr "Correção"
+
+#: article/choices.py:101
+msgid "Data-Article"
+msgstr "Artigo de dados"
+
+#: article/choices.py:102
+msgid "Discussion"
+msgstr "Discussão"
+
+#: article/choices.py:103
+msgid "Dissertation"
+msgstr "Dissertação"
+
+#: article/choices.py:104
+msgid "Editorial"
+msgstr "Editorial"
+
 #: article/choices.py:105
+msgid "Editorial-Material"
+msgstr "Material editorial"
+
+#: article/choices.py:106
+msgid "Guideline"
+msgstr "Diretriz"
+
+#: article/choices.py:107
+msgid "In-Brief"
+msgstr "Em resumo"
+
+#: article/choices.py:108
+msgid "Interview"
+msgstr "Entrevista"
+
+#: article/choices.py:109
+msgid "Introduction"
+msgstr "Introdução"
+
+#: article/choices.py:111
+msgid "Meeting-Report"
+msgstr "Relatório de reunião"
+
+#: article/choices.py:112
+msgid "News"
+msgstr "Notícias"
+
+#: article/choices.py:113
+msgid "Obituary"
+msgstr "Obituário"
+
+#: article/choices.py:114
+msgid "Oration"
+msgstr "Discurso"
+
+#: article/choices.py:115
+msgid "Other"
+msgstr "Outro"
+
+#: article/choices.py:116
+msgid "Partial-Retraction"
+msgstr "Retratação parcial"
+
+#: article/choices.py:117
+msgid "Product-Review"
+msgstr "Resenha de produto"
+
+#: article/choices.py:118
+msgid "Rapid-Communication"
+msgstr "Comunicação rápida"
+
+#: article/choices.py:119
+msgid "Reply"
+msgstr "Resposta"
+
+#: article/choices.py:120
+msgid "Reprint"
+msgstr "Reimpressão"
+
+#: article/choices.py:121
+msgid "Research-Article"
+msgstr "Artigo de pesquisa"
+
+#: article/choices.py:123
 msgid "Review-Article"
 msgstr "Artigo de revisão"
 
-#: article/choices.py:106
+#: article/choices.py:124
 msgid "Technical-Report"
 msgstr "Relatório técnico"
 
-#: article/choices.py:107
+#: article/choices.py:125
 msgid "Translation"
 msgstr "Tradução"
 
-#: article/choices.py:125
+#: article/choices.py:143
 msgid "Erratum submitted"
 msgstr "Errata enviada"
 
-#: article/choices.py:126
+#: article/choices.py:144
 msgid "Update submitted"
 msgstr "Atualização enviada"
 
-#: article/choices.py:127
+#: article/choices.py:145
 msgid "Required update"
 msgstr "Atualização necessária"
 
-#: article/choices.py:128
+#: article/choices.py:146
 msgid "Required erratum"
 msgstr "Errata necessária"
 
-#: article/choices.py:129
+#: article/choices.py:147
 msgid "Prepare to publish"
 msgstr "Preparar para publicar"
 
-#: article/choices.py:130
+#: article/choices.py:148
 msgid "Ready to publish"
 msgstr "Pronto para publicar"
 
-#: article/choices.py:131
+#: article/choices.py:149
 msgid "Scheduled to publish"
 msgstr "Programado para publicar"
 
-#: article/choices.py:132 migration/choices.py:17 migration/choices.py:39
-#: upload/publication_status.py:15
+#: article/choices.py:150 migration/choices.py:17 migration/choices.py:39
+#: upload/choices.py:10 upload/choices.py:13 upload/choices.py:15
 msgid "Published"
 msgstr "Publicado"
 
-#: article/choices.py:143
+#: article/choices.py:161
 msgid "Partially checked"
 msgstr "Verificado parcialmente"
 
-#: article/choices.py:144
+#: article/choices.py:162
 msgid "Available"
 msgstr "Disponível"
 
-#: article/choices.py:145
+#: article/choices.py:163
 msgid "Unavailable"
 msgstr "Indisponível"
 
-#: article/choices.py:146
+#: article/choices.py:164
 msgid "Valid content"
 msgstr "Conteúdo válido"
 
-#: article/choices.py:147
+#: article/choices.py:165
 msgid "Content mismatch"
 msgstr "Conteúdo divergente"
 
-#: article/choices.py:148
+#: article/choices.py:166
 msgid "Not checked"
 msgstr "Não verificado"
 
-#: article/controller.py:48
-msgid "Unable to update article {} {} {}"
-msgstr "Não foi possível atualizar o artigo {} {} {}"
+#: article/choices.py:199
+msgid "Data available"
+msgstr "Dados disponíveis"
 
-#: article/forms.py:57
+#: article/choices.py:200
+msgid "Data available upon request"
+msgstr "Dados disponíveis mediante solicitação"
+
+#: article/choices.py:201
+msgid "Data not available"
+msgstr "Dados não disponíveis"
+
+#: article/choices.py:202
+msgid "Data in article"
+msgstr "Dados no artigo"
+
+#: article/choices.py:203
+msgid "Uninformed"
+msgstr "Não informado"
+
+#: article/choices.py:204
+msgid "Absent"
+msgstr "Ausente"
+
+#: article/choices.py:205
+msgid "Invalid"
+msgstr "Inválido"
+
+#: article/forms.py:55 article/models.py:1672
 msgid "Inform the article that needs to be changed"
 msgstr "Informe o artigo que precisa ser alterado"
 
-#: article/forms.py:62
+#: article/forms.py:57 article/models.py:1674
 msgid "Comment what needs to be changed"
 msgstr "Descreva o que precisa ser alterado"
 
-#: article/forms.py:67
+#: article/forms.py:59 article/models.py:1676
 msgid "Inform the type of change"
 msgstr "Informe o tipo de alteração"
 
-#: article/models.py:124
+#: article/forms.py:73
+msgid "Change requests must be saved through the request workflow"
+msgstr ""
+"As solicitações de alteração devem ser salvas pelo fluxo de solicitações"
+
+#: article/models.py:65
+msgid ""
+"This document is already published in Production. Open the original document"
+" and choose \"Request document change\" before sending a compatible "
+"replacement."
+msgstr ""
+"Este documento já está publicado em Produção. Abra o documento original e "
+"registre uma solicitação em \"Solicitar alteração\" para continuar o "
+"processamento deste envio."
+
+#: article/models.py:215
 msgid "PID v3"
 msgstr "PID v3"
 
-#: article/models.py:127 upload/models.py:2441
+#: article/models.py:218 upload/models.py:2888
 msgid "PID v2"
 msgstr "PID v2"
 
-#: article/models.py:130
+#: article/models.py:230
 msgid "Article type"
 msgstr "Tipo de artigo"
 
-#: article/models.py:137
+#: article/models.py:237
 msgid "Article status"
 msgstr "Situação do artigo"
 
-#: article/models.py:143 issue/models.py:360
+#: article/models.py:243 issue/models.py:371
 msgid "Position"
 msgstr "Posição"
 
-#: article/models.py:146
+#: article/models.py:246
+msgid "Data availability status"
+msgstr "Status de disponibilidade de dados"
+
+#: article/models.py:253
 msgid "First publication date ISO"
 msgstr "Data da primeira publicação em formato ISO"
 
-#: article/models.py:149
+#: article/models.py:256
 msgid "Elocation ID"
 msgstr "Identificador eletrônico de localização"
 
-#: article/models.py:151
+#: article/models.py:258
 msgid "First page"
 msgstr "Primeira página"
 
-#: article/models.py:153
+#: article/models.py:260
 msgid "First page seq"
 msgstr "Sequência da primeira página"
 
-#: article/models.py:155
+#: article/models.py:262
 msgid "Last page"
 msgstr "Última página"
 
-#: article/models.py:167
+#: article/models.py:274
 msgid "sections"
 msgstr "seções"
 
-#: article/models.py:190 collection/wagtail_hooks.py:17
-#: collection/wagtail_hooks.py:59
+#: article/models.py:299 collection/wagtail_hooks.py:37 proc/forms.py:74
 msgid "Collections"
 msgstr "Coleções"
 
-#: article/models.py:196 article/models.py:218
+#: article/models.py:305 article/models.py:327
 msgid "Webpages"
 msgstr "Páginas web"
 
-#: article/models.py:199
+#: article/models.py:308
 msgid "Web pages"
 msgstr "Páginas web"
 
-#: article/models.py:231
+#: article/models.py:351
 msgid "Can make article change"
 msgstr "Pode alterar o artigo"
 
-#: article/models.py:232
+#: article/models.py:352
 msgid "Can request article change"
 msgstr "Pode solicitar alteração do artigo"
 
-#: article/models.py:1029 article/models.py:1035
-msgid "Checking {} is available. Result: {}"
-msgstr "Verificando se {} está disponível. Resultado: {}"
+#: article/models.py:569 article/models.py:575
+#: upload/tests/test_document_identity.py:38
+#: upload/tests/test_document_identity.py:166
+#: upload/tests/test_document_identity.py:180
+msgid "The submitted identifiers refer to different documents."
+msgstr "Os identificadores informados correspondem a documentos diferentes."
 
-#: article/models.py:1099
+#: article/models.py:585 upload/tests/test_document_identity.py:142
+msgid "The submitted collection does not match the registered document."
+msgstr "A coleção informada não corresponde à do documento cadastrado."
+
+#: article/models.py:1518
 msgid "Article DOI with Language"
 msgstr "DOI do artigo por idioma"
 
-#: article/models.py:1100
+#: article/models.py:1519
 msgid "Article DOIs with Language"
 msgstr "DOIs do artigo por idioma"
 
-#: article/models.py:1174
+#: article/models.py:1593
 msgid "Related item type"
 msgstr "Tipo de item relacionado"
 
-#: article/models.py:1211
+#: article/models.py:1630 upload/forms.py:102
 msgid "Change type"
 msgstr "Tipo de alteração"
 
-#: article/models.py:1217
+#: article/models.py:1636
 msgid "Comment"
 msgstr "Comentário"
 
-#: article/models.py:1263 article/models.py:1540
+#: article/models.py:1641 article/models.py:1824 article/models.py:2114
+#: article/models.py:2329
+#: article/templates/modeladmin/article/article/inspect.html:28
 #: article/templates/modeladmin/article/article/inspect.html:42
-#: article/wagtail_hooks.py:28 article/wagtail_hooks.py:132
-#: htmlxml/models.py:588 htmlxml/models.py:643 package/models.py:351
-#: proc/models.py:498 proc/models.py:1111 proc/models.py:1362
-#: proc/models.py:2077 upload/models.py:206 upload/models.py:353
-#: upload/templates/modeladmin/upload/package/validation_report/individual_content.html:22
+#: article/wagtail_hooks.py:26 article/wagtail_hooks.py:142
+#: htmlxml/models.py:588 htmlxml/models.py:643 package/models.py:388
+#: proc/models.py:476 proc/models.py:919 proc/models.py:1771
+#: proc/models.py:2072 proc/models.py:2830 upload/models.py:285
+#: upload/models.py:446
 msgid "Status"
 msgstr "Estado"
 
-#: article/models.py:1276
+#: article/models.py:1685
+msgid "Inform the article to change"
+msgstr "Informe o artigo a ser alterado"
+
+#: article/models.py:1701
+msgid "This article already has an active change request"
+msgstr "Este artigo já tem uma solicitação de alteração ativa"
+
+#: article/models.py:1711
+msgid "Only pending requests can be cancelled"
+msgstr "Somente solicitações pendentes podem ser canceladas"
+
+#: article/models.py:1739 upload/tests/test_editorial_changes.py:296
+msgid "This change request already has a submission in progress."
+msgstr "Esta solicitação de alteração já tem uma submissão em andamento."
+
+#: article/models.py:1837
 msgid "Article collection"
 msgstr "Artigo na coleção"
 
-#: article/models.py:1277
+#: article/models.py:1838
 msgid "Article collections"
 msgstr "Artigos nas coleções"
 
-#: article/models.py:1524 article/wagtail_hooks.py:127 collection/models.py:84
+#: article/models.py:2098 article/wagtail_hooks.py:137
+#: collection/models.py:194
 msgid "Purpose"
 msgstr "Finalidade"
 
-#: article/models.py:1527
+#: article/models.py:2101
 msgid "Distinguishes between public, QA, and classic website pages."
 msgstr "Distingue páginas dos sites de Produção, QA e clássico."
 
-#: article/models.py:1530 article/wagtail_hooks.py:137
+#: article/models.py:2104 article/wagtail_hooks.py:147
 msgid "Format"
 msgstr "Formato"
 
-#: article/models.py:1533 collection/models.py:234 migration/models.py:408
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:59
+#: article/models.py:2107 collection/models.py:344 migration/models.py:422
+#: proc/models.py:500
 msgid "Language"
 msgstr "Idioma"
 
-#: article/models.py:1538 core/models.py:73
+#: article/models.py:2112 core/models.py:73
 msgid "URL"
 msgstr "URL"
 
-#: article/models.py:1547 pid_provider/models.py:1814
+#: article/models.py:2121 pid_provider/models.py:2430
 msgid "Detail"
 msgstr "Detalhe"
 
-#: article/models.py:1561
+#: article/models.py:2135
 msgid "Article web page"
 msgstr "Página web do artigo"
 
-#: article/models.py:1562
+#: article/models.py:2136
 msgid "Article web pages"
 msgstr "Páginas web do artigo"
 
+#: article/models.py:2289 upload/choices.py:80
+#: upload/templates/upload/documents/inspect/overview.html:14
+#: upload/templates/upload/reports/state.html:4
+#: upload/tests/test_report_presentation.py:77 upload/views/documents.py:235
+msgid "Processing"
+msgstr "Em processamento"
+
+#: article/models.py:2291 proc/models.py:443 proc/models.py:482
+#: upload/choices.py:216
+msgid "Error"
+msgstr "Erro"
+
+#: article/models.py:2292 upload/admin_buttons.py:143
+#: upload/views/submissions.py:92
+msgid "Reprocess"
+msgstr "Reprocessar"
+
+#: article/models.py:2293
+msgid "URL Error"
+msgstr "Erro de URL"
+
+#: article/models.py:2294
+msgid "XML Error"
+msgstr "Erro de XML"
+
+#: article/models.py:2295
+msgid "Not public"
+msgstr "Não público"
+
+#: article/models.py:2306 article/models.py:2310
+msgid "Article URL"
+msgstr "URL do artigo"
+
+#: article/models.py:2313
+msgid "Article file"
+msgstr "Arquivo do artigo"
+
+#: article/models.py:2317
+msgid "Upload article file"
+msgstr "Enviar arquivo do artigo"
+
+#: article/models.py:2320
+msgid "Source date"
+msgstr "Data da fonte"
+
+#: article/models.py:2326
+msgid "Date of data collection or original data date"
+msgstr "Data da coleta dos dados ou data original dos dados"
+
+#: article/models.py:2333
+msgid "Processing status of the article source"
+msgstr "Status de processamento da fonte do artigo"
+
+#: article/models.py:2340
+msgid "PID Provider XML"
+msgstr "XML do provedor de PID"
+
+#: article/models.py:2341
+msgid "Related PID Provider XML instance"
+msgstr "Instância relacionada de XML do provedor de PID"
+
+#: article/models.py:2351
+msgid "Related Collection instance"
+msgstr "Instância relacionada de coleção"
+
+#: article/models.py:2377
+msgid "Article Source"
+msgstr "Fonte do artigo"
+
+#: article/models.py:2378
+msgid "Article Sources"
+msgstr "Fontes do artigo"
+
+#: article/reports.py:15
+msgid "Issue year (bibliographic strip)"
+msgstr "Ano do fascículo (faixa bibliográfica)"
+
+#: article/reports.py:16
+msgid "Online publication year"
+msgstr "Ano de publicação online"
+
+#: article/reports.py:31
+msgid "Not processed"
+msgstr "Não processado"
+
+#: article/templates/article/report/data_availability.html:4
+#: article/templates/article/report/data_availability.html:7
+msgid "Data availability report"
+msgstr "Relatório de disponibilidade de dados"
+
+#: article/templates/article/report/data_availability.html:9
+msgid ""
+"Articles by data availability status, per year. The online publication date "
+"filter applies to the article's first online publication date, which may "
+"differ from the issue year shown in the bibliographic strip."
+msgstr ""
+"Artigos por status de disponibilidade de dados, por ano. O filtro de data de"
+" publicação online considera a primeira publicação online do artigo, que "
+"pode diferir do ano do fascículo apresentado na faixa bibliográfica."
+
+#: article/templates/article/report/data_availability.html:15
+#: article/templates/article/report/data_availability.html:23
+#: upload/choices.py:99 upload/filters.py:29 upload/filters.py:83
+#: upload/filters.py:101 upload/filters.py:109 upload/filters.py:117
+#: upload/templates/upload/documents/inspect/history.html:26
+#: upload/templates/upload/reports/detail.html:48
+#: upload/templates/upload/reports/detail.html:59
+msgid "All"
+msgstr "Todos"
+
+#: article/templates/article/report/data_availability.html:21
+#: team/models.py:193 team/models.py:279 upload/models.py:333
+msgid "Journal"
+msgstr "Revista"
+
+#: article/templates/article/report/data_availability.html:29
+msgid "Online publication from"
+msgstr "Publicação online a partir de"
+
+#: article/templates/article/report/data_availability.html:32
+msgid "Online publication to"
+msgstr "Publicação online até"
+
+#: article/templates/article/report/data_availability.html:35
+msgid "Group by"
+msgstr "Agrupar por"
+
+#: article/templates/article/report/data_availability.html:42
+#: upload/templates/upload/documents/inspect/history.html:32
+#: upload/templates/upload/reports/detail.html:67
+msgid "Filter"
+msgstr "Filtrar"
+
+#: article/templates/article/report/data_availability.html:43
+msgid "Clear"
+msgstr "Limpar"
+
+#: article/templates/article/report/data_availability.html:52
+#: issue/models.py:43
+msgid "Year"
+msgstr "Ano"
+
+#: article/templates/article/report/data_availability.html:56
+#: article/templates/article/report/data_availability.html:75
+msgid "Total"
+msgstr "Total"
+
+#: article/templates/article/report/data_availability.html:67
+msgid "No year"
+msgstr "Sem ano"
+
+#: article/templates/article/report/data_availability.html:85
+msgid "No articles found for the selected filters."
+msgstr "Nenhum artigo encontrado para os filtros selecionados."
+
 #: article/templates/modeladmin/article/article/inspect.html:6
-#: upload/templates/modeladmin/upload/validationresult/inspect.html:20
 #: upload/templates/upload/documents/inspect/files.html:16
 msgid "Details"
 msgstr "Detalhes"
@@ -418,17 +656,12 @@ msgid "Identifier"
 msgstr "Identificador"
 
 #: article/templates/modeladmin/article/article/inspect.html:26
-#: migration/models.py:925
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:25
+#: migration/models.py:955
 msgid "Type"
 msgstr "Tipo"
 
-#: article/templates/modeladmin/article/article/inspect.html:28
-msgid "Deadline"
-msgstr "Prazo"
-
 #: article/templates/modeladmin/article/article/inspect.html:30
-#: upload/forms.py:77
+#: upload/forms.py:88
 msgid "Instructions"
 msgstr "Instruções"
 
@@ -437,8 +670,8 @@ msgid "Available packages"
 msgstr "Pacotes disponíveis"
 
 #: article/templates/modeladmin/article/article/inspect.html:40
-#: core/models.py:44
-#: upload/templates/upload/documents/inspect/overview.html:134
+#: core/models.py:44 proc/models.py:452
+#: upload/templates/upload/documents/inspect/overview.html:149
 msgid "Creator"
 msgstr "Criador"
 
@@ -447,17 +680,11 @@ msgid "Created"
 msgstr "Criado"
 
 #: article/templates/modeladmin/article/article/inspect.html:43
-#: upload/models.py:199
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:21
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:21
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:24
-#: upload/templates/modeladmin/upload/package/validation_report/individual_content.html:21
+#: upload/models.py:278
 msgid "Category"
 msgstr "Categoria"
 
 #: article/templates/modeladmin/article/article/inspect.html:44
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:27
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:63
 msgid "Link"
 msgstr "Link"
 
@@ -465,73 +692,91 @@ msgstr "Link"
 msgid "Download package"
 msgstr "Baixar pacote"
 
-#: article/wagtail_hooks.py:23 journal/models.py:246 journal/models.py:644
+#: article/wagtail_hooks.py:21 journal/models.py:246 journal/models.py:686
 msgid "Journal Acronym"
 msgstr "Sigla da revista"
 
-#: article/wagtail_hooks.py:47 article/wagtail_hooks.py:182
+#: article/wagtail_hooks.py:40
+msgid "Missing SPSPkg"
+msgstr "SPSPkg ausente"
+
+#: article/wagtail_hooks.py:56
 msgid "Articles"
 msgstr "Artigos"
 
-#: article/wagtail_hooks.py:80
+#: article/wagtail_hooks.py:88
 msgid "Related items"
 msgstr "Itens relacionados"
 
-#: article/wagtail_hooks.py:104
+#: article/wagtail_hooks.py:112
 msgid "Changes request"
 msgstr "Solicitação de alterações"
 
-#: article/wagtail_hooks.py:154
-msgid "Web Pages"
-msgstr "Páginas web"
+#: article/wagtail_hooks.py:164
+msgid "Article URLs"
+msgstr "URLs dos artigos"
 
-#: bigbang/tasks_scheduler.py:137
+#: bigbang/tasks_scheduler.py:144
 msgid "Check article availability"
 msgstr "Verificar disponibilidade do artigo"
 
-#: bigbang/tasks_scheduler.py:160
+#: bigbang/tasks_scheduler.py:167
 msgid "Create Journal, Issue e Article Processing items"
 msgstr "Criar itens de processamento de revistas, fascículos e artigos"
 
-#: bigbang/tasks_scheduler.py:186
+#: bigbang/tasks_scheduler.py:193
 msgid "Migra e publica"
 msgstr "Migrar e publicar"
 
-#: bigbang/tasks_scheduler.py:212
+#: bigbang/tasks_scheduler.py:223
 msgid "Migra e publica os periódicos"
 msgstr "Migrar e publicar revistas"
 
-#: bigbang/tasks_scheduler.py:240
+#: bigbang/tasks_scheduler.py:253
 msgid "Migra e publica os fascículos"
 msgstr "Migrar e publicar fascículos"
 
-#: bigbang/tasks_scheduler.py:268
+#: bigbang/tasks_scheduler.py:289
 msgid "Migra e publica artigos"
 msgstr "Migrar e publicar artigos"
 
-#: bigbang/tasks_scheduler.py:314
+#: bigbang/tasks_scheduler.py:335
 msgid "Publica periódicos"
 msgstr "Publicar revistas"
 
-#: bigbang/tasks_scheduler.py:340
+#: bigbang/tasks_scheduler.py:361
 msgid "Publica fascículos"
 msgstr "Publicar fascículos"
 
-#: bigbang/tasks_scheduler.py:362
+#: bigbang/tasks_scheduler.py:383
 msgid "Publica artigos"
 msgstr "Publicar artigos"
 
-#: bigbang/tasks_scheduler.py:389
+#: bigbang/tasks_scheduler.py:410
 msgid "Busca e cria periódicos"
 msgstr "Buscar e criar revistas"
 
-#: bigbang/tasks_scheduler.py:413
+#: bigbang/tasks_scheduler.py:433
+msgid "Completa a classificação de rede das coleções"
+msgstr "Completa a classificação de rede das coleções"
+
+#: bigbang/tasks_scheduler.py:457
 msgid "Busca e registra press releases"
 msgstr "Busca e registra press releases"
 
-#: bigbang/tasks_scheduler.py:439
+#: bigbang/tasks_scheduler.py:483
 msgid "Republica artigos em lote"
 msgstr "Republica artigos em lote"
+
+#: bigbang/tasks_scheduler.py:509
+msgid "Extract data availability status of loaded articles"
+msgstr "Extrair status de disponibilidade de dados dos artigos carregados"
+
+#: bigbang/tasks_scheduler.py:541
+msgid ""
+"Vincula SPSPkg e Article legados ao documento na coleção (collection_pid_v2)"
+msgstr ""
+"Vincula SPSPkg e Article legados ao documento na coleção (collection_pid_v2)"
 
 #: bigbang/utils/scheduler.py:55 core/utils/scheduler.py:51
 msgid "Scheduled task: {}"
@@ -542,8 +787,8 @@ msgid "Suspended"
 msgstr "Suspenso"
 
 #: collection/choices.py:14 collection/choices.py:23 journal/choices.py:18
-#: journal/choices.py:26 migration/choices.py:38 upload/choices.py:187
-#: upload/controller.py:299
+#: journal/choices.py:26 migration/choices.py:38 upload/choices.py:217
+#: upload/controller.py:430
 msgid "Unknown"
 msgstr "Desconhecido"
 
@@ -560,7 +805,7 @@ msgstr "Não informado"
 msgid "Current"
 msgstr "Atual"
 
-#: collection/choices.py:32 upload/choices.py:3 upload/filters.py:106
+#: collection/choices.py:32 upload/choices.py:3 upload/filters.py:104
 msgid "QA"
 msgstr "QA"
 
@@ -568,61 +813,109 @@ msgstr "QA"
 msgid "PUBLIC"
 msgstr "Produção"
 
-#: collection/models.py:30
+#: collection/choices.py:37
+msgid "Classic"
+msgstr "Clássico"
+
+#: collection/choices.py:38
+msgid "New"
+msgstr "Novo"
+
+#: collection/choices.py:39
+msgid "Migrating"
+msgstr "Em migração"
+
+#: collection/choices.py:40
+msgid "Migrated"
+msgstr "Migrado"
+
+#: collection/choices.py:44
+msgid "SciELO Network"
+msgstr "Rede SciELO"
+
+#: collection/choices.py:45
+msgid "Thematic"
+msgstr "Temática"
+
+#: collection/choices.py:46
+msgid "Independent"
+msgstr "Independente"
+
+#: collection/models.py:59
 msgid "Collection Acronym"
 msgstr "Sigla da coleção"
 
-#: collection/models.py:32
+#: collection/models.py:61
 msgid "Collection Name"
 msgstr "Nome da coleção"
 
-#: collection/models.py:68
+#: collection/models.py:63
+msgid "Platform Status"
+msgstr "Status da plataforma"
+
+#: collection/models.py:74 collection/wagtail_hooks.py:19
+msgid "Network classification"
+msgstr "Classificação de rede"
+
+#: collection/models.py:178
 msgid "Website URL"
 msgstr "URL do site"
 
-#: collection/models.py:70
+#: collection/models.py:180
 msgid "Article API URL"
 msgstr "URL da API de artigos"
 
-#: collection/models.py:73
+#: collection/models.py:183
 msgid "Issue API URL"
 msgstr "URL da API de fascículos"
 
-#: collection/models.py:76
+#: collection/models.py:186
 msgid "Journal API URL"
 msgstr "URL da API de revistas"
 
-#: collection/models.py:79
+#: collection/models.py:189
 msgid "Get token API URL"
 msgstr "URL da API para obter token"
 
-#: collection/models.py:115
+#: collection/models.py:225
 msgid "EndPoints"
 msgstr "Endpoints"
 
-#: collection/models.py:228
+#: collection/models.py:338
 msgid "Language Name"
 msgstr "Nome do idioma"
 
-#: collection/models.py:229
+#: collection/models.py:339
 msgid "Language code 2"
 msgstr "Código de duas letras do idioma"
 
-#: collection/models.py:235
+#: collection/models.py:345
 msgid "Languages"
 msgstr "Idiomas"
 
-#: collection/models.py:304
+#: collection/models.py:414
 msgid "Endpoint name"
 msgstr "Nome do endpoint"
 
-#: collection/models.py:305
+#: collection/models.py:415
 msgid "Endpoint URL"
 msgstr "URL do endpoint"
 
-#: collection/wagtail_hooks.py:38
-msgid "New WebSites Configurations"
-msgstr "Novas configurações de sites"
+#: collection/wagtail_hooks.py:61
+msgid "QA and public sites"
+msgstr "Sites QA e públicos"
+
+#: config/report_urls.py:17
+msgid "Data availability"
+msgstr "Disponibilidade de dados"
+
+#: config/report_urls.py:19
+msgid ""
+"Articles by data availability status per year, with totals and percentages. "
+"Filters: collection, journal and online publication date."
+msgstr ""
+"Artigos por status de disponibilidade de dados e ano, com totais e "
+"percentuais. Filtros: coleção, periódico e data de publicação online."
 
 #: core/choices.py:206
 msgid "JANUARY"
@@ -672,11 +965,13 @@ msgstr "NOVEMBRO"
 msgid "DECEMBER"
 msgstr "DEZEMBRO"
 
-#: core/models.py:36 tracker/models.py:43 tracker/models.py:89
+#: core/models.py:36 proc/models.py:448 tracker/models.py:43
+#: tracker/models.py:89
 msgid "Creation date"
 msgstr "Data de criação"
 
-#: core/models.py:39 tracker/models.py:184 upload/filters.py:155
+#: core/models.py:39 proc/models.py:449 tracker/models.py:184
+#: upload/filters.py:153
 msgid "Last update date"
 msgstr "Data da última atualização"
 
@@ -716,12 +1011,12 @@ msgstr "Nome do mês final de publicação"
 msgid "Publication date text"
 msgstr "Texto da data de publicação"
 
-#: core/models.py:216 core/models.py:242
+#: core/models.py:216 core/models.py:242 proc/forms.py:84
 msgid "Publication year"
 msgstr "Ano de publicação"
 
-#: core/models.py:385 journal/models.py:244 proc/models.py:1087
-#: upload/models.py:1814 upload/models.py:1870
+#: core/models.py:385 journal/models.py:244 proc/models.py:1743
+#: upload/models.py:2259 upload/models.py:2315
 msgid "Title"
 msgstr "Título"
 
@@ -1052,11 +1347,23 @@ msgid "Create your superuser first!"
 msgstr "Crie primeiro seu superusuário!"
 
 #: core/templates/modeladmin/edit.html:9
-#: upload/templates/modeladmin/upload/package/validation_report/edit.html:9
-#: upload/templates/modeladmin/upload/validationresult/inspect.html:9
 #, python-format
 msgid "Back to %(model_name)s list"
 msgstr "Voltar à lista de %(model_name)s"
+
+#: core/templates/report/base.html:7 core/templates/report/base.html:57
+#: core/templates/report/index.html:7 upload/wagtail_hooks.py:524
+msgid "Reports"
+msgstr "Relatórios"
+
+#: core/templates/report/index.html:8
+msgid "Public reports about the content managed by SciELO Content Manager."
+msgstr ""
+"Relatórios públicos sobre o conteúdo gerenciado pelo SciELO Content Manager."
+
+#: core/templates/report/index.html:21
+msgid "No reports available."
+msgstr "Nenhum relatório disponível."
 
 #: core/templates/wagtailadmin/home.html:5
 msgid "Welcome to the administrative area of SciELO Upload"
@@ -1120,6 +1427,26 @@ msgstr "Nome do usuário"
 msgid "Information successfully updated"
 msgstr "Informações atualizadas com sucesso"
 
+#: core/wagtail_hooks.py:42
+msgid "Site files"
+msgstr "Arquivos do site"
+
+#: core/wagtail_hooks.py:44
+msgid "Wagtail reports"
+msgstr "Relatórios do Wagtail"
+
+#: core/wagtail_hooks.py:50
+msgid "Catalog"
+msgstr "Catálogo"
+
+#: core/wagtail_hooks.py:64
+msgid "Shared settings"
+msgstr "Configurações compartilhadas"
+
+#: core/wagtail_hooks.py:190
+msgid "System administration"
+msgstr "Administração do sistema"
+
 #: core/wagtail_users_views.py:46
 msgid ""
 "This group name is reserved for system use and cannot be used manually."
@@ -1127,14 +1454,12 @@ msgstr ""
 "Este nome de grupo é reservado para uso do sistema e não pode ser usado "
 "manualmente."
 
-#: doi/models.py:12 pid_provider/models.py:410 upload/models.py:195
+#: doi/models.py:12 pid_provider/models.py:766 upload/models.py:274
 msgid "DOI"
 msgstr "DOI"
 
-#: files_storage/models.py:42 institution/models.py:16 proc/models.py:78
-#: upload/models.py:129
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:24
-#: upload/wagtail_hooks.py:256 upload/wagtail_hooks.py:405
+#: files_storage/models.py:42 institution/models.py:16 proc/models.py:95
+#: upload/models.py:192 upload/wagtail_hooks.py:165
 msgid "Name"
 msgstr "Nome"
 
@@ -1190,8 +1515,8 @@ msgstr ""
 "do próprio armazenamento de objetos. Leitura e gravação são independentes: "
 "garanta que esta URL sirva o mesmo conteúdo gravado em host_root_dir"
 
-#: files_storage/models.py:67 location/models.py:235
-#: location/wagtail_hooks.py:14
+#: files_storage/models.py:67 location/models.py:238
+#: location/wagtail_hooks.py:13
 msgid "Location"
 msgstr "Localização"
 
@@ -1230,9 +1555,9 @@ msgstr "Nome base"
 msgid "URI"
 msgstr "URI"
 
-#: files_storage/wagtail_hooks.py:14
-msgid "Minio Configuration"
-msgstr "Configuração do MinIO"
+#: files_storage/wagtail_hooks.py:13
+msgid "MinIO storage"
+msgstr "Armazenamento MinIO"
 
 #: htmlxml/choices.py:9
 msgid "approved automatically"
@@ -1443,7 +1768,7 @@ msgstr "Data inicial"
 msgid "Final Date"
 msgstr "Data final"
 
-#: institution/models.py:171 institution/wagtail_hooks.py:14
+#: institution/models.py:171 institution/wagtail_hooks.py:13
 msgid "Institution"
 msgstr "Instituição"
 
@@ -1459,10 +1784,6 @@ msgstr "Número"
 msgid "Supplement"
 msgstr "Suplemento"
 
-#: issue/models.py:43
-msgid "Year"
-msgstr "Ano"
-
 #: issue/models.py:50
 msgid ""
 "This number controls the order issues appear for a specific year on the "
@@ -1470,15 +1791,15 @@ msgid ""
 msgstr ""
 "Este número controla a ordem dos fascículos de um ano na grade do site"
 
-#: issue/models.py:313 upload/models.py:1798
+#: issue/models.py:324 upload/models.py:2243
 msgid "Sections"
 msgstr "Seções"
 
-#: issue/wagtail_hooks.py:15 issue/wagtail_hooks.py:97
+#: issue/wagtail_hooks.py:13 proc/forms.py:39
 msgid "Issues"
 msgstr "Fascículos"
 
-#: issue/wagtail_hooks.py:58 upload/models.py:1297
+#: issue/wagtail_hooks.py:55 upload/models.py:709
 msgid "Table of contents sections"
 msgstr "Seções do sumário"
 
@@ -1550,7 +1871,7 @@ msgstr "Psicanálise"
 msgid "Official Title"
 msgstr "Título oficial"
 
-#: journal/models.py:114 journal/models.py:666
+#: journal/models.py:114 journal/models.py:711
 msgid "ISO Title"
 msgstr "Título ISO"
 
@@ -1570,7 +1891,7 @@ msgstr "ISSN eletrônico"
 msgid "ISSNL"
 msgstr "ISSNL"
 
-#: journal/models.py:134 journal/models.py:668
+#: journal/models.py:134 journal/models.py:713
 msgid "Official Journal"
 msgstr "Revista oficial"
 
@@ -1578,7 +1899,7 @@ msgstr "Revista oficial"
 msgid "Official Journals"
 msgstr "Revistas oficiais"
 
-#: journal/models.py:242 journal/models.py:643
+#: journal/models.py:242 journal/models.py:685
 msgid "Short Title"
 msgstr "Título abreviado"
 
@@ -1610,8 +1931,7 @@ msgstr "Patrocinador"
 msgid "Mission"
 msgstr "Missão"
 
-#: journal/models.py:303 pid_provider/models.py:475 proc/models.py:272
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:23
+#: journal/models.py:303 pid_provider/models.py:830 proc/models.py:289
 msgid "Identification"
 msgstr "Identificação"
 
@@ -1619,136 +1939,131 @@ msgstr "Identificação"
 msgid "Institutions"
 msgstr "Instituições"
 
-#: journal/models.py:642
+#: journal/models.py:684
 msgid "Journal Title"
 msgstr "Título da revista"
 
-#: journal/models.py:645
+#: journal/models.py:687
 msgid "Contact Name"
 msgstr "Nome do contato"
 
-#: journal/models.py:646
+#: journal/models.py:688
 msgid "Contact Address"
 msgstr "Endereço do contato"
 
-#: journal/models.py:647
+#: journal/models.py:689
 msgid "Contact Location"
 msgstr "Localização do contato"
 
-#: journal/models.py:648
+#: journal/models.py:690
 msgid "Submission Online URL"
 msgstr "URL de submissão online"
 
-#: journal/models.py:649
+#: journal/models.py:691
 msgid "Logo URL"
 msgstr "URL do logotipo"
 
-#: journal/models.py:650
+#: journal/models.py:692
 msgid "License Code"
 msgstr "Código da licença"
 
-#: journal/models.py:651
+#: journal/models.py:693
 msgid "WoS Areas"
 msgstr "Áreas WoS"
 
-#: journal/models.py:652
-msgid "Journal acronym"
-msgstr "Sigla da revista"
-
-#: journal/models.py:663 journal/tests/test_core_metadata.py:65
-#: pid_provider/models.py:380
+#: journal/models.py:708 journal/tests/test_core_metadata.py:65
+#: pid_provider/models.py:736
 #: upload/templates/upload/documents/inspect/files.html:32
 msgid "Electronic ISSN"
 msgstr "ISSN eletrônico"
 
-#: journal/models.py:664 journal/tests/test_core_metadata.py:66
-#: pid_provider/models.py:382
+#: journal/models.py:709 journal/tests/test_core_metadata.py:66
+#: pid_provider/models.py:738
 #: upload/templates/upload/documents/inspect/files.html:39
 msgid "Print ISSN"
 msgstr "ISSN impresso"
 
-#: journal/models.py:672
+#: journal/models.py:717
 msgid "mission"
 msgstr "missão"
 
-#: journal/models.py:676
+#: journal/models.py:721
 msgid "sponsor"
 msgstr "patrocinador"
 
-#: journal/models.py:680 journal/tests/test_core_metadata.py:76
+#: journal/models.py:725 journal/tests/test_core_metadata.py:76
 msgid "owner"
 msgstr "proprietário"
 
-#: journal/models.py:681 journal/tests/test_core_metadata.py:77
+#: journal/models.py:726 journal/tests/test_core_metadata.py:77
 msgid "publisher"
 msgstr "editora"
 
-#: journal/models.py:685
+#: journal/models.py:730
 msgid "study area"
 msgstr "área de estudo"
 
-#: journal/models.py:692
+#: journal/models.py:737
 msgid "history for {}"
 msgstr "histórico de {}"
 
-#: journal/models.py:695 journal/models.py:941
+#: journal/models.py:740 journal/models.py:986
 msgid "Journal collection"
 msgstr "Revista na coleção"
 
-#: journal/models.py:937
+#: journal/models.py:982
 msgid "Journal history"
 msgstr "Histórico da revista"
 
-#: journal/models.py:942
+#: journal/models.py:987
 msgid "Journal collections"
 msgstr "Revistas nas coleções"
 
-#: journal/models.py:989
+#: journal/models.py:1034
 msgid "Event year"
 msgstr "Ano do evento"
 
-#: journal/models.py:991
+#: journal/models.py:1036
 msgid "Event month"
 msgstr "Mês do evento"
 
-#: journal/models.py:997
+#: journal/models.py:1042
 msgid "Event day"
 msgstr "Dia do evento"
 
-#: journal/models.py:1000
+#: journal/models.py:1045
 msgid "Event type"
 msgstr "Tipo de evento"
 
-#: journal/models.py:1007
+#: journal/models.py:1052
 msgid "Indexing interruption reason"
 msgstr "Motivo da interrupção da indexação"
 
-#: journal/models.py:1025
+#: journal/models.py:1070
 msgid "Collection journal event"
 msgstr "Evento da revista na coleção"
 
-#: journal/models.py:1026
+#: journal/models.py:1071
 msgid "Collection journal events"
 msgstr "Eventos da revista na coleção"
 
-#: journal/wagtail_hooks.py:41 team/models.py:193 team/models.py:279
-#: upload/models.py:254
-msgid "Journal"
-msgstr "Revista"
+#: journal/wagtail_hooks.py:40
+msgid "Is complete"
+msgstr "Está completo"
 
-#: journal/wagtail_hooks.py:67
-msgid "Journal Collection"
-msgstr "Revista na coleção"
-
-#: journal/wagtail_hooks.py:93
+#: journal/wagtail_hooks.py:62 proc/forms.py:40
 msgid "Journals"
 msgstr "Revistas"
+
+#: journal/wagtail_hooks.py:89
+msgid "Journal Collection"
+msgstr "Revista na coleção"
 
 #: location/models.py:17
 msgid "City Name"
 msgstr "Nome da cidade"
 
-#: location/models.py:20 location/models.py:214
+#: location/models.py:20 location/models.py:217
 msgid "City"
 msgstr "Cidade"
 
@@ -1756,39 +2071,39 @@ msgstr "Cidade"
 msgid "Cities"
 msgstr "Cidades"
 
-#: location/models.py:63
+#: location/models.py:66
 msgid "State Name"
 msgstr "Nome do estado"
 
-#: location/models.py:64
+#: location/models.py:67
 msgid "State Acronym"
 msgstr "Sigla do estado"
 
-#: location/models.py:67 location/models.py:221
+#: location/models.py:70 location/models.py:224
 msgid "State"
 msgstr "Estado"
 
-#: location/models.py:68
+#: location/models.py:71
 msgid "States"
 msgstr "Estados"
 
-#: location/models.py:151
+#: location/models.py:154
 msgid "Country Name"
 msgstr "Nome do país"
 
-#: location/models.py:153
+#: location/models.py:156
 msgid "Country Acronym"
 msgstr "Sigla do país"
 
-#: location/models.py:157 location/models.py:228
+#: location/models.py:160 location/models.py:231
 msgid "Country"
 msgstr "País"
 
-#: location/models.py:158
+#: location/models.py:161
 msgid "Countries"
 msgstr "Países"
 
-#: location/models.py:236
+#: location/models.py:239
 msgid "Locations"
 msgstr "Localizações"
 
@@ -1848,158 +2163,180 @@ msgstr "Encontrado no site clássico"
 msgid "Classic not found"
 msgstr "Não encontrado no site clássico"
 
-#: migration/controller.py:701
+#: migration/controller.py:730
 msgid "Unable to get xml with pre from migrated article ({}) {}: {} {}"
 msgstr ""
 "Não foi possível obter XML com pré-identificação do artigo migrado ({}) {}: "
 "{} {}"
 
-#: migration/controller.py:767
+#: migration/controller.py:813
+msgid ""
+"Incomplete reading of acron.id; it will be read again in the next execution"
+msgstr ""
+"Leitura incompleta de acron.id; será lido novamente na próxima execução"
+
+#: migration/controller.py:819
 msgid "IdFileRecord is already up-to-date with acron.id"
 msgstr "IdFileRecord já está atualizado com acron.id"
 
-#: migration/models.py:69
+#: migration/models.py:83
 msgid "Collection URL"
 msgstr "URL da coleção"
 
-#: migration/models.py:72
+#: migration/models.py:86
 msgid "Title path"
 msgstr "Caminho do título"
 
-#: migration/models.py:76
+#: migration/models.py:90
 msgid "Title path: title.id path or title.mst path without extension"
 msgstr "Caminho do título: caminho de title.id ou title.mst sem extensão"
 
-#: migration/models.py:79
+#: migration/models.py:93
 msgid "Issue path"
 msgstr "Caminho do fascículo"
 
-#: migration/models.py:83
+#: migration/models.py:97
 msgid "Issue path: issue.id path or issue.mst path without extension"
 msgstr "Caminho do fascículo: caminho de issue.id ou issue.mst sem extensão"
 
-#: migration/models.py:86 migration/models.py:90
+#: migration/models.py:100 migration/models.py:104
 msgid "Serial path"
 msgstr "Caminho de serial"
 
-#: migration/models.py:93 migration/models.py:97
+#: migration/models.py:107 migration/models.py:111
 msgid "Bases work path"
 msgstr "Caminho de bases work"
 
-#: migration/models.py:100
+#: migration/models.py:114
 msgid "Bases pdf path"
 msgstr "Caminho de bases pdf"
 
-#: migration/models.py:104 migration/models.py:107 migration/models.py:111
+#: migration/models.py:118 migration/models.py:121 migration/models.py:125
 msgid "Bases translation path"
 msgstr "Caminho de bases translation"
 
-#: migration/models.py:114 migration/models.py:118
+#: migration/models.py:128 migration/models.py:132
 msgid "Bases XML path"
 msgstr "Caminho de bases XML"
 
-#: migration/models.py:121 migration/models.py:125
+#: migration/models.py:135 migration/models.py:139
 msgid "Htdocs img revistas path"
 msgstr "Caminho de htdocs img revistas"
 
-#: migration/models.py:128
+#: migration/models.py:142
 msgid "PID list path"
 msgstr "Caminho da lista de PIDs"
 
-#: migration/models.py:133
+#: migration/models.py:147
 msgid ""
 "Path of a text file which contains all the article PIDs from artigo.mst"
 msgstr ""
 "Caminho de um arquivo de texto com todos os PIDs dos artigos de artigo.mst"
 
-#: migration/models.py:211 migration/models.py:924 proc/models.py:266
-#: proc/models.py:447
+#: migration/models.py:225 migration/models.py:954 proc/models.py:283
+#: proc/models.py:868
 msgid "PID"
 msgstr "PID"
 
-#: migration/models.py:212
+#: migration/models.py:226
 msgid "Origin"
 msgstr "Origem"
 
-#: migration/models.py:217
+#: migration/models.py:231
 msgid "ISIS updated date"
 msgstr "Data de atualização do ISIS"
 
-#: migration/models.py:220
+#: migration/models.py:234
 msgid "ISIS created date"
 msgstr "Data de criação do ISIS"
 
-#: migration/models.py:223
+#: migration/models.py:237
 msgid "Migration Status"
 msgstr "Situação da migração"
 
-#: migration/models.py:352
+#: migration/models.py:366
 msgid "Unable to create_or_update_migrated_data {} {} {} {}"
 msgstr "Não foi possível criar ou atualizar os dados migrados {} {} {} {}"
 
-#: migration/models.py:390
+#: migration/models.py:404
 msgid "Original Path"
 msgstr "Caminho original"
 
-#: migration/models.py:395
+#: migration/models.py:409
 msgid "Original name"
 msgstr "Nome original"
 
-#: migration/models.py:403
+#: migration/models.py:417
 msgid "Original href"
 msgstr "href original"
 
-#: migration/models.py:406
+#: migration/models.py:420
 msgid "Component type"
 msgstr "Tipo de componente"
 
-#: migration/models.py:409
+#: migration/models.py:423
 msgid "Pkg name"
 msgstr "Nome do pacote"
 
-#: migration/models.py:410
+#: migration/models.py:424
 msgid "Part"
 msgstr "Parte"
 
-#: migration/models.py:664
+#: migration/models.py:665
 msgid "File type"
 msgstr "Tipo de arquivo"
 
-#: migration/models.py:736
+#: migration/models.py:746
 msgid "Source"
 msgstr "Origem"
 
-#: migration/wagtail_hooks.py:26
+#: migration/wagtail_hooks.py:27
 msgid "Classic Website Configuration"
 msgstr "Configuração do site clássico"
 
-#: migration/wagtail_hooks.py:46
-msgid "Migrated Data"
-msgstr "Dados migrados"
+#: migration/wagtail_hooks.py:47
+msgid "Source data"
+msgstr "Dados de origem"
 
-#: migration/wagtail_hooks.py:82
-msgid "Migrated Article"
-msgstr "Artigo migrado"
+#: migration/wagtail_hooks.py:83
+msgid "Migrated articles"
+msgstr "Artigos migrados"
 
-#: migration/wagtail_hooks.py:117
-msgid "Migrated Journal"
-msgstr "Revista migrada"
+#: migration/wagtail_hooks.py:118
+msgid "Migrated journals"
+msgstr "Revistas migradas"
 
-#: migration/wagtail_hooks.py:150
-msgid "Migrated Issue"
-msgstr "Fascículo migrado"
+#: migration/wagtail_hooks.py:151
+msgid "Migrated issues"
+msgstr "Fascículos migrados"
 
-#: migration/wagtail_hooks.py:183
+#: migration/wagtail_hooks.py:184
 msgid "Migrated files"
 msgstr "Arquivos migrados"
 
-#: migration/wagtail_hooks.py:216
-msgid "Article id file"
-msgstr "Arquivo de ID do artigo"
+#: migration/wagtail_hooks.py:217
+msgid ".id records"
+msgstr "Registros .id"
 
-#: migration/wagtail_hooks.py:245
-msgid "Migration"
-msgstr "Migração"
+#: migration/wagtail_hooks.py:246
+msgid "Migrated records"
+msgstr "Registros migrados"
+
+#: migration/wagtail_hooks.py:253
+msgid "Source files and data"
+msgstr "Arquivos e dados de origem"
+
+#: migration/wagtail_hooks.py:260
+msgid "Diagnostics"
+msgstr "Diagnóstico"
+
+#: migration/wagtail_hooks.py:267 upload/wagtail_hooks.py:542
+msgid "Settings"
+msgstr "Configurações"
+
+#: migration/wagtail_hooks.py:274
+msgid "Classic site migration"
+msgstr "Migração do site clássico"
 
 #: package/choices.py:8
 msgid "MIGRATION"
@@ -2009,28 +2346,28 @@ msgstr "MIGRAÇÃO"
 msgid "UPLOAD"
 msgstr "UPLOAD"
 
-#: package/models.py:153 pid_provider/models.py:167
+#: package/models.py:157 pid_provider/models.py:192
 msgid "Unable to get xml with pre (XMLVersion) {}: {} {}"
 msgstr ""
 "Não foi possível obter XML com pré-identificação (XMLVersion) {}: {} {}"
 
-#: package/models.py:211
+#: package/models.py:215
 msgid "Package component type"
 msgstr "Tipo de componente do pacote"
 
-#: package/models.py:301
+#: package/models.py:337
 msgid "SPS Name"
 msgstr "Nome SPS"
 
-#: package/models.py:337
+#: package/models.py:373
 msgid "Package component"
 msgstr "Componente do pacote"
 
-#: package/models.py:352 proc/models.py:2078
+#: package/models.py:389 proc/models.py:2831
 msgid "Files"
 msgstr "Arquivos"
 
-#: package/models.py:611
+#: package/models.py:919
 msgid "Unable to register pid"
 msgstr "Não foi possível registrar o PID"
 
@@ -2082,137 +2419,145 @@ msgstr "Não foi possível obter o PID do provedor de PID {} {} {} {}"
 msgid "Unable to get pid from pid provider {} {} {} {} {}"
 msgstr "Não foi possível obter o PID do provedor de PID {} {} {} {} {}"
 
-#: pid_provider/models.py:229
+#: pid_provider/models.py:257
 msgid "XML Post URI"
 msgstr "URI de envio do XML"
 
-#: pid_provider/models.py:232
+#: pid_provider/models.py:260
 msgid "Get Token URI"
 msgstr "URI para obter token"
 
-#: pid_provider/models.py:234
+#: pid_provider/models.py:262
 msgid "Timeout"
 msgstr "Tempo limite"
 
-#: pid_provider/models.py:236
+#: pid_provider/models.py:264
 msgid "API Username"
 msgstr "Nome de usuário da API"
 
-#: pid_provider/models.py:239
+#: pid_provider/models.py:267
 msgid "API Password"
 msgstr "Senha da API"
 
-#: pid_provider/models.py:294
+#: pid_provider/models.py:326
 msgid "PID type"
 msgstr "Tipo de PID"
 
-#: pid_provider/models.py:296
+#: pid_provider/models.py:328
 msgid "PID pid_in_xml"
 msgstr "PID pid_in_xml"
 
-#: pid_provider/models.py:372
-msgid "processing status"
-msgstr "situação do processamento"
-
-#: pid_provider/models.py:384
-msgid "publication year"
-msgstr "ano de publicação"
-
-#: pid_provider/models.py:386
-msgid "volume"
-msgstr "volume"
-
-#: pid_provider/models.py:387
-msgid "number"
-msgstr "número"
-
-#: pid_provider/models.py:388
-msgid "suppl"
-msgstr "supl"
-
-#: pid_provider/models.py:395 pid_provider/models.py:1805 proc/models.py:2015
-#: upload/models.py:2439
-msgid "Package name"
-msgstr "Nome do pacote"
-
-#: pid_provider/models.py:397
-msgid "v3"
-msgstr "v3"
-
-#: pid_provider/models.py:398
+#: pid_provider/models.py:418 pid_provider/models.py:754
 msgid "v2"
 msgstr "v2"
 
-#: pid_provider/models.py:399
+#: pid_provider/models.py:420
+msgid "Journal acronym"
+msgstr "Sigla da revista"
+
+#: pid_provider/models.py:428
+msgid "SPS package name"
+msgstr "Nome do pacote SPS"
+
+#: pid_provider/models.py:728
+msgid "processing status"
+msgstr "situação do processamento"
+
+#: pid_provider/models.py:740
+msgid "publication year"
+msgstr "ano de publicação"
+
+#: pid_provider/models.py:742
+msgid "volume"
+msgstr "volume"
+
+#: pid_provider/models.py:743
+msgid "number"
+msgstr "número"
+
+#: pid_provider/models.py:744
+msgid "suppl"
+msgstr "supl"
+
+#: pid_provider/models.py:751 pid_provider/models.py:2421 proc/models.py:2768
+#: upload/models.py:2886
+msgid "Package name"
+msgstr "Nome do pacote"
+
+#: pid_provider/models.py:753
+msgid "v3"
+msgstr "v3"
+
+#: pid_provider/models.py:755
 msgid "AOP PID"
 msgstr "PID AOP"
 
-#: pid_provider/models.py:402
+#: pid_provider/models.py:758
 msgid "elocation id"
 msgstr "id de elocation"
 
-#: pid_provider/models.py:404
+#: pid_provider/models.py:760
 msgid "fpage"
 msgstr "pág_inicial"
 
-#: pid_provider/models.py:405
+#: pid_provider/models.py:761
 msgid "fpage_seq"
 msgstr "pág_inicial_seq"
 
-#: pid_provider/models.py:406
+#: pid_provider/models.py:762
 msgid "lpage"
 msgstr "pág_final"
 
-#: pid_provider/models.py:408
+#: pid_provider/models.py:764
 msgid "Document Publication Year"
 msgstr "Ano de publicação do documento"
 
-#: pid_provider/models.py:412
+#: pid_provider/models.py:768
 msgid "surnames"
 msgstr "sobrenomes"
 
-#: pid_provider/models.py:413
+#: pid_provider/models.py:769
 msgid "collab"
 msgstr "colab"
 
-#: pid_provider/models.py:414
+#: pid_provider/models.py:770
 msgid "links"
 msgstr "links"
 
-#: pid_provider/models.py:422
+#: pid_provider/models.py:778
 msgid "partial_body"
 msgstr "corpo_parcial"
 
-#: pid_provider/models.py:426
+#: pid_provider/models.py:782
 msgid "Origin date"
 msgstr "Data de origem"
 
-#: pid_provider/models.py:431
+#: pid_provider/models.py:787
 msgid "Available since"
 msgstr "Disponível desde"
 
-#: pid_provider/models.py:439
+#: pid_provider/models.py:795
 msgid "Readable data"
 msgstr "Dados legíveis"
 
-#: pid_provider/models.py:463
+#: pid_provider/models.py:817
 msgid "Other PID"
 msgstr "Outro PID"
 
-#: pid_provider/models.py:476
+#: pid_provider/models.py:818
+msgid "PID v2 by collection"
+msgstr "PID v2 por coleção"
+
+#: pid_provider/models.py:831
 msgid "Other PIDs"
 msgstr "Outros PIDs"
 
-#: pid_provider/models.py:477 proc/models.py:1112 proc/models.py:1363
-#: upload/models.py:1488
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:23
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:23
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:26
-#: upload/templates/modeladmin/upload/package/validation_report/individual_content.html:24
+#: pid_provider/models.py:832 proc/models.py:1772 proc/models.py:2073
+#: upload/models.py:1930
 msgid "Data"
 msgstr "Dados"
 
-#: pid_provider/models.py:1034
+#: pid_provider/models.py:1649
 msgid ""
 "The XML content is an ahead of print version but the document {} is already "
 "published in an issue"
@@ -2220,23 +2565,23 @@ msgstr ""
 "O conteúdo do XML é uma versão ahead of print, mas o documento {} já está "
 "publicado em um fascículo"
 
-#: pid_provider/models.py:1146
-msgid "{} belongs to {}, not to {}"
-msgstr "{} pertence a {}, não a {}"
+#: pid_provider/models.py:1737
+msgid "{} do not belong to {}. Result: {}"
+msgstr "{} não pertencem a {}. Resultado: {}"
 
-#: pid_provider/models.py:1611
+#: pid_provider/models.py:2224
 msgid "Incorrect v2"
 msgstr "v2 incorreto"
 
-#: pid_provider/models.py:1614
+#: pid_provider/models.py:2227
 msgid "Correct v2"
 msgstr "v2 correto"
 
-#: pid_provider/models.py:1752
+#: pid_provider/models.py:2362
 msgid "Gravar todos os eventos de auditoria"
 msgstr "Gravar todos os eventos de auditoria"
 
-#: pid_provider/models.py:1754
+#: pid_provider/models.py:2364
 msgid ""
 "Quando ativo, grava auditoria em PidProviderXMLRegistration mesmo para "
 "fluxos limpos (created, updated, skipped)."
@@ -2244,218 +2589,437 @@ msgstr ""
 "Quando ativo, grava auditoria em PidProviderXMLRegistration mesmo para "
 "fluxos sem problemas (created, updated, skipped)."
 
-#: pid_provider/models.py:1764
+#: pid_provider/models.py:2374
 msgid "Configurações do PID Provider"
 msgstr "Configurações do provedor de PID"
 
-#: pid_provider/models.py:1808
+#: pid_provider/models.py:2424
 msgid "Event status"
 msgstr "Estado do evento"
 
-#: pid_provider/models.py:1827
+#: pid_provider/models.py:2443
 msgid "PidProviderXML Registration"
 msgstr "Registro de PidProviderXML"
 
-#: pid_provider/models.py:1828
+#: pid_provider/models.py:2444
 msgid "PidProviderXML Registrations"
 msgstr "Registros de PidProviderXML"
 
-#: pid_provider/query_params.py:185
+#: pid_provider/query_params.py:405
 msgid "Required Print or Electronic ISSN to identify XML {}"
 msgstr ""
 "É necessário informar o ISSN impresso ou eletrônico para identificar o XML "
 "{}"
 
-#: pid_provider/wagtail_hooks.py:24
-msgid "Pid Provider XMLs"
-msgstr "XMLs do provedor de PID"
+#: pid_provider/wagtail_hooks.py:23
+msgid "PID records"
+msgstr "Registros de PID"
 
-#: pid_provider/wagtail_hooks.py:77
-msgid "Pid Changes"
-msgstr "Alterações de PID"
+#: pid_provider/wagtail_hooks.py:76
+msgid "Alternative PIDs"
+msgstr "PIDs alternativos"
 
-#: pid_provider/wagtail_hooks.py:112
-msgid "Pid Provider Config"
+#: pid_provider/wagtail_hooks.py:111
+msgid "PID provider settings"
 msgstr "Configuração do provedor de PID"
 
-#: pid_provider/wagtail_hooks.py:135
-msgid "Fix pid v2"
-msgstr "Corrigir PID v2"
+#: pid_provider/wagtail_hooks.py:132
+msgid "PID v2 corrections"
+msgstr "Correções de PID v2"
 
-#: pid_provider/wagtail_hooks.py:174
+#: pid_provider/wagtail_hooks.py:171
 msgid "XML Versions"
 msgstr "Versões do XML"
 
-#: pid_provider/wagtail_hooks.py:202
-msgid "PID Registration Events"
-msgstr "Eventos de registro de PID"
+#: pid_provider/wagtail_hooks.py:199
+msgid "PID registration history"
+msgstr "Histórico de registros"
 
-#: pid_provider/wagtail_hooks.py:234
+#: pid_provider/wagtail_hooks.py:231
 msgid "Pid Provider"
 msgstr "Provedor de PID"
 
-#: proc/models.py:268
+#: proc/forms.py:38
+msgid "Issues and articles"
+msgstr "Fascículos e artigos"
+
+#: proc/forms.py:41
+msgid "Journals, issues and articles"
+msgstr "Periódicos, fascículos e artigos"
+
+#: proc/forms.py:45
+msgid "Items"
+msgstr "Itens"
+
+#: proc/forms.py:48
+msgid "Items updated from"
+msgstr "Itens atualizados a partir de"
+
+#: proc/forms.py:51
+msgid ""
+"Any date is accepted. All items with a problem status (blocked or pending) "
+"updated in the period are analyzed, the most recent first, up to the maximum"
+" number of items below (and within the server memory and time). If it does "
+"not fit, the report is still delivered with the most recent ones and marked "
+"as \"Ready (incomplete)\", showing how many items were left out."
+msgstr ""
+"Qualquer data é aceita. São analisados os itens com status de problema "
+"(bloqueado ou pendente) atualizados no período, do mais recente ao mais "
+"antigo, até o limite de itens abaixo e dentro dos recursos de memória e "
+"tempo do servidor. Se não couberem todos, o relatório será entregue com os "
+"mais recentes e marcado como \"Pronto (incompleto)\", indicando quantos "
+"itens ficaram de fora."
+
+#: proc/forms.py:59
+msgid "Items updated until"
+msgstr "Itens atualizados até"
+
+#: proc/forms.py:62
+msgid "Inclusive. Empty = until now"
+msgstr "Inclusive. Vazio = até agora"
+
+#: proc/forms.py:65 proc/models.py:484
+msgid "Maximum number of items with problems"
+msgstr "Número máximo de itens com problemas"
+
+#: proc/forms.py:68
+msgid ""
+"Set according to the server capacity. Above it, the report is still "
+"delivered, with the most recently updated items, and marked as \"Ready "
+"(incomplete)\"."
+msgstr ""
+"Defina conforme a capacidade do servidor. Acima desse limite, o relatório "
+"será entregue com os itens atualizados mais recentemente e marcado como "
+"\"Pronto (incompleto)\"."
+
+#: proc/forms.py:77
+msgid "None selected = all collections"
+msgstr "Nenhuma selecionada = todas as coleções"
+
+#: proc/forms.py:80
+msgid "Journal acronyms"
+msgstr "Siglas dos periódicos"
+
+#: proc/forms.py:82
+msgid "Comma separated. Empty = all journals"
+msgstr "Separadas por vírgula. Vazio = todos os periódicos"
+
+#: proc/forms.py:85
+msgid "Issue folder"
+msgstr "Pasta do fascículo"
+
+#: proc/forms.py:112
+msgid "Use 4 digits (YYYY)"
+msgstr "Use 4 dígitos (AAAA)"
+
+#: proc/forms.py:122
+msgid "Must be on or after the start date"
+msgstr "Deve ser igual ou posterior à data inicial"
+
+#: proc/models.py:285
 msgid "Procedure name"
 msgstr "Nome do procedimento"
 
-#: proc/models.py:274
+#: proc/models.py:291
 msgid "Item type"
 msgstr "Tipo de item"
 
-#: proc/models.py:289
+#: proc/models.py:306
 msgid "Processing report"
 msgstr "Relatório de processamento"
 
-#: proc/models.py:290
+#: proc/models.py:307
 msgid "Processing reports"
 msgstr "Relatórios de processamento"
 
-#: proc/models.py:450
+#: proc/models.py:438
+msgid "Queued"
+msgstr "Na fila"
+
+#: proc/models.py:439
+msgid "Waiting for the migration to finish"
+msgstr "Aguardando o término da migração"
+
+#: proc/models.py:440
+msgid "Generating"
+msgstr "Gerando"
+
+#: proc/models.py:441
+msgid "Ready"
+msgstr "Pronto"
+
+#: proc/models.py:442
+msgid "Ready (incomplete)"
+msgstr "Pronto (incompleto)"
+
+#: proc/models.py:459
+msgid "Triggered by"
+msgstr "Acionado por"
+
+#: proc/models.py:461
+msgid "Scope"
+msgstr "Escopo"
+
+#: proc/models.py:462
+msgid "Scope params"
+msgstr "Parâmetros do escopo"
+
+#: proc/models.py:463
+msgid "Item types"
+msgstr "Tipos de item"
+
+#: proc/models.py:465 proc/models.py:544
+msgid "Report file"
+msgstr "Arquivo do relatório"
+
+#: proc/models.py:471
+msgid "Items with problems"
+msgstr "Itens com problemas"
+
+#: proc/models.py:472
+msgid "Categories"
+msgstr "Categorias"
+
+#: proc/models.py:473
+msgid "Summary"
+msgstr "Resumo"
+
+#: proc/models.py:474
+msgid "Expires at"
+msgstr "Expira em"
+
+#: proc/models.py:488
+msgid ""
+"Informed by the administrator according to the server capacity; above it, "
+"the report is delivered incomplete with the most recent items"
+msgstr ""
+"Informado pelo administrador conforme a capacidade do servidor; acima desse "
+"limite, o relatório será entregue incompleto com os itens mais recentes"
+
+#: proc/models.py:493
+msgid "Notice"
+msgstr "Aviso"
+
+#: proc/models.py:496
+msgid "Why the report is incomplete and what it covers"
+msgstr "Por que o relatório está incompleto e o que ele abrange"
+
+#: proc/models.py:498
+msgid "Generated at"
+msgstr "Gerado em"
+
+#: proc/models.py:524
+msgid "Problem report"
+msgstr "Relatório de problemas"
+
+#: proc/models.py:525 proc/views.py:62
+msgid "Problem reports"
+msgstr "Relatórios de problemas"
+
+#: proc/models.py:537
+msgid "(reload the page later)"
+msgstr "(recarregue a página mais tarde)"
+
+#: proc/models.py:541 upload/templates/upload/documents/toolbar.html:18
+#: upload/templates/upload/submissions/actions_cell.html:8
+msgid "Download"
+msgstr "Baixar"
+
+#: proc/models.py:562
+msgid "Analyzed / with problems"
+msgstr "Analisados / com problemas"
+
+#: proc/models.py:871
 msgid "Registration Status"
 msgstr "Situação do registro"
 
-#: proc/models.py:457
+#: proc/models.py:878
 msgid "QA Website Status"
 msgstr "Situação do site de QA"
 
-#: proc/models.py:463
+#: proc/models.py:884
 msgid "Public Website Status"
 msgstr "Situação do site de Produção"
 
-#: proc/models.py:499 proc/models.py:1113 proc/models.py:1364
-#: proc/models.py:2079
-#: upload/templates/upload/documents/inspect/history.html:10
+#: proc/models.py:920 proc/models.py:1773 proc/models.py:2074
+#: proc/models.py:2832
+#: upload/templates/upload/documents/inspect/history.html:24
 msgid "Events"
 msgstr "Eventos"
 
-#: proc/models.py:1086
+#: proc/models.py:1742
 msgid "Acronym"
 msgstr "Sigla"
 
-#: proc/models.py:1089
+#: proc/models.py:1745
 msgid "Availability Status"
 msgstr "Situação da disponibilidade"
 
-#: proc/models.py:1105 proc/models.py:1354 proc/models.py:2073
+#: proc/models.py:1761 proc/models.py:2064 proc/models.py:2826
 msgid "Event newest to oldest"
 msgstr "Eventos do mais novo para o mais antigo"
 
-#: proc/models.py:1164
+#: proc/models.py:1827
 msgid "Unable to update journal {} {} {} {}"
 msgstr "Não foi possível atualizar a revista {} {} {} {}"
 
-#: proc/models.py:1322
+#: proc/models.py:2027
 msgid "Issue Folder"
 msgstr "Pasta do fascículo"
 
-#: proc/models.py:1326
+#: proc/models.py:2031
 msgid "Files migration status"
 msgstr "Situação da migração de arquivos"
 
-#: proc/models.py:1334
+#: proc/models.py:2039
 msgid "Document records migration status"
 msgstr "Situação da migração de registros de documentos"
 
-#: proc/models.py:1462
+#: proc/models.py:2172
 msgid "Unable to update issue {} {} {} {}"
 msgstr "Não foi possível atualizar o fascículo {} {} {} {}"
 
-#: proc/models.py:2018
+#: proc/models.py:2771
 msgid "Main lang"
 msgstr "Idioma principal"
 
-#: proc/models.py:2024
+#: proc/models.py:2777
 msgid "XML status"
 msgstr "Situação do XML"
 
-#: proc/models.py:2032
+#: proc/models.py:2785
 msgid "SPS Pkg status"
 msgstr "Situação do pacote SPS"
 
-#: proc/models.py:2040
+#: proc/models.py:2793
 msgid "PID Status"
 msgstr "Situação do PID"
 
-#: proc/models.py:2048
+#: proc/models.py:2801
 msgid "Processed XML"
 msgstr "XML processado"
 
-#: proc/models.py:2052
+#: proc/models.py:2805
 msgid "Native XML + modifications or converted XML from HTML"
 msgstr "XML nativo com modificações ou XML convertido de HTML"
 
-#: proc/models.py:2218
+#: proc/models.py:2976
 msgid "Unable to update article_proc{} {} {} {}"
 msgstr "Não foi possível atualizar article_proc{} {} {} {}"
 
-#: proc/models.py:2280
+#: proc/models.py:3040
 msgid "Unable to get xml_with_pre from native for {}: {}"
 msgstr "Não foi possível obter xml_with_pre de native para {}: {}"
 
-#: proc/models.py:2332
+#: proc/models.py:3092
 msgid "Unable to get xml_with_pre for {}: {}"
 msgstr "Não foi possível obter xml_with_pre para {}: {}"
 
-#: proc/models.py:2379
-msgid "Unable to get xml with pre from migrated article {}: {} {}"
-msgstr ""
-"Não foi possível obter XML com pré-identificação do artigo migrado {}: {} {}"
+#: proc/models.py:3194
+msgid "Unable to save processed xml from {}: {}"
+msgstr "Não foi possível salvar o XML processado de {}: {}"
 
-#: proc/models.py:2633
-msgid "No migrated XML file found for {} ({})"
-msgstr "Nenhum arquivo XML migrado foi encontrado para {} ({})"
+#: proc/models.py:3556
+msgid "No migrated XML file found for {} ({}): {}"
+msgstr "Nenhum arquivo XML migrado encontrado para {} ({}): {}"
 
-#: proc/source_core_api.py:411
+#: proc/source_core_api.py:416
 msgid "Missing SciELO Journal {} registration at core.scielo.org"
 msgstr "Registro da revista SciELO {} ausente em core.scielo.org"
 
-#: proc/source_core_api.py:458
+#: proc/source_core_api.py:462
 msgid "Unable to get journal collection data for {}"
 msgstr "Não foi possível obter os dados da coleção da revista para {}"
 
-#: proc/wagtail_hooks.py:24
+#: proc/views.py:47
+msgid "Generate problem report"
+msgstr "Gerar relatório de problemas"
+
+#: proc/views.py:70 proc/wagtail_hooks.py:360
+msgid "Generate report"
+msgstr "Gerar relatório"
+
+#: proc/views.py:71
+msgid "Scheduling…"
+msgstr "Agendando…"
+
+#: proc/views.py:113
+msgid ""
+"Report requested from the current status (see the Status column). Reload "
+"this page until it shows “Ready” to download it."
+msgstr ""
+"Relatório solicitado a partir do status atual (veja a coluna Status). "
+"Recarregue esta página até aparecer “Pronto” para baixá-lo."
+
+#: proc/wagtail_hooks.py:35
 msgid "Has Images"
 msgstr "Possui imagens"
 
-#: proc/wagtail_hooks.py:31
+#: proc/wagtail_hooks.py:42
 msgid "Has Tables"
 msgstr "Possui tabelas"
 
-#: proc/wagtail_hooks.py:38
+#: proc/wagtail_hooks.py:49
 msgid "Has Attention Demands"
 msgstr "Possui demandas de atenção"
 
-#: proc/wagtail_hooks.py:81
-msgid "Journal Processing"
-msgstr "Processamento de revistas"
+#: proc/wagtail_hooks.py:92
+msgid "Journal processes"
+msgstr "Processos de revistas"
 
-#: proc/wagtail_hooks.py:115
-msgid "Issue Processing"
-msgstr "Processamento de fascículos"
+#: proc/wagtail_hooks.py:126
+msgid "Issue processes"
+msgstr "Processos de fascículos"
 
-#: proc/wagtail_hooks.py:154
+#: proc/wagtail_hooks.py:165
 msgid "XML from HTML"
 msgstr "XML a partir de HTML"
 
-#: proc/wagtail_hooks.py:183
+#: proc/wagtail_hooks.py:197
+msgid "Has pid provider xml"
+msgstr "Possui XML do provedor de PID"
+
+#: proc/wagtail_hooks.py:214
 msgid "SPS Package"
 msgstr "Pacote SPS"
 
-#: proc/wagtail_hooks.py:257
+#: proc/wagtail_hooks.py:246
+msgid "Has SPS Package"
+msgstr "Possui pacote SPS"
+
+#: proc/wagtail_hooks.py:252
+msgid "Has SPS Package Article"
+msgstr "Possui artigo associado ao pacote SPS"
+
+#: proc/wagtail_hooks.py:272
+msgid "Article processes"
+msgstr "Processos de artigos"
+
+#: proc/wagtail_hooks.py:304
 msgid "Processing Report"
 msgstr "Relatório de processamento"
 
-#: proc/wagtail_hooks.py:287 upload/choices.py:82 upload/document_views.py:114
-#: upload/templates/upload/documents/inspect/overview.html:14
-#: upload/templates/upload/reports/state.html:4
-#: upload/tests/test_report_presentation.py:100
-msgid "Processing"
-msgstr "Em processamento"
+#: proc/wagtail_hooks.py:407
+msgid "Migration problem reports"
+msgstr "Relatório de problemas da migração"
 
-#: publication/api/issue.py:49
+#: proc/wagtail_hooks.py:446
+msgctxt "admin menu"
+msgid "Processing"
+msgstr "Processamento"
+
+#: publication/api/issue.py:57
 #, python-format
 msgid "Error syncing issue %s: %s"
 msgstr "Erro ao sincronizar o fascículo %s: %s"
+
+#: publication/api/publication.py:111
+msgid "Website enabled is False ({})"
+msgstr "Website habilitado é Falso ({})"
+
+#: publication/api/publication.py:114
+msgid "Website.get_token_url is not set"
+msgstr "Website.get_token_url não está definido"
 
 #: publication/models.py:37
 msgid "published by"
@@ -2521,7 +3085,7 @@ msgstr "E-mail"
 msgid "Affiliation"
 msgstr "Afiliação"
 
-#: researcher/wagtail_hooks.py:14
+#: researcher/wagtail_hooks.py:13
 msgid "Researcher"
 msgstr "Pesquisador"
 
@@ -2537,7 +3101,7 @@ msgstr "Membro"
 msgid "Team"
 msgstr "Equipe"
 
-#: team/models.py:97 team/wagtail_hooks.py:193
+#: team/models.py:97
 msgid "Teams"
 msgstr "Equipes"
 
@@ -2585,7 +3149,7 @@ msgstr "Ativo"
 msgid "Company"
 msgstr "Empresa"
 
-#: team/models.py:161 team/wagtail_hooks.py:77
+#: team/models.py:161 team/wagtail_hooks.py:76
 msgid "Companies"
 msgstr "Empresas"
 
@@ -2593,7 +3157,7 @@ msgstr "Empresas"
 msgid "Journal Team Member"
 msgstr "Membro da equipe da revista"
 
-#: team/models.py:201 team/wagtail_hooks.py:106
+#: team/models.py:201 team/wagtail_hooks.py:105
 msgid "Journal Team Members"
 msgstr "Membros da equipe da revista"
 
@@ -2601,7 +3165,7 @@ msgstr "Membros da equipe da revista"
 msgid "Company Team Member"
 msgstr "Membro da equipe da empresa"
 
-#: team/models.py:244 team/wagtail_hooks.py:135
+#: team/models.py:244 team/wagtail_hooks.py:134
 msgid "Company Team Members"
 msgstr "Membros da equipe da empresa"
 
@@ -2621,7 +3185,7 @@ msgstr "Observações"
 msgid "Journal-Company Contract"
 msgstr "Contrato entre revista e empresa"
 
-#: team/models.py:294 team/wagtail_hooks.py:164
+#: team/models.py:294 team/wagtail_hooks.py:163
 msgid "Journal-Company Contracts"
 msgstr "Contratos entre revistas e empresas"
 
@@ -2629,9 +3193,13 @@ msgstr "Contratos entre revistas e empresas"
 msgid "End date must be on or after start date."
 msgstr "A data final deve ser igual ou posterior à data inicial."
 
-#: team/wagtail_hooks.py:51
+#: team/wagtail_hooks.py:50
 msgid "Collection Team Members"
 msgstr "Membros da equipe da coleção"
+
+#: team/wagtail_hooks.py:192
+msgid "Teams and access"
+msgstr "Equipes e acessos"
 
 #: tracker/choices.py:8
 msgid "started"
@@ -2673,10 +3241,6 @@ msgstr "Em andamento"
 msgid "Blocked"
 msgstr "Bloqueado"
 
-#: tracker/choices.py:40
-msgid "Pending"
-msgstr "Pendente"
-
 #: tracker/choices.py:41
 msgid "ignored"
 msgstr "ignorado"
@@ -2697,8 +3261,7 @@ msgstr "Mensagem da exceção"
 msgid "Item"
 msgstr "Item"
 
-#: tracker/models.py:101 upload/forms.py:119
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:4
+#: tracker/models.py:101 upload/forms.py:150
 msgid "Action"
 msgstr "Ação"
 
@@ -2726,107 +3289,137 @@ msgstr "Rastreador de eventos"
 msgid "Event Monitoring"
 msgstr "Monitoramento de eventos"
 
-#: upload/admin_buttons.py:11
+#: upload/admin_buttons.py:20
 msgid "Overview"
 msgstr "Visão geral"
 
-#: upload/admin_buttons.py:12
+#: upload/admin_buttons.py:21
 msgid "Validations"
 msgstr "Validações"
 
-#: upload/admin_buttons.py:13
-#: upload/templates/upload/documents/inspect/overview.html:117
+#: upload/admin_buttons.py:22
+#: upload/templates/upload/documents/inspect/overview.html:132
 msgid "Files and data"
 msgstr "Arquivos e dados"
 
-#: upload/admin_buttons.py:14
-#: upload/templates/upload/documents/inspect/history.html:5
+#: upload/admin_buttons.py:23
+#: upload/templates/upload/documents/inspect/history.html:19
 msgid "History"
 msgstr "Histórico"
 
-#: upload/admin_buttons.py:39
+#: upload/admin_buttons.py:48
 msgid "XML errors (CSV)"
 msgstr "Erros XML (CSV)"
 
-#: upload/admin_buttons.py:46
+#: upload/admin_buttons.py:55
 msgid "XML information (CSV)"
 msgstr "Informações XML (CSV)"
 
-#: upload/admin_buttons.py:50
+#: upload/admin_buttons.py:59
 msgid "Submitted package (ZIP)"
 msgstr "Pacote enviado (ZIP)"
 
-#: upload/admin_buttons.py:61
+#: upload/admin_buttons.py:70
 msgid "Document package (ZIP)"
 msgstr "Pacote do documento (ZIP)"
 
-#: upload/admin_buttons.py:63
+#: upload/admin_buttons.py:72
 msgid "Document XML"
 msgstr "XML do documento"
 
-#: upload/admin_buttons.py:71
+#: upload/admin_buttons.py:80
 msgid "History (JSON)"
 msgstr "Histórico (JSON)"
 
-#: upload/admin_buttons.py:94 upload/document_views.py:89
-#: upload/templates/upload/documents/action_label.html:3 upload/views.py:249
+#: upload/admin_buttons.py:111 upload/views/changes.py:19
+#: upload/views/changes.py:52 upload/views/documents.py:55
+msgid "Request document change"
+msgstr "Solicitar alteração"
+
+#: upload/admin_buttons.py:133
+msgid "Open related document"
+msgstr "Abrir relacionado"
+
+#: upload/admin_buttons.py:156
+#: upload/templates/upload/documents/action_label.html:3
+#: upload/views/decisions.py:20 upload/views/documents.py:208
 msgid "Delegate review"
 msgstr "Delegar análise"
 
-#: upload/admin_buttons.py:116
-#: upload/templates/upload/documents/action_label.html:2 upload/views.py:390
+#: upload/admin_buttons.py:178
+#: upload/templates/upload/documents/action_label.html:2
+#: upload/views/decisions.py:75
 msgid "Record decision"
 msgstr "Registrar decisão"
 
-#: upload/admin_buttons.py:133 upload/views.py:550 upload/views.py:556
-msgid "Submit validation responses"
-msgstr "Enviar respostas à validação"
+#: upload/admin_buttons.py:196 upload/views/reports.py:348
+#: upload/views/reports.py:354
+msgid "Submit responses"
+msgstr "Enviar respostas"
 
-#: upload/admin_buttons.py:145 upload/views.py:698
+#: upload/admin_buttons.py:207 upload/views/documents.py:539
 msgid "Archive"
 msgstr "Arquivar"
 
-#: upload/admin_buttons.py:160 upload/views.py:497 upload/views.py:502
-msgid "Retry publication"
-msgstr "Tentar publicar novamente"
-
+#: upload/admin_buttons.py:225
 msgid "Retry"
 msgstr "Tentar novamente"
 
-#, python-format
-msgid "Original updated via %(category)s"
-msgstr "Original atualizado via %(category)s"
+#: upload/article_changes.py:28
+msgid "The original journal must have registered ISSNs."
+msgstr "A revista do artigo original deve ter ISSNs cadastrados."
 
-#, python-format
-msgid "Original amended via %(category)s"
-msgstr "Original alterado via %(category)s"
+#: upload/article_changes.py:41
+msgid "The notice and updated original must belong to the authorized journal."
+msgstr "O aviso e o original atualizado devem pertencer à revista autorizada."
 
-msgid "Type of change"
-msgstr "Tipo de alteração"
+#: upload/article_changes.py:61
+msgid "Change documents must be received in one submitted package."
+msgstr ""
+"Os documentos de alteração devem ser recebidos em um único pacote enviado."
 
-msgid "Request status"
-msgstr "Situação da solicitação"
+#: upload/article_changes.py:64
+msgid "An authorized depositor is required."
+msgstr "É necessário um depositante autorizado."
 
-msgid "Requested by"
-msgstr "Solicitado por"
+#: upload/article_changes.py:77 upload/article_changes.py:88
+msgid "This submission no longer belongs to an active change request."
+msgstr ""
+"Esta submissão não pertence mais a uma solicitação de alteração ativa."
 
-msgid "Requested on"
-msgstr "Data da solicitação"
+#: upload/article_changes.py:137 upload/controller.py:258
+msgid "The depositor is not authorized for the original article."
+msgstr "O depositante não está autorizado para o artigo original."
 
-msgid "Reason for change"
-msgstr "Motivo da alteração"
+#: upload/article_changes.py:168
+msgid "A change notice must identify its original article by DOI."
+msgstr "Um aviso de alteração deve identificar seu artigo original pelo DOI."
 
-msgid "Erratum notice"
-msgstr "Aviso de errata"
+#: upload/article_changes.py:175
+msgid "Submit the updated original XML together with its change notice."
+msgstr "Envie o XML original atualizado junto com seu aviso de alteração."
 
-msgid "Addendum notice"
-msgstr "Aviso de adendo"
+#: upload/article_changes.py:183
+msgid "The notice must refer to an already public original article."
+msgstr "O aviso deve se referir a um artigo original já público."
 
-msgid "Retraction notice"
-msgstr "Aviso de retratação"
+#: upload/article_changes.py:190
+msgid ""
+"The notice type does not match the active request on the original article."
+msgstr ""
+"O tipo de aviso não corresponde à solicitação ativa do artigo original."
 
-msgid "Partial retraction notice"
-msgstr "Aviso de retratação parcial"
+#: upload/article_changes.py:210
+msgid "A submitted document has conflicting change roles."
+msgstr "Um documento enviado tem funções de alteração conflitantes."
+
+#: upload/article_changes.py:222
+msgid ""
+"This request requires both a change notice and the updated original, in XML "
+"and PDF."
+msgstr ""
+"Esta solicitação exige tanto um aviso de alteração quanto o original "
+"atualizado, em XML e PDF."
 
 #: upload/bulk_actions/republish.py:76
 #, python-format
@@ -2852,230 +3445,358 @@ msgstr "Republicar em Produção"
 msgid "Republish selected packages in Production"
 msgstr "Republicar os pacotes selecionados em Produção"
 
-#: upload/choices.py:3 upload/filters.py:114
+#: upload/choices.py:3 upload/filters.py:112
 #: upload/templates/upload/documents/inspect/overview.html:38
-#: upload/templates/upload/documents/publication_cell.html:16
+#: upload/templates/upload/documents/inspect/overview.html:90
+#: upload/templates/upload/documents/publication_cell.html:18
+#: upload/templates/upload/documents/publication_cell.html:23
 msgid "Production"
 msgstr "Produção"
 
-#: upload/choices.py:79
+#: upload/choices.py:7
+msgid "Awaiting publication"
+msgstr "Aguardando publicação"
+
+#: upload/choices.py:8
+msgid "Publication in progress"
+msgstr "Publicação em andamento"
+
+#: upload/choices.py:9
+msgid "Last publication attempt failed"
+msgstr "Falha na última tentativa de publicação"
+
+#: upload/choices.py:11
+msgid "Not published"
+msgstr "Não publicado"
+
+#: upload/choices.py:12
+msgid "Publication not confirmed"
+msgstr "Publicação não confirmada"
+
+#: upload/choices.py:14
+msgid "Publication not started"
+msgstr "Publicação não iniciada"
+
+#: upload/choices.py:19
+msgid "Journal publication"
+msgstr "Publicação da revista"
+
+#: upload/choices.py:20
+msgid "Issue publication"
+msgstr "Publicação do fascículo"
+
+#: upload/choices.py:21
+msgid "Article publication"
+msgstr "Publicação do artigo"
+
+#: upload/choices.py:22
+msgid "Connection"
+msgstr "Conexão"
+
+#: upload/choices.py:23
+msgid "Authentication"
+msgstr "Autenticação"
+
+#: upload/choices.py:24
+msgid "Publication files"
+msgstr "Arquivos da publicação"
+
+#: upload/choices.py:27
+msgid "The destination refused authentication or permission."
+msgstr "O destino recusou a autenticação ou a permissão."
+
+#: upload/choices.py:29
+msgid ""
+"The destination did not respond in time; publication could not be confirmed."
+msgstr ""
+"O destino não respondeu a tempo; não foi possível confirmar a publicação."
+
+#: upload/choices.py:31
+msgid "A connection to the destination could not be established."
+msgstr "Não foi possível estabelecer uma conexão com o destino."
+
+#: upload/choices.py:32
+msgid "The destination rejected the publication data."
+msgstr "O destino rejeitou os dados da publicação."
+
+#: upload/choices.py:33
+msgid "The publication conflicts with data already at the destination."
+msgstr "A publicação conflita com dados já existentes no destino."
+
+#: upload/choices.py:34
+msgid "The destination service reported an internal failure."
+msgstr "O serviço de destino informou uma falha interna."
+
+#: upload/choices.py:35
+msgid "A required publication file was not found."
+msgstr "Um arquivo necessário para a publicação não foi encontrado."
+
+#: upload/choices.py:37
+msgid ""
+"Production publication was not started because QA publication was not "
+"confirmed."
+msgstr ""
+"A publicação em Produção não foi iniciada porque a publicação em QA não foi "
+"confirmada."
+
+#: upload/choices.py:42
+msgid ""
+"Ask an administrator to check the destination credentials and permissions "
+"before retrying."
+msgstr ""
+"Peça a um administrador para verificar as credenciais e permissões do "
+"destino antes de tentar novamente."
+
+#: upload/choices.py:45
+msgid ""
+"Check whether the document is available at the destination before retrying. "
+"The request may have been received."
+msgstr ""
+"Verifique se o documento está disponível no destino antes de tentar "
+"novamente. A solicitação pode ter sido recebida."
+
+#: upload/choices.py:48
+msgid "Review the QA result before trying to publish in Production."
+msgstr "Revise o resultado em QA antes de tentar publicar em Produção."
+
+#: upload/choices.py:77
 msgid "Erratum required"
 msgstr "Errata necessária"
 
-#: upload/choices.py:80
+#: upload/choices.py:78
 msgid "Update required"
 msgstr "Atualização necessária"
 
-#: upload/choices.py:81
+#: upload/choices.py:79
 msgid "Submitted"
 msgstr "Enviado"
 
-#: upload/choices.py:83 upload/choices.py:96
+#: upload/choices.py:81 upload/choices.py:114
 msgid "Validation issues found"
 msgstr "Apontamentos encontrados na validação"
 
-#: upload/choices.py:84
+#: upload/choices.py:82
 msgid "Awaiting quality review"
 msgstr "Aguardando análise de qualidade"
 
-#: upload/choices.py:85 upload/choices.py:95
+#: upload/choices.py:83 upload/choices.py:113
 msgid "Awaiting corrections"
 msgstr "Aguardando correções"
 
-#: upload/choices.py:86
+#: upload/choices.py:84
 msgid "Unexpected submission"
 msgstr "Envio inesperado"
 
-#: upload/choices.py:87
+#: upload/choices.py:85
 msgid "Publication on QA website authorized"
 msgstr "Publicação em QA autorizada"
 
-#: upload/choices.py:88
+#: upload/choices.py:86
 msgid "Published in QA"
 msgstr "Publicado em QA"
 
-#: upload/choices.py:89
+#: upload/choices.py:87
 msgid "Publication in Production authorized"
 msgstr "Publicação em Produção autorizada"
 
-#: upload/choices.py:90
+#: upload/choices.py:88
 msgid "Published in Production"
 msgstr "Publicado em Produção"
 
-#: upload/choices.py:91 upload/document_workflow.py:17
-#: upload/wagtail_hooks.py:717
+#: upload/choices.py:89 upload/choices.py:103
 msgid "Archived"
 msgstr "Arquivado"
 
 #: upload/choices.py:100
+msgid "My pending tasks"
+msgstr "Minhas pendências"
+
+#: upload/choices.py:101
+msgid "In review"
+msgstr "Em análise"
+
+#: upload/choices.py:102
+msgid "In correction"
+msgstr "Em correção"
+
+#: upload/choices.py:107
+msgid "Awaiting analysis"
+msgstr "Aguardando análise"
+
+#: upload/choices.py:118
 msgid "Depublish"
 msgstr "Despublicar"
 
-#: upload/choices.py:101 upload/tests/test_report_titles.py:52
+#: upload/choices.py:119 upload/tests/test_report_titles.py:54
 msgid "Request correction"
 msgstr "Solicitar correção"
 
-#: upload/choices.py:102
+#: upload/choices.py:120
 msgid "Assign quality review"
 msgstr "Delegar análise"
 
-#: upload/choices.py:103
+#: upload/choices.py:121
 msgid "Publish on QA website"
 msgstr "Publicar em QA"
 
-#: upload/choices.py:104
+#: upload/choices.py:122
 msgid "Publish in Production"
 msgstr "Publicar em Produção"
 
-#: upload/choices.py:116
+#: upload/choices.py:140
 msgid "New document"
 msgstr "Novo documento"
 
-#: upload/choices.py:148
+#: upload/choices.py:146
+msgid "Updated original"
+msgstr "Original atualizado"
+
+#: upload/choices.py:147
+msgid "Change notice"
+msgstr "Aviso de alteração"
+
+#: upload/choices.py:177
 msgid "Journal compatibility"
 msgstr "Compatibilidade com a revista"
 
-#: upload/choices.py:149
+#: upload/choices.py:178
 msgid "Existing article"
 msgstr "Artigo existente"
 
-#: upload/choices.py:150
+#: upload/choices.py:179
 msgid "XML format"
 msgstr "Formato do XML"
 
-#: upload/choices.py:151
+#: upload/choices.py:180
 msgid "XML style"
 msgstr "Estilo do XML"
 
-#: upload/choices.py:152
+#: upload/choices.py:181
 msgid "XML content"
 msgstr "Conteúdo do XML"
 
-#: upload/choices.py:153
+#: upload/choices.py:182
 msgid "Group data"
 msgstr "Dados do conjunto"
 
-#: upload/choices.py:154
+#: upload/choices.py:183
 msgid "Bibliometric data"
 msgstr "Dados bibliométricos"
 
-#: upload/choices.py:155
+#: upload/choices.py:184
 msgid "Service data"
 msgstr "Dados para serviços"
 
-#: upload/choices.py:156
+#: upload/choices.py:185
 msgid "Data consistency"
 msgstr "Consistência dos dados"
 
-#: upload/choices.py:157
+#: upload/choices.py:186
 msgid "Publication criteria"
 msgstr "Critérios de publicação"
 
-#: upload/choices.py:158
+#: upload/choices.py:187
 msgid "Images and other files"
 msgstr "Imagens e outros arquivos"
 
-#: upload/choices.py:159
+#: upload/choices.py:188
 msgid "Full-text files"
 msgstr "Arquivos de texto completo"
 
-#: upload/choices.py:160 upload/controller.py:213 upload/models.py:1810
+#: upload/choices.py:189 upload/controller.py:325 upload/models.py:2255
 msgid "Package file"
 msgstr "Arquivo do pacote"
 
-#: upload/choices.py:161
+#: upload/choices.py:190
 msgid "QA conclusion"
 msgstr "Conclusão de QA"
 
-#: upload/choices.py:170
-msgid "Completed"
-msgstr "Concluída"
-
-#: upload/choices.py:171
+#: upload/choices.py:200
 msgid "In progress"
 msgstr "Em andamento"
 
-#: upload/choices.py:172 upload/filters.py:37
+#: upload/choices.py:201 upload/filters.py:35
 msgid "Not specified"
 msgstr "Sem informação"
 
-#: upload/choices.py:184
+#: upload/choices.py:214
 msgid "Blocking"
 msgstr "Bloqueante"
 
-#: upload/choices.py:185
+#: upload/choices.py:215
 msgid "Critical"
 msgstr "Crítico"
 
-#: upload/choices.py:186
-msgid "Error"
-msgstr "Erro"
-
-#: upload/choices.py:188
+#: upload/choices.py:218
 msgid "Warning"
 msgstr "Aviso"
 
-#: upload/choices.py:189
+#: upload/choices.py:219
 msgid "OK"
 msgstr "OK"
 
-#: upload/choices.py:198
+#: upload/choices.py:225 upload/templates/upload/reports/result.html:6
+#: upload/templates/upload/reports/state.html:18
+msgid "Information"
+msgstr "Informação"
+
+#: upload/choices.py:235
 msgid "The error will be fixed"
 msgstr "O erro será corrigido"
 
-#: upload/choices.py:201
+#: upload/choices.py:238
 msgid "Impossible to fix it"
 msgstr "Impossível de corrigir"
 
-#: upload/choices.py:203
+#: upload/choices.py:240
 msgid "There's disagreement about the error"
 msgstr "Há desacordo sobre o erro"
 
-#: upload/choices.py:213
+#: upload/choices.py:250
 msgid "Accepted with errors"
 msgstr "Aceito com erros"
 
-#: upload/choices.py:214
+#: upload/choices.py:251
 msgid "Accepted"
 msgstr "Aceito"
 
-#: upload/choices.py:215
+#: upload/choices.py:252
 msgid "Correction required"
 msgstr "Correção necessária"
 
-#: upload/choices.py:224
+#: upload/choices.py:261
 msgid "Flexible auto publication"
 msgstr "Publicação automática flexível"
 
-#: upload/choices.py:225
+#: upload/choices.py:262
 msgid "Strict auto publication"
 msgstr "Publicação automática rigorosa"
 
-#: upload/choices.py:226
+#: upload/choices.py:263
 msgid "Manual publication"
 msgstr "Publicação manual"
 
-#: upload/choices.py:237
+#: upload/choices.py:274
 msgid "unreleased"
 msgstr "não publicado"
 
-#: upload/choices.py:238
+#: upload/choices.py:275
 msgid "published"
 msgstr "publicado"
 
-#: upload/choices.py:239
+#: upload/choices.py:276
 msgid "depublished"
 msgstr "Despublicado"
 
-#: upload/controller.py:48
+#: upload/controller.py:65
 msgid "Registered journals: {}. "
 msgstr "Revistas registradas: {}. "
 
-#: upload/controller.py:49
+#: upload/controller.py:67
 msgid "Found no registered journal. "
 msgstr "Nenhuma revista registrada encontrada. "
 
-#: upload/controller.py:63
+#: upload/controller.py:81
 msgid ""
 "CORE COMMUNICATION FAILURE: Could not verify journal data. The core API is "
 "unreachable. Journal in XML: {}. {}"
@@ -3083,7 +3804,7 @@ msgstr ""
 "FALHA DE COMUNICAÇÃO COM O CORE: não foi possível verificar os dados da "
 "revista. A API do Core está inacessível. Revista no XML: {}. {}"
 
-#: upload/controller.py:70
+#: upload/controller.py:88
 msgid ""
 "Journal in XML must be a registered journal. Journal in XML: {}. {}. "
 "Register the journal on core.scielo.org"
@@ -3091,15 +3812,15 @@ msgstr ""
 "A revista no XML deve ser uma revista registrada. Revista no XML: {}. {}. "
 "Registre a revista em core.scielo.org"
 
-#: upload/controller.py:118
+#: upload/controller.py:136
 msgid "Registered issues: {}. "
 msgstr "Fascículos registrados: {}. "
 
-#: upload/controller.py:119
+#: upload/controller.py:138
 msgid "{} has no registered issues"
 msgstr "{} não tem fascículos registrados"
 
-#: upload/controller.py:135
+#: upload/controller.py:154
 msgid ""
 "CORE COMMUNICATION FAILURE: Could not verify issue data. The core API is "
 "unreachable. Issue in XML: {}. {}"
@@ -3107,7 +3828,7 @@ msgstr ""
 "FALHA DE COMUNICAÇÃO COM O CORE: não foi possível verificar os dados do "
 "fascículo. A API do Core está inacessível. Fascículo no XML: {}. {}"
 
-#: upload/controller.py:142
+#: upload/controller.py:161
 msgid ""
 "Issue in XML must be a registered issue. Issue in XML {}. {}. Register the "
 "issue on core.scielo.org"
@@ -3115,142 +3836,65 @@ msgstr ""
 "O fascículo no XML deve ser um fascículo registrado. Fascículo no XML {}. "
 "{}. Registre o fascículo em core.scielo.org"
 
-#: upload/controller.py:265 upload/models.py:1811
+#: upload/controller.py:200 upload/controller.py:207
+msgid "Article change package"
+msgstr "Pacote de alteração do artigo"
+
+#: upload/controller.py:263 upload/views/submissions.py:85
+msgid "The submitted ZIP is no longer available."
+msgstr "O ZIP enviado não está mais disponível."
+
+#: upload/controller.py:395 upload/models.py:2256
 msgid "File Report"
 msgstr "Relatório de Arquivo"
 
-#: upload/controller.py:301 upload/tests/test_upload_authorization.py:184
+#: upload/controller.py:432 upload/tests/test_upload_authorization.py:190
 msgid "User is not authorized to submit packages for journal '{}'."
 msgstr "O usuário não tem autorização para enviar pacotes da revista '{}'."
 
-#: upload/controller.py:369 upload/controller.py:383
-msgid ""
-"Not allowed to accept new package. There is a previous package which "
-"status={}. Search it and change the status to '{}'"
-msgstr ""
-"Não é permitido aceitar um novo pacote. Existe um pacote anterior com "
-"estado={}. Procure-o e altere o estado para '{}'"
+#: upload/controller.py:498
+msgid "The depositor is not authorized for the registered article."
+msgstr "O depositante não está autorizado para o artigo cadastrado."
 
-#: upload/controller.py:412 upload/controller.py:430
+#: upload/controller.py:523
+msgid "The received original differs from the authorized article."
+msgstr "O original recebido difere do artigo autorizado."
+
+#: upload/controller.py:554 upload/controller.py:561
+msgid "Document identity"
+msgstr "Identificação do documento"
+
+#: upload/controller.py:560
+msgid "Document authorship changed. Review the updated authors."
+msgstr "A autoria do documento mudou. Confira os autores atualizados."
+
+#: upload/controller.py:581 upload/controller.py:599
+#: upload/tests/test_controller.py:313
 msgid "{} (registered, {}) differs from {} (XML, {})"
 msgstr "{} (registrado, {}) difere de {} (XML, {})"
 
-#: upload/controller.py:417 upload/controller.py:435
+#: upload/controller.py:586 upload/controller.py:604
+#: upload/tests/test_controller.py:323
 msgid "CORE COMMUNICATION FAILURE: {}. Could not refresh data from core API"
 msgstr ""
 "FALHA DE COMUNICAÇÃO COM O CORE: {}. Não foi possível atualizar os dados "
 "pela API do Core"
 
-#: upload/delegation.py:49
-msgid "Choose an active reviewer eligible for this document."
-msgstr "Selecione um avaliador ativo habilitado para este documento."
-
-#: upload/document_views.py:40
-msgid "Publication task for QA"
-msgstr "Tarefa de publicação em QA"
-
-#: upload/document_views.py:41
-msgid "Publication task for Production"
-msgstr "Tarefa de publicação em Produção"
-
-#: upload/document_views.py:42
-msgid "Send article page to storage"
-msgstr "Envio da página do artigo ao armazenamento"
-
-#: upload/document_views.py:43
-msgid "Send XML to storage"
-msgstr "Envio do XML ao armazenamento"
-
-#: upload/document_views.py:44
-msgid "Send package files to storage"
-msgstr "Envio dos arquivos do pacote ao armazenamento"
-
-#: upload/document_views.py:45
-msgid "Save package file"
-msgstr "Gravação do arquivo do pacote"
-
-#: upload/document_views.py:46
-msgid "Request document identifiers"
-msgstr "Solicitação dos identificadores do documento"
-
-#: upload/document_views.py:47
-msgid "Prepare publication"
-msgstr "Preparação da publicação"
-
-#: upload/document_views.py:48
-msgid "Register or update SPS package"
-msgstr "Registrar ou atualizar pacote SPS"
-
-#: upload/document_views.py:49
-msgid "Check XML changes"
-msgstr "Verificar alterações no XML"
-
-#: upload/document_views.py:50
-msgid "Record workflow decision"
-msgstr "Registro da decisão do fluxo"
-
-#: upload/document_views.py:51
-msgid "Register document in Upload"
-msgstr "Registro do documento no Upload"
-
-#: upload/document_views.py:52
-msgid "Register document in Core"
-msgstr "Registro do documento no Core"
-
-#: upload/document_views.py:57 upload/filters.py:80 upload/models.py:2036
-#: upload/models.py:2057 upload/models.py:2114
-#: upload/templates/upload/documents/identity.html:2 upload/views.py:67
-#: upload/views.py:345 upload/wagtail_hooks.py:314 upload/wagtail_hooks.py:520
-#: upload/wagtail_hooks.py:577 upload/wagtail_hooks.py:633
-msgid "Document"
-msgstr "Documento"
-
-#: upload/document_views.py:95
-msgid "Publish and check availability"
-msgstr "Publicar e verificar disponibilidade"
-
-#: upload/document_views.py:100
-msgid "Task completed"
-msgstr "Tarefa concluída"
-
-#: upload/document_views.py:110
-msgid "Processing failed"
-msgstr "Falha no processamento"
-
-#: upload/document_views.py:118
-msgid "Status unavailable"
-msgstr "Situação não identificada"
-
-#: upload/document_workflow.py:13 upload/filters.py:31 upload/filters.py:85
-#: upload/filters.py:103 upload/filters.py:111 upload/filters.py:119
-#: upload/templates/upload/documents/inspect/history.html:12
-#: upload/templates/upload/reports/detail.html:47
-#: upload/templates/upload/reports/detail.html:58
-msgid "All"
-msgstr "Todos"
-
-#: upload/document_workflow.py:14
-msgid "My pending tasks"
-msgstr "Minhas pendências"
-
-#: upload/document_workflow.py:15
-msgid "In review"
-msgstr "Em análise"
-
-#: upload/document_workflow.py:16
-msgid "In correction"
-msgstr "Em correção"
-
-#: upload/document_workflow.py:21
-msgid "Awaiting analysis"
-msgstr "Aguardando análise"
-
-#: upload/filters.py:30 upload/models.py:1823
+#: upload/filters.py:28 upload/models.py:2268
 msgid "Report generation"
 msgstr "Geração do relatório"
 
-#: upload/filters.py:83 upload/models.py:1668 upload/models.py:1685
-#: upload/models.py:2025
+#: upload/filters.py:78 upload/models.py:2488 upload/models.py:2509
+#: upload/models.py:2566 upload/templates/upload/documents/identity.html:2
+#: upload/views/documents.py:176 upload/views/reports.py:35
+#: upload/views/reports.py:288 upload/wagtail_hooks.py:223
+#: upload/wagtail_hooks.py:355 upload/wagtail_hooks.py:412
+#: upload/wagtail_hooks.py:436
+msgid "Document"
+msgstr "Documento"
+
+#: upload/filters.py:81 upload/models.py:2112 upload/models.py:2129
+#: upload/models.py:2477
 #: upload/templates/upload/documents/inspect/validations.html:13
 #: upload/templates/upload/documents/inspect/validations.html:21
 #: upload/templates/upload/documents/inspect/validations.html:47
@@ -3258,36 +3902,37 @@ msgstr "Geração do relatório"
 msgid "Report"
 msgstr "Relatório"
 
-#: upload/filters.py:97 upload/models.py:138
+#: upload/filters.py:95 upload/models.py:201
 msgid "Package"
 msgstr "Pacote"
 
-#: upload/filters.py:101 upload/models.py:480
+#: upload/filters.py:99 upload/models.py:683
 #: upload/templates/upload/documents/inspect/overview.html:10
 msgid "Work status"
 msgstr "Situação do trabalho"
 
-#: upload/filters.py:122 upload/models.py:276
+#: upload/filters.py:120 upload/models.py:355
+#: upload/templates/upload/documents/inspect/overview.html:78
 msgid "Blocking errors"
 msgstr "Erros bloqueantes"
 
-#: upload/filters.py:127 upload/models.py:279
+#: upload/filters.py:125 upload/models.py:358
 msgid "Critical errors"
 msgstr "Erros críticos"
 
-#: upload/filters.py:151
+#: upload/filters.py:149
 msgid "Submission date"
 msgstr "Data de envio"
 
-#: upload/filters.py:159
+#: upload/filters.py:157
 msgid "Contains documents"
 msgstr "Contém documentos"
 
-#: upload/forms.py:23
+#: upload/forms.py:25
 msgid "ZIP file"
 msgstr "Arquivo ZIP"
 
-#: upload/forms.py:25
+#: upload/forms.py:27
 msgid ""
 "Select the ZIP package containing the XML and its associated files. "
 "Processing starts in the background after submission."
@@ -3295,21 +3940,29 @@ msgstr ""
 "Selecione o pacote ZIP com o XML e seus arquivos associados. O processamento"
 " começa em segundo plano após o envio."
 
-#: upload/forms.py:49
+#: upload/forms.py:47 upload/models.py:2573
+msgid "I have reviewed all findings in this report"
+msgstr "Revisei todos os apontamentos deste relatório"
+
+#: upload/forms.py:49 upload/forms.py:65
+msgid "Confirm completion after reviewing all pages of this report."
+msgstr "Confirme a conclusão após revisar todas as páginas deste relatório."
+
+#: upload/forms.py:56
 msgid "Your response"
 msgstr "Sua resposta"
 
-#: upload/forms.py:61 upload/models.py:2145 upload/models.py:2154
+#: upload/forms.py:71 upload/models.py:2597 upload/models.py:2606
 msgid "The report has changed. Reload it before saving your responses."
 msgstr ""
 "O relatório foi alterado. Recarregue a página antes de salvar suas "
 "respostas."
 
-#: upload/forms.py:70
+#: upload/forms.py:81
 msgid "Reviewer"
 msgstr "Avaliador"
 
-#: upload/forms.py:72
+#: upload/forms.py:83
 msgid ""
 "Choose who will review this document. This does not change its decision or "
 "publication status."
@@ -3317,26 +3970,38 @@ msgstr ""
 "Escolha quem analisará este documento. Isso não altera a decisão nem a "
 "situação de publicação."
 
-#: upload/forms.py:78
+#: upload/forms.py:89
 msgid "Describe what the reviewer should check in this document."
 msgstr ""
 "Descreva o que o responsável pela análise deve verificar neste documento."
 
-#: upload/forms.py:93
+#: upload/forms.py:104 upload/forms.py:160
+msgid "Justification / instructions"
+msgstr "Justificativa / orientações"
+
+#: upload/forms.py:107
+msgid ""
+"Describe the requested change. Errata, addenda and retractions require a "
+"notice and the updated original document (XML/PDF)."
+msgstr ""
+"Descreva a alteração solicitada. Erratas, adendos e retratações exigem um "
+"aviso e o documento original atualizado (XML/PDF)."
+
+#: upload/forms.py:124
 #: upload/templates/upload/documents/inspect/overview.html:56
 msgid "Responsible for corrections"
 msgstr "Responsável pelas correções"
 
-#: upload/forms.py:95
+#: upload/forms.py:126
 msgid ""
 "Choose the original depositor or an active colleague from the same company."
 msgstr "Selecione o depositante original ou um colega ativo da mesma empresa."
 
-#: upload/forms.py:101
+#: upload/forms.py:132
 msgid "Force journal publication"
 msgstr "Forçar a publicação da revista"
 
-#: upload/forms.py:104
+#: upload/forms.py:135
 msgid ""
 "Refresh journal data from Core and resend it to the destination website, "
 "even if already available."
@@ -3344,11 +4009,11 @@ msgstr ""
 "Atualiza os dados da revista a partir do Core e os reenvia ao site de "
 "destino, mesmo que já estejam disponíveis."
 
-#: upload/forms.py:109
+#: upload/forms.py:140
 msgid "Force issue publication"
 msgstr "Forçar a publicação do fascículo"
 
-#: upload/forms.py:112
+#: upload/forms.py:143
 msgid ""
 "Refresh issue data from Core and resend it to the destination website, even "
 "if already available."
@@ -3356,50 +4021,46 @@ msgstr ""
 "Atualiza os dados do fascículo a partir do Core e os reenvia ao site de "
 "destino, mesmo que já estejam disponíveis."
 
-#: upload/forms.py:121
+#: upload/forms.py:152
 msgid "Choose how to proceed with this document."
 msgstr "Selecione como encaminhar este documento."
 
-#: upload/forms.py:129
-msgid "Justification / instructions"
-msgstr "Justificativa / orientações"
-
-#: upload/forms.py:131
+#: upload/forms.py:162
 msgid "Describe the corrections needed or justify the publication decision."
 msgstr ""
 "Descreva as correções necessárias ou justifique a decisão de publicação."
 
-#: upload/forms.py:161
+#: upload/forms.py:192
 msgid "Republish on QA website"
 msgstr "Republicar em QA"
 
-#: upload/forms.py:218
+#: upload/forms.py:249
 msgid "The document article cannot be changed when recording a decision."
 msgstr ""
 "O artigo vinculado ao documento não pode ser alterado ao registrar uma "
 "decisão."
 
-#: upload/forms.py:222
+#: upload/forms.py:253
 msgid "Choose an action for this document"
 msgstr "Selecione uma ação para este documento"
 
-#: upload/forms.py:228
+#: upload/forms.py:259
 msgid "Use Delegate review to assign a reviewer."
 msgstr "Use Delegar análise para atribuir um avaliador."
 
-#: upload/forms.py:233
+#: upload/forms.py:264
 msgid "Justify your decision about the package"
 msgstr "Justifique a sua decisão sobre o pacote"
 
-#: upload/forms.py:237
+#: upload/forms.py:268
 msgid "Choose who will correct the document"
 msgstr "Selecione quem corrigirá o documento"
 
-#: upload/forms.py:285
+#: upload/forms.py:304
 msgid "Inform if you finish or not the errors review"
 msgstr "Informe se terminou ou não a revisão dos erros"
 
-#: upload/forms.py:318
+#: upload/forms.py:338
 msgid ""
 "Maximum share of XML warnings among all validation results. Enter 0 to 100; "
 "0 allows no warnings."
@@ -3407,7 +4068,7 @@ msgstr ""
 "Percentual máximo de avisos XML em relação ao total de resultados das "
 "validações. Informe de 0 a 100; 0 não tolera avisos."
 
-#: upload/forms.py:321
+#: upload/forms.py:341
 msgid ""
 "Maximum share of XML errors among all validation results. Enter 0 to 100. "
 "Critical issues are handled separately."
@@ -3416,7 +4077,7 @@ msgstr ""
 "validações. Informe de 0 a 100. Problemas críticos têm encaminhamento "
 "separado."
 
-#: upload/forms.py:325
+#: upload/forms.py:345
 msgid ""
 "After report review is complete, maximum share of XML findings declared "
 "impossible to correct, among all XML findings. Enter 0 to 100."
@@ -3425,7 +4086,7 @@ msgstr ""
 "apontamentos declarados impossíveis de corrigir em relação ao total de "
 "apontamentos XML. Informe de 0 a 100."
 
-#: upload/forms.py:329
+#: upload/forms.py:349
 msgid ""
 "Choose whether critical issues require corrections or remain available for "
 "analysis. The strict publication policy always requires corrections."
@@ -3434,7 +4095,7 @@ msgstr ""
 "disponível para análise. A política de publicação estrita sempre exige "
 "correções."
 
-#: upload/forms.py:333
+#: upload/forms.py:353
 msgid ""
 "Technical parameters sent to Packtools to check XML content. Journal data is"
 " added automatically. This field is read-only."
@@ -3443,23 +4104,64 @@ msgstr ""
 "Os dados da revista são acrescentados automaticamente. Este campo é apenas "
 "para consulta."
 
-#: upload/forms.py:346
+#: upload/forms.py:366
 msgid "Value must be from 0 to 100"
 msgstr "O valor deve ser entre 0 e 100"
 
-#: upload/models.py:114
+#: upload/models.py:77
+msgid ""
+"A newer version of this document has already been accepted. Open the latest "
+"document instead."
+msgstr ""
+"Uma versão mais recente deste documento já foi recebida. Abra o envio mais "
+"recente."
+
+#: upload/models.py:110
+msgid "The publication failed, but its cause could not be determined."
+msgstr "A publicação falhou, mas não foi possível determinar a causa."
+
+#: upload/models.py:115
+msgid ""
+"Check the destination and ask support to review this attempt before "
+"retrying."
+msgstr ""
+"Verifique o destino e peça ao suporte para revisar esta tentativa antes de "
+"tentar novamente."
+
+#: upload/models.py:119
+msgid "Publication succeeded, but the availability check failed."
+msgstr ""
+"A publicação foi concluída, mas a verificação de disponibilidade falhou."
+
+#: upload/models.py:121
+msgid ""
+"Wait a few minutes and check availability again. If the pages remain "
+"unavailable, contact support."
+msgstr ""
+"Aguarde alguns minutos e verifique a disponibilidade novamente. Se as "
+"páginas continuarem indisponíveis, contate o suporte."
+
+#: upload/models.py:130
+msgid "No safe technical details were recorded."
+msgstr "Nenhum detalhe técnico seguro foi registrado."
+
+#: upload/models.py:137 upload/wagtail_hooks.py:229
+msgid "Publication"
+msgstr "Publicação"
+
+#: upload/models.py:177
 msgid "Package Zip"
 msgstr "Pacote ZIP"
 
-#: upload/models.py:117
+#: upload/models.py:180
 msgid "Package Zip File"
 msgstr "Arquivo ZIP do pacote"
 
-#: upload/models.py:123
+#: upload/models.py:186
 msgid "Show package validations"
 msgstr "Mostrar validações do pacote"
 
-#: upload/models.py:126
+#: upload/models.py:189
 msgid ""
 "Unchecked to be redirect to package upload. Checked to be redirect to "
 "package validation"
@@ -3467,533 +4169,581 @@ msgstr ""
 "Desmarcado para redirecionar para o upload do pacote. Marcado para "
 "redirecionar para a validação do pacote"
 
-#: upload/models.py:139
+#: upload/models.py:202
 msgid "Submitted packages"
 msgstr "Pacotes enviados"
 
-#: upload/models.py:190
+#: upload/models.py:253
 msgid "Package File"
 msgstr "Arquivo de Pacote"
 
-#: upload/models.py:196
+#: upload/models.py:275
 msgid "SPS Package name"
 msgstr "Nome do Pacote SPS"
 
-#: upload/models.py:197
+#: upload/models.py:276
 msgid "Signature"
 msgstr "Assinatura"
 
-#: upload/models.py:212
+#: upload/models.py:291
 msgid "Quality analysis decision"
 msgstr "Decisão da análise de qualidade"
 
-#: upload/models.py:218
+#: upload/models.py:297
 msgid ""
 "Make a decision about the package or choose the analyst who will decide it"
 msgstr "Tome uma decisão sobre o pacote ou escolha o analista que o decidirá"
 
-#: upload/models.py:222
+#: upload/models.py:301
 msgid "Quality analysis comment"
 msgstr "Comentário da análise de qualidade"
 
-#: upload/models.py:226
+#: upload/models.py:305
 msgid ""
 "Comment the decision about the package or choose the analyst who will "
 "comment it"
 msgstr ""
 "Comente a decisão sobre o pacote ou escolha o analista que a comentará"
 
-#: upload/models.py:231
+#: upload/models.py:310
 msgid "Analyst"
 msgstr "Analista"
 
-#: upload/models.py:236
+#: upload/models.py:315
 msgid ""
 "Choose the analyst who will decide about the package or add your decision"
 msgstr ""
 "Escolha o analista que decidirá sobre o pacote ou adicione a sua decisão"
 
-#: upload/models.py:247
+#: upload/models.py:326
 msgid "Article"
 msgstr "Artigo"
 
-#: upload/models.py:261
+#: upload/models.py:340
 msgid "Issue"
 msgstr "Fascículo"
 
-#: upload/models.py:268
-#: upload/templates/upload/documents/inspect/history.html:53
+#: upload/models.py:347
+#: upload/templates/upload/documents/inspect/history.html:67
 #: upload/templates/upload/documents/inspect/overview.html:22
 msgid "Assignee"
 msgstr "Responsável"
 
-#: upload/models.py:273
+#: upload/models.py:352
 msgid "Expiration date"
 msgstr "Data de expiração"
 
-#: upload/models.py:282
+#: upload/models.py:361
 msgid "Error percentual"
 msgstr "Percentual de erros"
 
-#: upload/models.py:286 upload/models.py:293 upload/models.py:300
-#: upload/models.py:307 upload/models.py:2237 upload/models.py:2244
-#: upload/models.py:2251
+#: upload/models.py:365 upload/models.py:372 upload/models.py:379
+#: upload/models.py:386 upload/models.py:2694 upload/models.py:2701
+#: upload/models.py:2708
 msgid "0 to 100"
 msgstr "0 a 100"
 
-#: upload/models.py:289
+#: upload/models.py:368
 msgid "Warning percentual"
 msgstr "Percentual de avisos"
 
-#: upload/models.py:296
+#: upload/models.py:375
 msgid "Contested XML errors (%)"
 msgstr "Erros XML contestados (%)"
 
-#: upload/models.py:303
+#: upload/models.py:382
 msgid "XML errors impossible to fix (%)"
 msgstr "Erros XML impossíveis de corrigir (%)"
 
-#: upload/models.py:310
+#: upload/models.py:389
 msgid "Order"
 msgstr "Ordem"
 
-#: upload/models.py:315
+#: upload/models.py:394
 #: upload/templates/upload/documents/inspect/files.html:89
 msgid "Linked packages"
 msgstr "Pacotes vinculados"
 
-#: upload/models.py:316
+#: upload/models.py:395
 msgid "Linked packages which will be published only if all are approved"
 msgstr "Pacotes vinculados que só serão publicados se todos forem aprovados"
 
-#: upload/models.py:322
+#: upload/models.py:402
+msgid "Article change requests"
+msgstr "Solicitações de alteração do artigo"
+
+#: upload/models.py:407
+msgid "Change package role"
+msgstr "Função no pacote de alteração"
+
+#: upload/models.py:415
 msgid "QA publication status"
 msgstr "Situação da publicação em QA"
 
-#: upload/models.py:330
+#: upload/models.py:423
 msgid "QA publication date"
 msgstr "Data de publicação em QA"
 
-#: upload/models.py:333
+#: upload/models.py:426
 msgid "Production publication status"
 msgstr "Situação da publicação em Produção"
 
-#: upload/models.py:341
+#: upload/models.py:434
 msgid "Production publication date"
 msgstr "Data de publicação em Produção"
 
-#: upload/models.py:359 upload/models.py:360
+#: upload/models.py:452 upload/models.py:453
 msgid "Package admin"
 msgstr "Documentos"
 
-#: upload/models.py:362
+#: upload/models.py:455
 msgid "Can finish deposit"
 msgstr "Pode finalizar o depósito"
 
-#: upload/models.py:365
+#: upload/models.py:458
 msgid "Can access packages from all users within authorized scope"
 msgstr "Pode acessar pacotes de todos os usuários dentro do escopo autorizado"
 
-#: upload/models.py:367
+#: upload/models.py:460
 msgid "Can assign package"
 msgstr "Pode atribuir pacote"
 
-#: upload/models.py:368
+#: upload/models.py:461
 msgid "Can request document corrections"
 msgstr "Pode solicitar correções de documentos"
 
-#: upload/models.py:369
+#: upload/models.py:462
 msgid "Can publish package"
 msgstr "Pode publicar pacote"
 
-#: upload/models.py:370
+#: upload/models.py:463
 msgid "Can republish package"
 msgstr "Pode republicar pacote"
 
-#: upload/models.py:785
+#: upload/models.py:688
+#, python-format
+msgid "Original updated via %(category)s"
+msgstr "Original atualizado via %(category)s"
+
+#: upload/models.py:693
+msgid "Erratum notice"
+msgstr "Aviso de errata"
+
+#: upload/models.py:694
+msgid "Addendum notice"
+msgstr "Aviso de adendo"
+
+#: upload/models.py:695
+msgid "Retraction notice"
+msgstr "Aviso de retratação"
+
+#: upload/models.py:696
+msgid "Partial retraction notice"
+msgstr "Aviso de retratação parcial"
+
+#: upload/models.py:703
+#, python-format
+msgid "Original amended via %(category)s"
+msgstr "Original alterado via %(category)s"
+
+#: upload/models.py:970
 msgid "The error review has been completed"
 msgstr "A revisão dos erros foi concluída"
 
-#: upload/models.py:788
+#: upload/models.py:973
 msgid "The error review is in progress"
 msgstr "A revisão dos erros está em curso"
 
-#: upload/models.py:791 upload/models.py:810
+#: upload/models.py:976 upload/models.py:995
 msgid "The XML package needs to be fixed and sent again"
 msgstr "O pacote XML precisa ser corrigido e enviado novamente"
 
-#: upload/models.py:798
+#: upload/models.py:983
 msgid "It was concluded that {} are not errors"
 msgstr "Concluiu-se que {} não são erros"
 
-#: upload/models.py:804
+#: upload/models.py:989
 msgid "It was concluded that {} are impossible to fix"
 msgstr "Concluiu-se que {} são impossíveis de corrigir"
 
-#: upload/models.py:813
+#: upload/models.py:998
 msgid "Finish the deposit"
 msgstr "Finalizar o depósito"
 
-#: upload/models.py:816
+#: upload/models.py:1001
 msgid "Review and comment the errors"
 msgstr "Revisar e comentar os erros"
 
-#: upload/models.py:1010
-msgid "SPS Package was not created"
-msgstr "O Pacote SPS não foi criado"
+#: upload/models.py:1121
+msgid "Republish the latest public submission, not a previous version."
+msgstr "Republique a última submissão pública, não uma versão anterior."
 
-#: upload/models.py:1013
-msgid "Article was not created"
-msgstr "O Artigo não foi criado"
+#: upload/models.py:1127
+msgid "Publication requires the current, received article change request."
+msgstr ""
+"A publicação exige a solicitação atual de alteração do artigo, já recebida."
 
-#: upload/models.py:1026
-msgid "{} is not published on MinIO"
-msgstr "{} não está publicado no MinIO"
+#: upload/models.py:1131 upload/tests/test_editorial_changes.py:261
+msgid ""
+"Approve the notice and all updated originals before publication in "
+"Production."
+msgstr ""
+"Aprove o aviso e todos os originais atualizados antes da publicação em "
+"Produção."
 
-#: upload/models.py:1030
-msgid "Total of XML, PDF, HTML do not match {}"
-msgstr "O total de XML, PDF, HTML não coincide com {}"
+#: upload/models.py:1179
+msgid "Choose an active reviewer eligible for this document."
+msgstr "Selecione um avaliador ativo habilitado para este documento."
 
-#: upload/models.py:1045
-msgid "SPS package requires PID provider registration"
-msgstr "O pacote SPS requer registro no provedor de PID"
-
-#: upload/models.py:1320
+#: upload/models.py:1426
 msgid "QA decision report"
 msgstr "Relatório de decisão de QA"
 
-#: upload/models.py:1459 upload/models.py:1460
+#: upload/models.py:1613
+msgid "SPS Package was not created"
+msgstr "O Pacote SPS não foi criado"
+
+#: upload/models.py:1616
+msgid "Article was not created"
+msgstr "O Artigo não foi criado"
+
+#: upload/models.py:1629
+msgid "{} is not published on MinIO"
+msgstr "{} não está publicado no MinIO"
+
+#: upload/models.py:1633
+msgid "Total of XML, PDF, HTML do not match {}"
+msgstr "O total de XML, PDF, HTML não coincide com {}"
+
+#: upload/models.py:1648
+msgid "SPS package requires PID provider registration"
+msgstr "O pacote SPS requer registro no provedor de PID"
+
+#: upload/models.py:1901 upload/models.py:1902
 msgid "Quality control admin"
 msgstr "Análise de qualidade"
 
-#: upload/models.py:1475 upload/models.py:1476
+#: upload/models.py:1917 upload/models.py:1918
 msgid "Publication admin"
 msgstr "Decisões"
 
-#: upload/models.py:1482
+#: upload/models.py:1924
 msgid "Subject"
 msgstr "Assunto"
 
-#: upload/models.py:1486
+#: upload/models.py:1928
 msgid "Item being analyzed"
 msgstr "Item em análise"
 
-#: upload/models.py:1489
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:22
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:22
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:25
-#: upload/templates/modeladmin/upload/package/validation_report/individual_content.html:23
+#: upload/models.py:1931
 msgid "Message"
 msgstr "Mensagem"
 
-#: upload/models.py:1491 upload/models.py:2044
+#: upload/models.py:1933 upload/models.py:2496
 #: upload/templates/upload/documents/inspect/validations.html:14
 #: upload/templates/upload/documents/inspect/validations.html:30
 #: upload/templates/upload/documents/inspect/validations.html:48
 #: upload/templates/upload/documents/inspect/validations.html:65
-#: upload/templates/upload/reports/detail.html:45
+#: upload/templates/upload/reports/detail.html:46
 #: upload/templates/upload/reports/result.html:2
 msgid "Result"
 msgstr "Resultado"
 
-#: upload/models.py:1523
+#: upload/models.py:1965
 msgid "Validation result"
 msgstr "Resultado da validação"
 
-#: upload/models.py:1524
+#: upload/models.py:1966
 msgid "Validation results"
 msgstr "Resultados da validação"
 
-#: upload/models.py:1608
+#: upload/models.py:2052
 msgid "Sub-item being analyzed"
 msgstr "Sub-item em análise"
 
-#: upload/models.py:1611
+#: upload/models.py:2055
 msgid "Focus on"
 msgstr "Foco em"
 
-#: upload/models.py:1614
+#: upload/models.py:2058
 msgid "Validation type"
 msgstr "Tipo de validação"
 
-#: upload/models.py:1620
+#: upload/models.py:2064
 msgid "XML element"
 msgstr "Elemento XML"
 
-#: upload/models.py:1622 upload/templates/upload/reports/result.html:33
+#: upload/models.py:2066 upload/templates/upload/reports/result.html:33
 #: upload/templates/upload/reports/result.html:76
 msgid "XML element identifier"
 msgstr "Identificador do elemento XML"
 
-#: upload/models.py:1643
+#: upload/models.py:2087
 msgid "XML validation result"
 msgstr "Resultado da validação XML"
 
-#: upload/models.py:1644
+#: upload/models.py:2088
 msgid "XML validation results"
 msgstr "Resultados da validação XML"
 
-#: upload/models.py:1676 upload/wagtail_hooks.py:596
+#: upload/models.py:2120
 msgid "XML info"
 msgstr "Informações do XML"
 
-#: upload/models.py:1677
+#: upload/models.py:2121
 msgid "XML infos"
 msgstr "Informações do XML"
 
-#: upload/models.py:1692 upload/templates/upload/reports/result.html:63
+#: upload/models.py:2136 upload/templates/upload/reports/result.html:63
 msgid "Expected value"
 msgstr "Valor esperado"
 
-#: upload/models.py:1696
+#: upload/models.py:2140
 msgid "Got value"
 msgstr "Valor obtido"
 
-#: upload/models.py:1697 upload/templates/upload/reports/result.html:56
+#: upload/models.py:2141 upload/templates/upload/reports/result.html:56
 msgid "Advice"
 msgstr "Orientação"
 
-#: upload/models.py:1699
+#: upload/models.py:2143
 msgid "Reaction"
 msgstr "Resposta"
 
-#: upload/models.py:1707
-#: upload/templates/upload/documents/inspect/history.html:37
+#: upload/models.py:2151
+#: upload/templates/upload/documents/inspect/history.html:51
 msgid "Decision"
 msgstr "Decisão"
 
-#: upload/models.py:1724 upload/models.py:2132
+#: upload/models.py:2168 upload/models.py:2584
 msgid "XML error"
 msgstr "Erro XML"
 
-#: upload/models.py:1725
+#: upload/models.py:2169
 msgid "XML errors"
 msgstr "Erros XML"
 
-#: upload/models.py:1778 upload/tests/test_report_presentation.py:32
+#: upload/models.py:2223 upload/tests/test_report_titles.py:53
 msgid "Journal metadata"
 msgstr "Metadados da revista"
 
-#: upload/models.py:1779
+#: upload/models.py:2224
 msgid "Subjects"
 msgstr "Assuntos"
 
-#: upload/models.py:1780
+#: upload/models.py:2225
 msgid "Tables"
 msgstr "Tabelas"
 
-#: upload/models.py:1781
+#: upload/models.py:2226
 msgid "Lists"
 msgstr "Listas"
 
-#: upload/models.py:1782
+#: upload/models.py:2227
 msgid "Document identifiers"
 msgstr "Identificadores do documento"
 
-#: upload/models.py:1783
+#: upload/models.py:2228
 msgid "Document dates"
 msgstr "Datas do documento"
 
-#: upload/models.py:1784
+#: upload/models.py:2229
 msgid "Editorial dates"
 msgstr "Datas editoriais"
 
-#: upload/models.py:1785
+#: upload/models.py:2230
 #: upload/templates/upload/documents/inspect/files.html:25
 msgid "Document type"
 msgstr "Tipo documental"
 
-#: upload/models.py:1786
+#: upload/models.py:2231
 msgid "Contributors"
 msgstr "Autores e colaboradores"
 
-#: upload/models.py:1787
+#: upload/models.py:2232
 msgid "Affiliations"
 msgstr "Afiliações"
 
-#: upload/models.py:1788
+#: upload/models.py:2233
 msgid "Author notes"
 msgstr "Notas dos autores"
 
-#: upload/models.py:1789
+#: upload/models.py:2234
 msgid "Identifiers and cross-references"
 msgstr "Identificadores e referências cruzadas"
 
-#: upload/models.py:1790
+#: upload/models.py:2235
 msgid "Figures"
 msgstr "Figuras"
 
-#: upload/models.py:1791
+#: upload/models.py:2236
 msgid "Display formulas"
 msgstr "Fórmulas em destaque"
 
-#: upload/models.py:1792
+#: upload/models.py:2237
 msgid "Inline formulas"
 msgstr "Fórmulas no texto"
 
-#: upload/models.py:1793
+#: upload/models.py:2238
 msgid "References"
 msgstr "Referências"
 
-#: upload/models.py:1794
+#: upload/models.py:2239
 msgid "Accessibility"
 msgstr "Acessibilidade"
 
-#: upload/models.py:1795
+#: upload/models.py:2240
 msgid "Appendices"
 msgstr "Apêndices"
 
-#: upload/models.py:1796
+#: upload/models.py:2241
 msgid "External links"
 msgstr "Links externos"
 
-#: upload/models.py:1797
+#: upload/models.py:2242
 msgid "Images"
 msgstr "Imagens"
 
-#: upload/models.py:1802 upload/models.py:2176
+#: upload/models.py:2247 upload/models.py:2632
+#: upload/tests/test_report_titles.py:51
+#: upload/validation/xml_data_checker.py:60
 msgid "XML Error Report"
 msgstr "Relatório de Erros XML"
 
-#: upload/models.py:1803 upload/validation/xml_data_checker.py:50
+#: upload/models.py:2248 upload/validation/xml_data_checker.py:51
 msgid "XML Info Report"
 msgstr "Relatório de Info XML"
 
-#: upload/models.py:1804 upload/tasks.py:183
+#: upload/models.py:2249 upload/tasks.py:191
 #: upload/tests/test_report_titles.py:24
 msgid "Assets Report"
 msgstr "Relatório de arquivos associados"
 
-#: upload/models.py:1805 upload/tasks.py:220
+#: upload/models.py:2250 upload/tasks.py:228
 msgid "Renditions Report"
 msgstr "Relatório de formatos de leitura"
 
-#: upload/models.py:1806 upload/tasks.py:254
+#: upload/models.py:2251
 msgid "Renditions content report"
 msgstr "Relatório de conteúdo dos formatos de leitura"
 
-#: upload/models.py:1807 upload/tasks.py:397
+#: upload/models.py:2252 upload/tasks.py:412
 msgid "DTD Report"
 msgstr "Relatório DTD"
 
-#: upload/models.py:1808 upload/tasks.py:433
+#: upload/models.py:2253 upload/tasks.py:448
 msgid "Style checker Report"
 msgstr "Relatório do Verificador de Estilo"
 
-#: upload/models.py:1809 upload/tasks.py:527
+#: upload/models.py:2254
 msgid "Web page Report"
 msgstr "Relatório de Página Web"
 
-#: upload/models.py:1816
+#: upload/models.py:2261
 msgid "Validation category"
 msgstr "Categoria de validação"
 
-#: upload/models.py:1843
+#: upload/models.py:2288
 msgid "Validation Report"
 msgstr "Relatório de Validação"
 
-#: upload/models.py:1844
+#: upload/models.py:2289
 msgid "Validation Reports"
 msgstr "Relatórios de Validação"
 
-#: upload/models.py:1881
+#: upload/models.py:2326
 #: upload/templates/upload/documents/inspect/validations.html:111
 #: upload/tests/test_report_interface.py:31
-#: upload/tests/test_report_presentation.py:21
 msgid "Successful XML checks"
 msgstr "Verificações XML bem-sucedidas"
 
-#: upload/models.py:2064
+#: upload/models.py:2516
 msgid "Report File"
 msgstr "Arquivo de Relatório"
 
-#: upload/models.py:2121
-msgid "I have reviewed all findings in this report"
-msgstr "Revisei todos os apontamentos deste relatório"
-
-#: upload/models.py:2162
+#: upload/models.py:2614
 msgid "Select a valid response."
 msgstr "Selecione uma resposta válida."
 
-#: upload/models.py:2177
+#: upload/models.py:2633
 msgid "XML Error Reports"
 msgstr "Relatórios de Erros XML"
 
-#: upload/models.py:2233
+#: upload/models.py:2690
 msgid "Maximum XML warnings (%)"
 msgstr "Limite de avisos XML (%)"
 
-#: upload/models.py:2240
+#: upload/models.py:2697
 msgid "Maximum XML errors (%)"
 msgstr "Limite de erros XML (%)"
 
-#: upload/models.py:2247
+#: upload/models.py:2704
 msgid "Maximum impossible-to-fix errors (%)"
 msgstr "Limite de erros impossíveis de corrigir (%)"
 
-#: upload/models.py:2254
+#: upload/models.py:2711
 msgid "Decision for critical errors"
 msgstr "Decisão para erros críticos"
 
-#: upload/models.py:2262
+#: upload/models.py:2719
 msgid "Publication policy"
 msgstr "Política de publicação"
 
-#: upload/models.py:2270
+#: upload/models.py:2727
 msgid "Validation parameters"
 msgstr "Parâmetros de validação"
 
-#: upload/models.py:2286 upload/models.py:2290 upload/models.py:2291
-#: upload/wagtail_hooks.py:675
+#: upload/models.py:2743 upload/models.py:2747 upload/models.py:2748
+#: upload/wagtail_hooks.py:478
 msgid "Validation rules"
 msgstr "Regras de validação"
 
-#: upload/models.py:2321
+#: upload/models.py:2778
 msgid ""
 "The journal must have exactly one collection to select its validation rules."
 msgstr ""
 "A revista deve estar vinculada a uma única coleção para selecionar suas "
 "regras de validação."
 
-#: upload/models.py:2433
+#: upload/models.py:2880
 msgid "Archived document"
 msgstr "Documento arquivado"
 
-#: upload/models.py:2434
+#: upload/models.py:2881
 msgid "Archived documents"
 msgstr "Documentos arquivados"
 
-#: upload/models.py:2444
+#: upload/models.py:2891
 msgid "Pid Reservation"
 msgstr "Reserva de Pid"
 
-#: upload/models.py:2445
+#: upload/models.py:2892
 msgid "Pid Reservations"
 msgstr "Reservas de Pid"
 
-#: upload/models.py:2501
+#: upload/models.py:2949
 msgid "Setting package.pid_v2 from PidProviderXML"
 msgstr "Configurando package.pid_v2 a partir de PidProviderXML"
 
-#: upload/models.py:2518
+#: upload/models.py:2966
 msgid "Unable to set package.pid_v2 because issue ({}) is not registered"
 msgstr ""
 "Não foi possível configurar package.pid_v2 porque o fascículo ({}) não está "
 "registrado"
 
-#: upload/models.py:2546
+#: upload/models.py:2994
 msgid "Unable to reserve pid_v2 {} for {}"
 msgstr "Não foi possível reservar pid_v2 {} para {}"
 
-#: upload/models.py:2556
+#: upload/models.py:3004
 msgid "Unable to update pid_provider ({}) with {}"
 msgstr "Não foi possível atualizar pid_provider ({}) com {}"
 
-#: upload/models.py:2598
+#: upload/models.py:3046
 msgid "Setting v2 ({}) from {}"
 msgstr "Configurando v2 ({}) a partir de {}"
 
-#: upload/models.py:2629
+#: upload/models.py:3077
 msgid "Setting v2 ({}) from random {}"
 msgstr "Configurando v2 ({}) a partir de {} aleatório"
 
@@ -4005,215 +4755,51 @@ msgstr "Baixar relatório"
 msgid "Publication options"
 msgstr "Opções de publicação"
 
-#: upload/publication_status.py:12
-msgid "Awaiting publication"
-msgstr "Aguardando publicação"
-
-#: upload/publication_status.py:13
-msgid "Publication in progress"
-msgstr "Publicação em andamento"
-
-#: upload/publication_status.py:14
-msgid "Last publication attempt failed"
-msgstr "Falha na última tentativa de publicação"
-
-#: upload/publication_status.py:16
-msgid "Not published"
-msgstr "Não publicado"
-
 #: upload/tasks.py:204
+msgid "file is mentioned in the XML but not present in the package."
+msgstr "o arquivo é mencionado no XML, mas não está presente no pacote."
+
+#: upload/tasks.py:212
 msgid "Package has all the expected asset files"
 msgstr "O pacote contém todos os arquivos associados esperados"
 
-#: upload/tasks.py:206
+#: upload/tasks.py:214
 msgid "Assets"
 msgstr "Arquivos associados"
 
-#: upload/tasks.py:233 upload/tasks.py:241
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:55
+#: upload/tasks.py:239
+msgid ""
+"language is mentioned in the XML but its PDF file not present in the "
+"package."
+msgstr ""
+"o idioma é mencionado no XML, mas seu arquivo PDF não está presente no "
+"pacote."
+
+#: upload/tasks.py:241 upload/tasks.py:249
 msgid "Renditions"
 msgstr "Formatos de leitura"
 
-#: upload/tasks.py:239
+#: upload/tasks.py:247
 msgid "Package has all the expected rendition files"
 msgstr "O pacote contém todos os arquivos esperados dos formatos de leitura"
 
-#: upload/tasks.py:410 upload/tasks.py:417 upload/tasks.py:425
+#: upload/tasks.py:425 upload/tasks.py:432 upload/tasks.py:440
 msgid "XML Structure"
 msgstr "Estrutura XML"
 
-#: upload/tasks.py:415 upload/tasks.py:453
+#: upload/tasks.py:430 upload/tasks.py:468
 msgid "No error found"
 msgstr "Nenhum erro encontrado"
 
-#: upload/tasks.py:448 upload/tasks.py:455 upload/tasks.py:463
+#: upload/tasks.py:463 upload/tasks.py:470 upload/tasks.py:478
 msgid "XML Style"
 msgstr "Estilo XML"
 
-#: upload/templates/modeladmin/upload/package/create.html:23
-#: upload/views.py:278
-msgid "Saving…"
-msgstr "Salvando…"
-
-#: upload/templates/modeladmin/upload/package/create.html:24
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:12
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:12
-msgid "Save"
-msgstr "Salvar"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:15
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:15
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:15
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:15
-#: upload/templates/modeladmin/upload/package/validation_report/individual_content.html:15
-msgid "Back to package inspection"
-msgstr "Voltar à inspeção do pacote"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:24
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:24
-msgid "Resolution action"
-msgstr "Ação de resolução"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:25
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:25
-msgid "Resolution rationale"
-msgstr "Fundamentação da resolução"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:26
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:4
-msgid "Opinion"
-msgstr "Opinião"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:47
-msgid "Add validation error"
-msgstr "Adicionar erro de validação"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:52
-msgid "Send opinions"
-msgstr "Enviar opiniões"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:26
-msgid "Quality analyst opinion"
-msgstr "Opinião do analista de qualidade"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:27
-msgid "Quality analyst guidance"
-msgstr "Orientação do analista de qualidade"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:19
-msgid "If you don\\"
-msgstr "Se não"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:19
-msgid "Google Groups"
-msgstr "Google Groups"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:27
-msgid "Resolution"
-msgstr "Resolução"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:48
-msgid "Send resolutions"
-msgstr "Enviar resoluções"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:5
-msgid "Select an action"
-msgstr "Selecione uma ação"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:6
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:6
-msgid "Choose an option"
-msgstr "Escolha uma opção"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:7
-msgid "I will fix this error"
-msgstr "Vou corrigir este erro"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:8
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:7
-msgid "This is not an error"
-msgstr "Isto não é um erro"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:10
-msgid "Rationale"
-msgstr "Fundamentação"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:5
-msgid "Select an opinion"
-msgstr "Selecione uma opinião"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:8
-msgid "This error has to be fixed"
-msgstr "Este erro precisa ser corrigido"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:10
-msgid "Guidance"
-msgstr "Orientação"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:19
-msgid "Digital assets"
-msgstr "Recursos digitais"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:26
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:62
-msgid "Is present in the package?"
-msgstr "Está presente no pacote?"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:38
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:72
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:77
-msgid "Yes"
-msgstr "Sim"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:40
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:74
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:79
-msgid "No"
-msgstr "Não"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:46
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:85
-msgid "File is missing"
-msgstr "Arquivo ausente"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:60
-msgid "Expected filename"
-msgstr "Nome de arquivo esperado"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:61
-msgid "Is the main Language"
-msgstr "É o idioma principal?"
-
-#: upload/templates/modeladmin/upload/package/validation_report/edit.html:15
-#: upload/templates/modeladmin/upload/validationreport/edit.html:15
-#: upload/templates/modeladmin/upload/xmlerrorreport/edit.html:15
-#: upload/templates/modeladmin/upload/xmlinforeport/edit.html:15
-#, python-format
-msgid "Got to %(model_name)s list"
-msgstr "Ir para a lista de %(model_name)s"
-
-#: upload/templates/modeladmin/upload/validationreport/edit.html:9
-#: upload/templates/modeladmin/upload/xmlerrorreport/edit.html:9
-#: upload/templates/modeladmin/upload/xmlinforeport/edit.html:9
-msgid "Back to package validations"
-msgstr "Voltar às validações do pacote"
-
-#: upload/templates/modeladmin/upload/validationresult/inspect.html:15
-msgid "Back to related package"
-msgstr "Voltar ao pacote relacionado"
-
-#: upload/templates/modeladmin/upload/validationresult/inspect.html:37
-msgid "Missing file"
-msgstr "Arquivo ausente"
-
-#: upload/templates/modeladmin/upload/validationresult/inspect.html:46
-msgid "Snippet"
-msgstr "Snippet (Fragmento)"
-
-#: upload/templates/upload/admin/package/confirm_action.html:25
-#: upload/templates/upload/admin/package/republish_selected.html:54
+#: upload/templates/upload/admin/package/confirm_action.html:26
+#: upload/templates/upload/admin/package/republish_selected.html:56
 #: upload/templates/upload/bulk_actions/confirm_bulk_republish.html:48
-#: upload/templates/upload/decisions/delegate.html:19
+#: upload/templates/upload/changes/request.html:18
+#: upload/templates/upload/decisions/delegate.html:18
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -4237,11 +4823,11 @@ msgstr[1] ""
 "Agende a republicação em lote dos %(count)s pacotes selecionados. Escolha o "
 "site de destino para continuar."
 
-#: upload/templates/upload/admin/package/republish_selected.html:31
+#: upload/templates/upload/admin/package/republish_selected.html:34
 msgid "Target website"
 msgstr "Site de destino"
 
-#: upload/templates/upload/admin/package/republish_selected.html:49
+#: upload/templates/upload/admin/package/republish_selected.html:52
 msgid "Schedule republication"
 msgstr "Agendar republicação"
 
@@ -4269,14 +4855,6 @@ msgstr ""
 msgid "Yes, republish"
 msgstr "Sim, republicar"
 
-#: upload/templates/upload/decisions/delegate.html:12
-msgid ""
-"Assigning a reviewer does not change the document decision or publication "
-"status."
-msgstr ""
-"A atribuição de um avaliador não altera a decisão nem a situação da "
-"publicação do documento."
-
 #: upload/templates/upload/decisions/edit.html:14
 #: upload/templates/upload/validationresult/inspect.html:12
 msgid "Back to document"
@@ -4298,6 +4876,35 @@ msgstr "Abrir documento"
 msgid "Open"
 msgstr "Abrir"
 
+#: upload/templates/upload/documents/change_request_entry.html:5
+msgid "Type of change"
+msgstr "Tipo de alteração"
+
+#: upload/templates/upload/documents/change_request_entry.html:9
+msgid "Request status"
+msgstr "Situação da solicitação"
+
+#: upload/templates/upload/documents/change_request_entry.html:13
+msgid "Requested by"
+msgstr "Solicitado por"
+
+#: upload/templates/upload/documents/change_request_entry.html:17
+msgid "Requested on"
+msgstr "Data da solicitação"
+
+#: upload/templates/upload/documents/change_request_entry.html:22
+msgid "Reason for change"
+msgstr "Motivo da alteração"
+
+#: upload/templates/upload/documents/change_requests.html:3
+#: upload/templates/upload/documents/change_requests.html:4
+msgid "Document change requests"
+msgstr "Solicitações de alteração do documento"
+
+#: upload/templates/upload/documents/change_requests.html:12
+msgid "Change request history"
+msgstr "Histórico de solicitações de alteração"
+
 #: upload/templates/upload/documents/index.html:12
 msgid "Document queues"
 msgstr "Filas de documentos"
@@ -4311,7 +4918,7 @@ msgid "View XML"
 msgstr "Visualizar XML"
 
 #: upload/templates/upload/documents/inspect/files.html:46
-#: upload/templates/upload/documents/inspect/overview.html:115
+#: upload/templates/upload/documents/inspect/overview.html:130
 msgid "Submitted package"
 msgstr "Pacote enviado"
 
@@ -4323,25 +4930,24 @@ msgstr "Pacote do documento"
 msgid "Files list"
 msgstr "Lista de arquivos"
 
-#: upload/templates/upload/documents/inspect/history.html:13
-#: upload/wagtail_hooks.py:455
+#: upload/templates/upload/documents/inspect/history.html:5
+#: upload/templates/upload/documents/title_cell.html:8
+msgid "Document versions"
+msgstr "Versões do documento"
+
+#: upload/templates/upload/documents/inspect/history.html:27
 msgid "Decisions"
 msgstr "Decisões"
 
-#: upload/templates/upload/documents/inspect/history.html:14
+#: upload/templates/upload/documents/inspect/history.html:28
 msgid "Review assignments"
 msgstr "Atribuições de análise"
 
-#: upload/templates/upload/documents/inspect/history.html:15
+#: upload/templates/upload/documents/inspect/history.html:29
 msgid "Processing events"
 msgstr "Eventos do processamento"
 
-#: upload/templates/upload/documents/inspect/history.html:18
-#: upload/templates/upload/reports/detail.html:66
-msgid "Filter"
-msgstr "Filtrar"
-
-#: upload/templates/upload/documents/inspect/history.html:22
+#: upload/templates/upload/documents/inspect/history.html:36
 msgid ""
 "Completion refers to each task. Publication availability is shown separately"
 " in the overview."
@@ -4349,24 +4955,25 @@ msgstr ""
 "A conclusão se refere a cada tarefa. A disponibilidade da publicação é "
 "apresentada separadamente na visão geral."
 
-#: upload/templates/upload/documents/inspect/history.html:39
+#: upload/templates/upload/documents/inspect/history.html:53
 msgid "Review assignment"
 msgstr "Atribuição de análise"
 
-#: upload/templates/upload/documents/inspect/history.html:49
+#: upload/templates/upload/documents/inspect/history.html:63
 msgid "Previous assignee"
 msgstr "Responsável anterior"
 
-#: upload/templates/upload/documents/inspect/history.html:62
+#: upload/templates/upload/documents/inspect/history.html:76
+#: upload/templates/upload/documents/inspect/publication_diagnostic.html:11
 #: upload/templates/upload/reports/result.html:92
 msgid "Technical details"
 msgstr "Detalhes técnicos"
 
-#: upload/templates/upload/documents/inspect/history.html:65
+#: upload/templates/upload/documents/inspect/history.html:79
 msgid "Technical name"
 msgstr "Nome técnico"
 
-#: upload/templates/upload/documents/inspect/history.html:72
+#: upload/templates/upload/documents/inspect/history.html:86
 msgid "No events match this filter."
 msgstr "Nenhum evento corresponde a este filtro."
 
@@ -4375,12 +4982,12 @@ msgid "Current situation"
 msgstr "Situação atual"
 
 #: upload/templates/upload/documents/inspect/overview.html:29
-#: upload/templates/upload/documents/publication_cell.html:7
+#: upload/templates/upload/documents/publication_cell.html:12
 msgid "Open QA"
 msgstr "Abrir QA"
 
 #: upload/templates/upload/documents/inspect/overview.html:41
-#: upload/templates/upload/documents/publication_cell.html:18
+#: upload/templates/upload/documents/publication_cell.html:24
 msgid "Open in Production"
 msgstr "Abrir em Produção"
 
@@ -4388,36 +4995,30 @@ msgstr "Abrir em Produção"
 msgid "Correction request"
 msgstr "Solicitação de correção"
 
-#: upload/templates/upload/documents/inspect/overview.html:87
-msgid "Report review"
-msgstr "Revisão dos relatórios"
-
-#: upload/templates/upload/documents/inspect/overview.html:89
+#: upload/templates/upload/documents/inspect/overview.html:85
+#: upload/templates/upload/documents/inspect/overview.html:104
 msgid "View reports"
 msgstr "Ver relatórios"
 
-#: upload/templates/upload/documents/inspect/overview.html:94
+#: upload/templates/upload/documents/inspect/overview.html:102
+msgid "Report review"
+msgstr "Revisão dos relatórios"
+
+#: upload/templates/upload/documents/inspect/overview.html:109
 msgid "Review will be available after report generation finishes."
 msgstr "A revisão ficará disponível após a geração dos relatórios."
 
-#: upload/templates/upload/documents/inspect/overview.html:98
+#: upload/templates/upload/documents/inspect/overview.html:113
+#: upload/templates/upload/reports/detail.html:99
 msgid "Review pending"
 msgstr "Revisão pendente"
 
-#: upload/templates/upload/documents/inspect/overview.html:102
+#: upload/templates/upload/documents/inspect/overview.html:117
+#: upload/templates/upload/reports/detail.html:99
 msgid "Review completed"
 msgstr "Revisão concluída"
 
-msgid "Save and go to next"
-msgstr "Salvar e ir ao próximo"
-
-msgid "Review completed. The validation results have not been changed."
-msgstr "Revisão concluída. Os resultados da validação não foram alterados."
-
-msgid "Confirm completion after reviewing all pages of this report."
-msgstr "Confirme a conclusão após revisar todas as páginas deste relatório."
-
-#: upload/templates/upload/documents/inspect/overview.html:108
+#: upload/templates/upload/documents/inspect/overview.html:123
 msgid ""
 "Open the validation reports to review the findings and record your "
 "responses."
@@ -4425,27 +5026,31 @@ msgstr ""
 "Abra os relatórios de validação para revisar os apontamentos e registrar "
 "suas respostas."
 
-#: upload/templates/upload/documents/inspect/overview.html:124
+#: upload/templates/upload/documents/inspect/overview.html:139
 #: upload/templates/upload/reports/result.html:27
 #: upload/templates/upload/reports/result.html:75
 msgid "File"
 msgstr "Arquivo"
 
-#: upload/templates/upload/documents/inspect/overview.html:130
+#: upload/templates/upload/documents/inspect/overview.html:145
 msgid "Date"
 msgstr "Data"
 
-#: upload/templates/upload/documents/inspect/overview.html:143
+#: upload/templates/upload/documents/inspect/overview.html:158
 msgid "Latest decision"
 msgstr "Última decisão"
 
-#: upload/templates/upload/documents/inspect/overview.html:145
+#: upload/templates/upload/documents/inspect/overview.html:160
 msgid "View history"
 msgstr "Ver histórico"
 
-#: upload/templates/upload/documents/inspect/overview.html:157
+#: upload/templates/upload/documents/inspect/overview.html:172
 msgid "No decisions recorded."
 msgstr "Nenhuma decisão registrada."
+
+#: upload/templates/upload/documents/inspect/publication_diagnostic.html:5
+msgid "Publication details"
+msgstr "Detalhes da publicação"
 
 #: upload/templates/upload/documents/inspect/summary.html:3
 msgid "Validation summary"
@@ -4459,7 +5064,7 @@ msgstr[0] "%(total)s resultado"
 msgstr[1] "%(total)s resultados"
 
 #: upload/templates/upload/documents/inspect/validations.html:8
-#: upload/wagtail_hooks.py:627
+#: upload/wagtail_hooks.py:430
 msgid "Package validations"
 msgstr "Validações de pacote"
 
@@ -4499,7 +5104,7 @@ msgid "Pending"
 msgstr "Pendente"
 
 #: upload/templates/upload/documents/inspect/validations.html:101
-#: upload/templates/upload/reports/detail.html:39
+#: upload/templates/upload/reports/detail.html:40
 #, python-format
 msgid "%(display_total)s check with result OK"
 msgid_plural "%(display_total)s checks with result OK"
@@ -4507,7 +5112,7 @@ msgstr[0] "%(display_total)s verificação com resultado OK"
 msgstr[1] "%(display_total)s verificações com resultado OK"
 
 #: upload/templates/upload/documents/inspect/validations.html:114
-#: upload/templates/upload/reports/detail.html:40
+#: upload/templates/upload/reports/detail.html:41
 msgid ""
 "This report lists successful checks. Warnings and issues appear in the other"
 " reports."
@@ -4515,9 +5120,23 @@ msgstr ""
 "Este relatório reúne as verificações bem-sucedidas. Avisos e problemas "
 "aparecem nos demais relatórios."
 
+#: upload/templates/upload/documents/publication_cell.html:7
+#: upload/templates/upload/documents/publication_cell.html:19
+msgid "View reason"
+msgstr "Ver motivo"
+
+#: upload/templates/upload/documents/publication_cell.html:7
+#: upload/templates/upload/documents/publication_cell.html:19
+msgid "Failed"
+msgstr "Falhou"
+
 #: upload/templates/upload/documents/sections.html:2
 msgid "Document sections"
 msgstr "Seções do documento"
+
+#: upload/templates/upload/documents/title_cell.html:7
+msgid "Published version preserved; change in progress"
+msgstr "Versão publicada preservada; alteração em andamento"
 
 #: upload/templates/upload/documents/toolbar.html:3
 msgid "Document actions"
@@ -4527,45 +5146,44 @@ msgstr "Ações do documento"
 msgid "Refresh"
 msgstr "Atualizar"
 
-#: upload/templates/upload/documents/toolbar.html:18
-#: upload/templates/upload/submissions/actions_cell.html:8
-msgid "Download"
-msgstr "Baixar"
-
-#: upload/templates/upload/reports/detail.html:33
+#: upload/templates/upload/reports/detail.html:34
 msgid "All validation reports"
 msgstr "Todos os relatórios de validação"
 
-#: upload/templates/upload/reports/detail.html:56
+#: upload/templates/upload/reports/detail.html:57
 #: upload/templates/upload/reports/result.html:104
 msgid "Response"
 msgstr "Resposta"
 
-#: upload/templates/upload/reports/detail.html:72
+#: upload/templates/upload/reports/detail.html:73
 #, python-format
 msgid "Showing %(first)s–%(last)s of %(total)s result"
 msgid_plural "Showing %(first)s–%(last)s of %(total)s results"
 msgstr[0] "Exibindo %(first)s–%(last)s de %(total)s resultado"
 msgstr[1] "Exibindo %(first)s–%(last)s de %(total)s resultados"
 
-#: upload/templates/upload/reports/detail.html:90
+#: upload/templates/upload/reports/detail.html:91
 msgid "No results match these filters."
 msgstr "Nenhum resultado corresponde a estes filtros."
 
-#: upload/templates/upload/reports/detail.html:92
+#: upload/templates/upload/reports/detail.html:93
 msgid "No results are available yet."
 msgstr "Nenhum resultado está disponível ainda."
 
-#: upload/templates/upload/reports/detail.html:97
-msgid "Save responses"
-msgstr "Salvar respostas"
+#: upload/templates/upload/reports/detail.html:106
+msgid "Save"
+msgstr "Salvar"
+
+#: upload/templates/upload/reports/detail.html:107
+msgid "Save and go to next"
+msgstr "Salvar e ir ao próximo"
 
 #: upload/templates/upload/reports/result.html:12
 msgid "Reference"
 msgstr "Referência"
 
 #: upload/templates/upload/reports/result.html:20
-#: upload/tests/test_report_presentation.py:65
+#: upload/tests/test_report_presentation.py:42
 #, python-format
 msgid "Approximate line: %(line)s"
 msgstr "Linha aproximada: %(line)s"
@@ -4583,29 +5201,30 @@ msgid "Found value"
 msgstr "Valor encontrado"
 
 #: upload/templates/upload/reports/state.html:9
-#: upload/tests/test_report_presentation.py:101
+#: upload/tests/test_report_presentation.py:78
 msgid "Issues found"
 msgstr "Com apontamentos"
 
 #: upload/templates/upload/reports/state.html:12
-#: upload/tests/test_report_presentation.py:102
+#: upload/tests/test_report_presentation.py:79
 msgid "Warnings found"
 msgstr "Com avisos"
 
 #: upload/templates/upload/reports/state.html:15
-#: upload/tests/test_report_presentation.py:103
+#: upload/tests/test_report_presentation.py:80
 msgid "No issues found"
 msgstr "Sem apontamentos"
 
-#: upload/templates/upload/reports/state.html:18
+#: upload/templates/upload/reports/state.html:21
 msgid "Needs review"
 msgstr "Requer análise"
 
-#: upload/templates/upload/reports/state.html:21
+#: upload/templates/upload/reports/state.html:24
 msgid "No results available"
 msgstr "Sem resultados disponíveis"
 
-#: upload/templates/upload/submissions/actions_cell.html:2 upload/views.py:332
+#: upload/templates/upload/submissions/actions_cell.html:2
+#: upload/views/submissions.py:51
 msgid "View documents"
 msgstr "Ver documentos"
 
@@ -4613,8 +5232,8 @@ msgstr "Ver documentos"
 msgid "Download ZIP"
 msgstr "Baixar ZIP"
 
-#: upload/templates/upload/submissions/actions_cell.html:6 upload/views.py:128
-#: upload/wagtail_hooks.py:304
+#: upload/templates/upload/submissions/actions_cell.html:6
+#: upload/views/reports.py:96 upload/wagtail_hooks.py:213
 msgid "Documents"
 msgstr "Documentos"
 
@@ -4623,159 +5242,255 @@ msgid "Uploading…"
 msgstr "Enviando…"
 
 #: upload/templates/upload/submissions/create.html:13
-#: upload/wagtail_hooks.py:273 upload/wagtail_hooks.py:277
+#: upload/wagtail_hooks.py:182 upload/wagtail_hooks.py:186
 msgid "Upload package"
 msgstr "Enviar pacote"
 
-#: upload/templatetags/upload_tags.py:22
-#: upload/tests/test_report_presentation.py:151
+#: upload/templatetags/upload_tags.py:17
+#: upload/tests/test_report_presentation.py:129
 msgid "Not provided"
 msgstr "Não informado"
 
-#: upload/templatetags/upload_tags.py:25
-#: upload/tests/test_report_presentation.py:152
+#: upload/templatetags/upload_tags.py:20
+#: upload/tests/test_report_presentation.py:130
 msgid "Empty value"
 msgstr "Valor vazio"
 
-#: upload/validation/html_validation.py:22
-msgid "Web page `{}` does not exist"
-msgstr "A página web `{}` não existe"
+#: upload/validation/article_changes.py:49
+msgid "An article XML is required."
+msgstr "É necessário um XML de artigo."
 
-#: upload/validation/html_validation.py:29
-#: upload/validation/rendition_validation.py:23
-msgid "It was expected to find `{}` in {} ({})"
-msgstr "Era esperado encontrar `{}` em {} ({})"
+#: upload/validation/article_changes.py:62
+msgid "Missing article metadata."
+msgstr "Faltam os metadados do artigo."
 
-#: upload/validation/rendition_validation.py:30
-msgid "It was expected to find `{}` in XML ({})"
-msgstr "Era esperado encontrar `{}` no XML ({})"
+#: upload/validation/article_changes.py:70
+msgid "Unsupported change type."
+msgstr "Tipo de alteração não permitido."
 
-#: upload/views.py:243
-msgid "Responses saved. The validation results have not been changed."
-msgstr "Respostas salvas. Os resultados da validação não foram alterados."
+#: upload/validation/article_changes.py:86
+msgid "A document DOI is required."
+msgstr "É necessário informar o DOI do documento."
 
-#: upload/views.py:277
+#: upload/validation/article_changes.py:89
+msgid "Original and notice must have distinct DOIs."
+msgstr "O original e o aviso devem ter DOIs diferentes."
+
+#: upload/validation/article_changes.py:92
+msgid "Incorrect notice article-type."
+msgstr "O tipo de documento do aviso está incorreto."
+
+#: upload/validation/article_changes.py:117
+#, python-format
+msgid "Missing direct DOI relationship: %s."
+msgstr "Falta o vínculo direto por DOI: %s."
+
+#: upload/validation/article_changes.py:123
+msgid "The notice must cover all original languages."
+msgstr "O aviso deve contemplar todos os idiomas do original."
+
+#: upload/validation/article_changes.py:131
+#: upload/validation/article_changes.py:144
+msgid "Unsafe package path."
+msgstr "O pacote contém um caminho de arquivo inválido."
+
+#: upload/validation/article_changes.py:169
+msgid "A translation needs a language for its PDF."
+msgstr "A tradução precisa indicar o idioma de seu PDF."
+
+#: upload/validation/article_changes.py:179
+#, python-format
+msgid "Missing document PDF: %s."
+msgstr "Falta o PDF do documento: %s."
+
+#: upload/views/changes.py:53 upload/views/decisions.py:49
+msgid "Saving…"
+msgstr "Salvando…"
+
+#: upload/views/changes.py:83
+msgid "Document change requested."
+msgstr "Alteração do documento solicitada."
+
+#: upload/views/decisions.py:48
 msgid "Save assignment"
 msgstr "Salvar atribuição"
 
-#: upload/views.py:295
+#: upload/views/decisions.py:66
 msgid "Review assignment saved."
 msgstr "Responsável pela análise atualizado."
 
-#: upload/views.py:307 upload/views.py:388 upload/views.py:469
-#: upload/views.py:532 upload/views.py:724
-msgid "Operation not available"
-msgstr "Operação não disponível"
-
-#: upload/views.py:327
-msgid ""
-"Package received. Processing runs in the background. Follow its progress in "
-"Documents."
-msgstr ""
-"Pacote recebido. O processamento ocorre em segundo plano. Consulte o "
-"andamento em \"Documentos\"."
-
-#: upload/views.py:354
-msgid "Success ..."
-msgstr "Sucesso ..."
-
-#: upload/views.py:386
+#: upload/views/decisions.py:71
 msgid "Decision recorded successfully"
 msgstr "Decisão registrada com sucesso"
 
-#: upload/views.py:387
+#: upload/views/decisions.py:72
 msgid "Unable to complete the operation. Check the form and try again."
 msgstr ""
 "Não foi possível concluir a operação. Confira o formulário e tente "
 "novamente."
 
-#: upload/views.py:431
+#: upload/views/decisions.py:73 upload/views/publication.py:26
+#: upload/views/publication.py:109 upload/views/reports.py:330
+#: upload/views/submissions.py:26
+msgid "Operation not available"
+msgstr "Operação não disponível"
+
+#: upload/views/decisions.py:116
 msgid "Package journal was not identified in the system or is not registered"
 msgstr ""
 "A revista do pacote não foi identificada no sistema ou não está cadastrada"
 
-#: upload/views.py:441
+#: upload/views/decisions.py:126
 msgid "Package issue was not identified in the system or is not registered"
 msgstr ""
 "O fascículo do pacote não foi identificado no sistema ou não está cadastrado"
 
-#: upload/views.py:488
-msgid "No failed publication attempt is available to retry."
-msgstr "Não há tentativa de publicação com falha para repetir."
-
-#: upload/views.py:499
-msgid "Publish this document in Production?"
-msgstr "Publicar este documento em Produção?"
-
-msgid "Publish this document in QA?"
-msgstr "Publicar este documento em QA?"
-
-#: upload/views.py:526
-msgid "Publication retry scheduled."
-msgstr "Nova tentativa de publicação agendada."
-
-#: upload/views.py:537 upload/views.py:664 upload/views.py:683
-msgid "Package not informed"
-msgstr "Pacote não informado"
-
-#: upload/views.py:552
-msgid ""
-"The ZIP has already been received. Submit the validation responses to "
-"determine whether the document needs corrections or can proceed with "
-"processing."
-msgstr ""
-"O ZIP já foi recebido. Envie as respostas à validação para determinar se o "
-"documento precisa de correções ou pode prosseguir com o processamento."
-
-#: upload/views.py:566
-msgid "Validation responses processed. Check the document status."
-msgstr "Respostas à validação processadas. Confira a situação do documento."
-
-#: upload/views.py:573
-msgid "The XML package needs review and comment"
-msgstr "O pacote XML precisa de revisão e comentário"
-
-#: upload/views.py:580
-msgid "Package deposit failed due to errors"
-msgstr "O depósito do pacote falhou devido a erros"
-
-#: upload/views.py:584
-msgid "Correct package based on report and resubmit"
-msgstr "Corrija o pacote com base no relatório e envie novamente"
-
-#: upload/views.py:660
+#: upload/views/decisions.py:149
 msgid "You do not have permission to assign packages."
 msgstr "Você não tem permissão para atribuir pacotes."
 
-#: upload/views.py:678
+#: upload/views/decisions.py:153 upload/views/documents.py:524
+#: upload/views/reports.py:335
+msgid "Package not informed"
+msgstr "Pacote não informado"
+
+#: upload/views/documents.py:56
+msgid "Publication task for QA"
+msgstr "Tarefa de publicação em QA"
+
+#: upload/views/documents.py:57
+msgid "Publication task for Production"
+msgstr "Tarefa de publicação em Produção"
+
+#: upload/views/documents.py:58
+msgid "Send article page to storage"
+msgstr "Envio da página do artigo ao armazenamento"
+
+#: upload/views/documents.py:59
+msgid "Send XML to storage"
+msgstr "Envio do XML ao armazenamento"
+
+#: upload/views/documents.py:60
+msgid "Send package files to storage"
+msgstr "Envio dos arquivos do pacote ao armazenamento"
+
+#: upload/views/documents.py:61
+msgid "Save package file"
+msgstr "Gravação do arquivo do pacote"
+
+#: upload/views/documents.py:62
+msgid "Request document identifiers"
+msgstr "Solicitação dos identificadores do documento"
+
+#: upload/views/documents.py:63
+msgid "Prepare publication"
+msgstr "Preparação da publicação"
+
+#: upload/views/documents.py:64
+msgid "Register or update SPS package"
+msgstr "Registrar ou atualizar pacote SPS"
+
+#: upload/views/documents.py:65
+msgid "Check XML changes"
+msgstr "Verificar alterações no XML"
+
+#: upload/views/documents.py:66
+msgid "Record workflow decision"
+msgstr "Registro da decisão do fluxo"
+
+#: upload/views/documents.py:67
+msgid "Register document in Upload"
+msgstr "Registro do documento no Upload"
+
+#: upload/views/documents.py:68
+msgid "Register document in Core"
+msgstr "Registro do documento no Core"
+
+#: upload/views/documents.py:146
+msgid ""
+"Documents from this ZIP are not available yet. Processing runs in the "
+"background. Refresh shortly."
+msgstr ""
+"Os documentos deste ZIP ainda não estão disponíveis. O processamento ocorre "
+"em segundo plano. Atualize a página em instantes."
+
+#: upload/views/documents.py:214
+msgid "Publish and check availability"
+msgstr "Publicar e verificar disponibilidade"
+
+#: upload/views/documents.py:219
+msgid "Task completed"
+msgstr "Tarefa concluída"
+
+#: upload/views/documents.py:229
+msgid "Processing failed"
+msgstr "Falha no processamento"
+
+#: upload/views/documents.py:239
+msgid "Status unavailable"
+msgstr "Situação não identificada"
+
+#: upload/views/documents.py:519
 msgid "You do not have permission to archive packages."
 msgstr "Você não tem permissão para arquivar pacotes."
 
-#: upload/views.py:696
+#: upload/views/documents.py:537
 msgid "Archive package"
 msgstr "Arquivar pacote"
 
-#: upload/views.py:697
+#: upload/views/documents.py:538
 msgid "Confirm archiving package '{}'?"
 msgstr "Confirma o arquivamento do pacote '{}'?"
 
-#: upload/views.py:707
+#: upload/views/documents.py:548
 msgid "Package was archived."
 msgstr "O pacote foi arquivado."
 
-#: upload/views.py:711
+#: upload/views/documents.py:552
 msgid "Unable to archive package which status = {}."
 msgstr "Não foi possível arquivar o pacote cujo estado = {}."
 
-#: upload/views.py:735 upload/views.py:769
+#: upload/views/publication.py:50
+msgid "No failed publication attempt is available to retry."
+msgstr "Não há tentativa de publicação com falha para repetir."
+
+#: upload/views/publication.py:59
+msgid "Retry publication"
+msgstr "Tentar publicar novamente"
+
+#: upload/views/publication.py:62
+msgid ""
+"The previous request may have been received. Check the destination before "
+"confirming another publication."
+msgstr ""
+"A solicitação anterior pode ter sido recebida. Confira o destino antes de "
+"confirmar outra publicação."
+
+#: upload/views/publication.py:69
+msgid "Publish this document in Production?"
+msgstr "Publicar este documento em Produção?"
+
+#: upload/views/publication.py:71
+msgid "Publish this document in QA?"
+msgstr "Publicar este documento em QA?"
+
+#: upload/views/publication.py:73 upload/views/submissions.py:96
+msgid "Yes"
+msgstr "Sim"
+
+#: upload/views/publication.py:97
+msgid "Publication retry scheduled."
+msgstr "Nova tentativa de publicação agendada."
+
+#: upload/views/publication.py:120 upload/views/publication.py:156
 msgid "No packages selected."
 msgstr "Nenhum pacote selecionado."
 
-#: upload/views.py:744 upload/views.py:778
+#: upload/views/publication.py:129 upload/views/publication.py:165
 msgid "One or more packages are outside your scope."
 msgstr "Um ou mais pacotes estão fora do seu escopo de acesso."
 
-#: upload/views.py:756
+#: upload/views/publication.py:141
 #, python-format
 msgid "Republication of %(count)d package scheduled for %(website)s website."
 msgid_plural ""
@@ -4784,607 +5499,144 @@ msgstr[0] "Republicação de %(count)d pacote agendada para o site %(website)s."
 msgstr[1] ""
 "Republicação em lote de %(count)d pacotes agendada para o site %(website)s."
 
-#: upload/views.py:760
+#: upload/views/publication.py:147
 msgid "all"
 msgstr "todos"
 
-#: upload/wagtail_hooks.py:163
+#: upload/views/reports.py:273
+msgid "Review completed. The validation results have not been changed."
+msgstr "Revisão concluída. Os resultados da validação não foram alterados."
+
+#: upload/views/reports.py:275
+msgid "Responses saved. The validation results have not been changed."
+msgstr "Respostas salvas. Os resultados da validação não foram alterados."
+
+#: upload/views/reports.py:297
+msgid "Success ..."
+msgstr "Sucesso ..."
+
+#: upload/views/reports.py:350
 msgid ""
-"Documents from this ZIP are not available yet. Processing runs in the "
-"background. Refresh shortly."
+"The ZIP has already been received. Submit the validation responses to "
+"determine whether the document needs corrections or can proceed with "
+"processing."
 msgstr ""
-"Os documentos deste ZIP ainda não estão disponíveis. O processamento ocorre "
-"em segundo plano. Atualize a página em instantes."
+"O ZIP já foi recebido. Envie as respostas à validação para determinar se o "
+"documento precisa de correções ou pode prosseguir com o processamento."
 
-#: upload/wagtail_hooks.py:246
-msgid "Packages"
-msgstr "Pacotes"
+#: upload/views/reports.py:364
+msgid "Validation responses processed. Check the document status."
+msgstr "Respostas à validação processadas. Confira a situação do documento."
 
-#: upload/wagtail_hooks.py:261 upload/wagtail_hooks.py:323
-msgid "Actions"
-msgstr "Ações"
+#: upload/views/reports.py:371
+msgid "The XML package needs review and comment"
+msgstr "O pacote XML precisa de revisão e comentário"
 
-#: upload/wagtail_hooks.py:320
-msgid "Document versions"
-msgstr "Versões do documento"
+#: upload/views/reports.py:378
+msgid "Package deposit failed due to errors"
+msgstr "O depósito do pacote falhou devido a erros"
 
-msgid "Published version preserved; change in progress"
-msgstr "Versão publicada preservada; alteração em andamento"
+#: upload/views/reports.py:382
+msgid "Correct package based on report and resubmit"
+msgstr "Corrija o pacote com base no relatório e envie novamente"
 
-msgid "Information"
-msgstr "Informação"
-
-msgid "Failed"
-msgstr "Falhou"
-
-msgid "Publication"
-msgstr "Publicação"
-
-#: upload/wagtail_hooks.py:322
-msgid "Updated"
-msgstr "Atualização"
-
-#: upload/wagtail_hooks.py:390
-msgid "Quality review"
-msgstr "Análise de qualidade"
-
-#: upload/wagtail_hooks.py:515
-msgid "XML issues"
-msgstr "Problemas XML"
-
-#: upload/wagtail_hooks.py:539
-msgid "XML results"
-msgstr "Resultados XML"
-
-#: upload/wagtail_hooks.py:572
-msgid "XML OK"
-msgstr "XML OK"
-
-#: upload/wagtail_hooks.py:653
-msgid "Package results"
-msgstr "Resultados de pacote"
-
-#: upload/wagtail_hooks.py:770
-msgid "Workflow"
-msgstr "Fluxo de trabalho"
-
-#: upload/wagtail_hooks.py:780
-msgid "Reports"
-msgstr "Relatórios"
-
-#: upload/wagtail_hooks.py:791
-msgid "Technical lookup"
-msgstr "Consulta técnica"
-
-#: upload/wagtail_hooks.py:798
-msgid "Settings"
-msgstr "Configurações"
-
-#: article/choices.py:25
-msgid "Received"
-msgstr "Recebido"
-
-#: article/choices.py:27
-msgid "Cancelled"
-msgstr "Cancelado"
-
-#: article/forms.py:73
-msgid "Change requests must be saved through the request workflow"
-msgstr ""
-"As solicitações de alteração devem ser salvas pelo fluxo de solicitações"
-
-#: article/models.py:1250
-msgid "Published original XML"
-msgstr "XML original publicado"
-
-#: article/models.py:1283
-msgid "Inform the article to change"
-msgstr "Informe o artigo a ser alterado"
-
-#: article/models.py:1299
-msgid "This article already has an active change request"
-msgstr "Este artigo já tem uma solicitação de alteração ativa"
-
-#: article/models.py:1309
-msgid "Only pending requests can be cancelled"
-msgstr "Somente solicitações pendentes podem ser canceladas"
-
-#: upload/admin_buttons.py:107 upload/change_views.py:19
-#: upload/change_views.py:52 upload/document_views.py:44
-msgid "Request document change"
-msgstr "Solicitar alteração"
-
-#: upload/article_changes.py:71 upload/article_changes.py:74
-msgid "The submitted XML identifies more than one article."
-msgstr "O XML enviado identifica mais de um artigo."
-
-#: upload/article_changes.py:88
+#: upload/views/submissions.py:46
 msgid ""
-"The original article needs an active, compatible change request before "
-"reception."
+"Package received. Processing runs in the background. Follow its progress in "
+"Documents."
 msgstr ""
-"O artigo original precisa de uma solicitação de alteração ativa e compatível"
-" antes do recebimento."
+"Pacote recebido. O processamento ocorre em segundo plano. Consulte o "
+"andamento em \"Documentos\"."
 
-#: upload/article_changes.py:97
-msgid "This change request already has a submission in progress."
-msgstr "Esta solicitação de alteração já tem uma submissão em andamento."
-
-#: upload/article_changes.py:135
-msgid ""
-"The published XML could not be verified. The previous submission was "
-"preserved."
-msgstr ""
-"Não foi possível verificar o XML publicado. A submissão anterior foi "
-"preservada."
-
-#: upload/article_changes.py:143
-msgid "The original journal must have registered ISSNs."
-msgstr "A revista do artigo original deve ter ISSNs cadastrados."
-
-#: upload/article_changes.py:156
-msgid "The notice and updated original must belong to the authorized journal."
-msgstr "O aviso e o original atualizado devem pertencer à revista autorizada."
-
-#: upload/article_changes.py:175
-msgid "Change documents must be received in one submitted package."
-msgstr ""
-"Os documentos de alteração devem ser recebidos em um único pacote enviado."
-
-#: upload/article_changes.py:186 upload/article_changes.py:197
-msgid "This submission no longer belongs to an active change request."
-msgstr ""
-"Esta submissão não pertence mais a uma solicitação de alteração ativa."
-
-#: upload/article_changes.py:228
-msgid "An authorized depositor is required."
-msgstr "É necessário um depositante autorizado."
-
-#: upload/article_changes.py:236
-msgid "The depositor is not authorized for the original article."
-msgstr "O depositante não está autorizado para o artigo original."
-
-#: upload/article_changes.py:267
-msgid "A change notice must identify its original article by DOI."
-msgstr "Um aviso de alteração deve identificar seu artigo original pelo DOI."
-
-#: upload/article_changes.py:274
-msgid "Submit the updated original XML together with its change notice."
-msgstr "Envie o XML original atualizado junto com seu aviso de alteração."
-
-#: upload/article_changes.py:282
-msgid "The notice must refer to an already public original article."
-msgstr "O aviso deve se referir a um artigo original já público."
-
-#: upload/article_changes.py:288
-msgid ""
-"The notice type does not match the active request on the original article."
-msgstr ""
-"O tipo de aviso não corresponde à solicitação ativa do artigo original."
-
-#: upload/article_changes.py:297
-msgid "Keep the previously published original filename in the change package."
-msgstr ""
-"Mantenha o nome do arquivo original publicado anteriormente no pacote de "
-"alteração."
-
-#: upload/article_changes.py:317
-msgid "A submitted document has conflicting change roles."
-msgstr "Um documento enviado tem funções de alteração conflitantes."
-
-#: upload/article_changes.py:329
-msgid ""
-"This request requires both a change notice and the updated original, in XML "
-"and PDF."
-msgstr ""
-"Esta solicitação exige tanto um aviso de alteração quanto o original "
-"atualizado, em XML e PDF."
-
-#: upload/choices.py:128
-msgid "Updated original"
-msgstr "Original atualizado"
-
-#: upload/choices.py:129
-msgid "Change notice"
-msgstr "Aviso de alteração"
-
-#: upload/controller.py:181 upload/controller.py:188
-msgid "Article change package"
-msgstr "Pacote de alteração do artigo"
-
-#: upload/controller.py:392
-msgid "The depositor is not authorized for the registered article."
-msgstr "O depositante não está autorizado para o artigo cadastrado."
-
-#: upload/controller.py:419
-msgid "The received original differs from the authorized article."
-msgstr "O original recebido difere do artigo autorizado."
-
-#: upload/controller.py:428
-msgid ""
-"The public article needs an active, compatible change request before "
-"reception."
-msgstr ""
-"O artigo público precisa de uma solicitação de alteração ativa e compatível "
-"antes do recebimento."
-
-#: upload/forms.py:98
-msgid ""
-"Describe the requested change. Errata, addenda and retractions require a "
-"notice and the updated original document (XML/PDF)."
-msgstr ""
-"Descreva a alteração solicitada. Erratas, adendos e retratações exigem um "
-"aviso e o documento original atualizado (XML/PDF)."
-
-#: upload/models.py:323
-msgid "Article change requests"
-msgstr "Solicitações de alteração do artigo"
-
-#: upload/models.py:328
-msgid "Change package role"
-msgstr "Função no pacote de alteração"
-
-#: upload/models.py:741
-msgid "Republish the latest public submission, not a previous version."
-msgstr "Republique a última submissão pública, não uma versão anterior."
-
-#: upload/models.py:747
-msgid "Publication requires the current, received article change request."
-msgstr "A publicação exige a solicitação atual de alteração do artigo, já recebida."
-
-#: upload/models.py:754
-msgid ""
-"Approve the notice and all updated originals before publication in "
-"Production."
-msgstr ""
-"Aprove o aviso e todos os originais atualizados antes da publicação em "
-"Produção."
-
-#: upload/templates/upload/changes/request.html:12
-msgid ""
-"This request does not change the published document or its publication "
-"status. Submit the corrected content separately for review."
-msgstr ""
-"Esta solicitação não altera o documento publicado nem sua situação de "
-"publicação. Envie o conteúdo corrigido separadamente para avaliação."
-
-#: upload/templates/upload/documents/change_requests.html:3
-#: upload/templates/upload/documents/change_requests.html:4
-msgid "Document change requests"
-msgstr "Solicitações de alteração do documento"
-
-#: upload/templates/upload/documents/change_requests.html:16
-msgid "Change request history"
-msgstr "Histórico de solicitações de alteração"
-
-#: upload/change_views.py:83
-msgid "Document change requested."
-msgstr "Alteração do documento solicitada."
-
-msgid "Published, awaiting access verification"
-msgstr "Publicado, aguardando verificação de acesso"
-
-msgid "The previous request may have been received. Check the destination before confirming another publication."
-msgstr "A solicitação anterior pode ter sido recebida. Confira o destino antes de confirmar outra publicação."
-
-msgid "Reprocess"
-msgstr "Reprocessar"
-
-msgid "Try processing"
-msgstr "Tentar processamento"
-
-msgid "Process the existing ZIP again without creating a new submission?"
-msgstr "Processar novamente o ZIP existente sem criar um novo envio?"
-
+#: upload/views/submissions.py:77
 msgid "No interrupted processing is available to retry."
 msgstr "Não há processamento interrompido para retomar."
 
-msgid "The submitted ZIP is no longer available."
-msgstr "O ZIP enviado não está mais disponível."
+#: upload/views/submissions.py:94
+msgid "Process the existing ZIP again without creating a new submission?"
+msgstr "Processar novamente o ZIP existente sem criar um novo envio?"
 
+#: upload/views/submissions.py:129
 msgid "Processing retry scheduled."
 msgstr "Nova tentativa de processamento agendada."
 
-msgid ""
-"A newer version of this document has already been accepted. Open the latest "
-"document instead."
-msgstr ""
-"Uma versão mais recente deste documento já foi recebida. Abra o envio mais "
-"recente."
+#: upload/wagtail_hooks.py:155
+msgid "Packages"
+msgstr "Pacotes"
 
-msgid ""
-"This document is already published in Production. Open the original document"
-" and choose \"Request document change\" before sending a compatible "
-"replacement."
-msgstr ""
-"Este documento já está publicado em Produção. Abra o documento original e "
-"registre uma solicitação em \"Solicitar alteração\" para continuar o "
-"processamento deste envio."
+#: upload/wagtail_hooks.py:170 upload/wagtail_hooks.py:232
+msgid "Actions"
+msgstr "Ações"
 
-msgid "Open related document"
-msgstr "Abrir relacionado"
+#: upload/wagtail_hooks.py:231
+msgid "Updated"
+msgstr "Atualização"
 
-msgid "Open original document"
-msgstr "Abrir documento original"
+#: upload/wagtail_hooks.py:350
+msgid "XML issues"
+msgstr "Problemas XML"
 
-msgid "No safe technical details were recorded."
-msgstr "Nenhum detalhe técnico seguro foi registrado."
+#: upload/wagtail_hooks.py:374
+msgid "XML results"
+msgstr "Resultados XML"
 
-msgid "Journal publication"
-msgstr "Publicação da revista"
+#: upload/wagtail_hooks.py:407
+msgid "XML OK"
+msgstr "XML OK"
 
-msgid "Issue publication"
-msgstr "Publicação do fascículo"
+#: upload/wagtail_hooks.py:456
+msgid "Package results"
+msgstr "Resultados de pacote"
 
-msgid "Article publication"
-msgstr "Publicação do artigo"
+#: upload/wagtail_hooks.py:514
+msgid "Workflow"
+msgstr "Fluxo de trabalho"
 
-msgid "Connection"
-msgstr "Conexão"
+#: upload/wagtail_hooks.py:535
+msgid "Technical lookup"
+msgstr "Consulta técnica"
 
-msgid "Authentication"
-msgstr "Autenticação"
+msgid "Findings"
+msgstr "Apontamentos"
 
-msgid "Publication files"
-msgstr "Arquivos da publicação"
+msgid "Will fix"
+msgstr "Vai corrigir"
 
-msgid "The publication failed, but its cause could not be determined."
-msgstr "A publicação falhou, mas não foi possível determinar a causa."
+msgid "Disagrees"
+msgstr "Discorda"
 
-msgid "Check the destination and ask support to review this attempt before retrying."
-msgstr "Verifique o destino e peça ao suporte para revisar esta tentativa antes de tentar novamente."
+msgid "Impossible to fix"
+msgstr "Impossível corrigir"
 
-msgid "Publication succeeded, but the availability check failed."
-msgstr "A publicação foi concluída, mas a verificação de disponibilidade falhou."
+msgid "Unanswered"
+msgstr "Sem resposta"
 
-msgid "Wait a few minutes and check availability again. If the pages remain unavailable, contact support."
-msgstr "Aguarde alguns minutos e verifique a disponibilidade novamente. Se as páginas continuarem indisponíveis, contate o suporte."
+msgid "Other results"
+msgstr "Outros resultados"
 
-msgid "The destination refused authentication or permission."
-msgstr "O destino recusou a autenticação ou a permissão."
+msgid "Working"
+msgstr "Em trabalho"
 
-msgid "Ask an administrator to check the destination credentials and permissions before retrying."
-msgstr "Peça a um administrador para verificar as credenciais e permissões do destino antes de tentar novamente."
+msgid "Awaiting new package"
+msgstr "Aguardando novo pacote"
 
-msgid "Publication succeeded and availability was confirmed."
-msgstr "A publicação foi concluída e a disponibilidade foi confirmada."
+msgid "No pending work"
+msgstr "Sem trabalho pendente"
 
-msgid "No further action is required."
-msgstr "Nenhuma outra ação é necessária."
+msgid "Depublished"
+msgstr "Despublicado"
 
-msgid "Publication succeeded, but availability is not yet confirmed."
-msgstr "A publicação foi concluída, mas a disponibilidade ainda não foi confirmada."
+msgid "Send a new package after making the corrections you indicated."
+msgstr "Envie um novo pacote depois de fazer as correções que você indicou."
 
-msgid "Wait a few minutes and check availability again."
-msgstr "Aguarde alguns minutos e verifique a disponibilidade novamente."
+msgid "Awaiting publication decision"
+msgstr "Aguardando decisão de publicação"
 
-msgid "The destination did not respond in time; publication could not be confirmed."
-msgstr "O destino não respondeu a tempo; não foi possível confirmar a publicação."
+msgid "Response waived"
+msgstr "Resposta dispensada"
 
-msgid "Check whether the document is available at the destination before retrying. The request may have been received."
-msgstr "Verifique se o documento está disponível no destino antes de tentar novamente. A solicitação pode ter sido recebida."
+msgid "This report no longer requires a response for this version. The document awaits a new package."
+msgstr "Este relatório não precisa mais ser respondido nesta versão. O documento aguarda um novo pacote."
 
-msgid "A connection to the destination could not be established."
-msgstr "Não foi possível estabelecer uma conexão com o destino."
-
-msgid "Try again later. If this continues, ask an administrator to check connectivity and destination configuration."
-msgstr "Tente novamente mais tarde. Se isso continuar, peça a um administrador para verificar a conectividade e a configuração do destino."
-
-msgid "The destination rejected the publication data."
-msgstr "O destino rejeitou os dados da publicação."
-
-msgid "Review the package validation results and publication metadata before trying again."
-msgstr "Revise os resultados da validação do pacote e os metadados da publicação antes de tentar novamente."
-
-msgid "The publication conflicts with data already at the destination."
-msgstr "A publicação conflita com dados já existentes no destino."
-
-msgid "Ask support to compare the existing destination record before retrying."
-msgstr "Peça ao suporte para comparar o registro existente no destino antes de tentar novamente."
-
-msgid "The destination service reported an internal failure."
-msgstr "O serviço de destino informou uma falha interna."
-
-msgid "Try again later. If the problem persists, contact the destination administrator."
-msgstr "Tente novamente mais tarde. Se o problema persistir, contate o administrador do destino."
-
-msgid "A required publication file was not found."
-msgstr "Um arquivo necessário para a publicação não foi encontrado."
-
-msgid "Check that the package contains the required files before retrying."
-msgstr "Verifique se o pacote contém os arquivos necessários antes de tentar novamente."
-
-msgid "Publication not confirmed"
-msgstr "Publicação não confirmada"
-
-msgid "Published, but access verification failed"
-msgstr "Publicado, mas a verificação de acesso falhou"
-
-msgid "Publication not started"
-msgstr "Publicação não iniciada"
-
-msgid "Production publication was not started because QA publication was not confirmed."
-msgstr "A publicação em Produção não foi iniciada porque a publicação em QA não foi confirmada."
-
-msgid "Review the QA result before trying to publish in Production."
-msgstr "Revise o resultado em QA antes de tentar publicar em Produção."
-
-msgid "No Production request was recorded in this attempt."
-msgstr "Nenhuma solicitação para Produção foi registrada nesta tentativa."
-
-msgid "Publication details"
-msgstr "Detalhes da publicação"
-
-msgid "View reason"
-msgstr "Ver motivo"
-
-msgid "A document DOI is required."
-msgstr "É necessário informar o DOI do documento."
-
-msgid "A translation needs a language for its PDF."
-msgstr "A tradução precisa indicar o idioma de seu PDF."
-
-msgid "An article XML is required."
-msgstr "É necessário um XML de artigo."
-
-msgid "Document authorship changed. Review the updated authors."
-msgstr "A autoria do documento mudou. Confira os autores atualizados."
-
-msgid "Document identity"
-msgstr "Identificação do documento"
-
-msgid "Incorrect notice article-type."
-msgstr "O tipo de documento do aviso está incorreto."
-
-msgid "Missing article metadata."
-msgstr "Faltam os metadados do artigo."
-
-#, python-format
-msgid "Missing direct DOI relationship: %s."
-msgstr "Falta o vínculo direto por DOI: %s."
-
-#, python-format
-msgid "Missing document PDF: %s."
-msgstr "Falta o PDF do documento: %s."
-
-msgid "Original and notice must have distinct DOIs."
-msgstr "O original e o aviso devem ter DOIs diferentes."
-
-msgid "The notice must cover all original languages."
-msgstr "O aviso deve contemplar todos os idiomas do original."
-
-msgid "The submitted collection does not match the registered document."
-msgstr "A coleção informada não corresponde à do documento cadastrado."
-
-msgid "The submitted identifiers refer to different documents."
-msgstr "Os identificadores informados correspondem a documentos diferentes."
-
-msgid "Unsafe package path."
-msgstr "O pacote contém um caminho de arquivo inválido."
-
-msgid "Unsupported change type."
-msgstr "Tipo de alteração não permitido."
-#: upload/wagtail_hooks.py:693
-msgid "Error management"
-msgstr "Gestão de erros"
-
-#: article/templates/article/report/data_availability.html:43
-msgid "Clear"
-msgstr "Limpar"
-
-#: core/wagtail_hooks.py
-msgid "Catalog"
-msgstr "Catálogo"
-
-#: core/wagtail_hooks.py
-msgid "Site files"
-msgstr "Arquivos do site"
-
-#: core/wagtail_hooks.py
-msgid "Wagtail reports"
-msgstr "Relatórios do Wagtail"
-
-#: core/wagtail_hooks.py
-msgid "System administration"
-msgstr "Administração do sistema"
-
-#: migration/wagtail_hooks.py
-msgid "Classic site migration"
-msgstr "Migração do site clássico"
-
-#: migration/wagtail_hooks.py
-msgid "Migrated journals"
-msgstr "Revistas migradas"
-
-#: migration/wagtail_hooks.py
-msgid "Migrated issues"
-msgstr "Fascículos migrados"
-
-#: migration/wagtail_hooks.py
-msgid "Migrated articles"
-msgstr "Artigos migrados"
-
-#: migration/wagtail_hooks.py
-msgid ".id records"
-msgstr "Registros .id"
-
-#: proc/wagtail_hooks.py
-msgid "Migration problem reports"
-msgstr "Relatório de problemas da migração"
-
-#: proc/wagtail_hooks.py
-msgid "Journal processes"
-msgstr "Processos de revistas"
-
-#: proc/wagtail_hooks.py
-msgid "Issue processes"
-msgstr "Processos de fascículos"
-
-#: proc/wagtail_hooks.py
-msgid "Article processes"
-msgstr "Processos de artigos"
-
-#: pid_provider/wagtail_hooks.py
-msgid "PID records"
-msgstr "Registros de PID"
-
-#: pid_provider/wagtail_hooks.py
-msgid "Alternative PIDs"
-msgstr "PIDs alternativos"
-
-#: pid_provider/wagtail_hooks.py
-msgid "PID v2 corrections"
-msgstr "Correções de PID v2"
-
-#: pid_provider/wagtail_hooks.py
-msgid "PID registration history"
-msgstr "Histórico de registros"
-
-#: pid_provider/wagtail_hooks.py
-msgid "PID provider settings"
-msgstr "Configuração do provedor de PID"
-
-#: collection/wagtail_hooks.py
-msgid "QA and public sites"
-msgstr "Sites QA e públicos"
-
-#: files_storage/wagtail_hooks.py
-msgid "MinIO storage"
-msgstr "Armazenamento MinIO"
-
-#: django_celery_beat/wagtail_hooks.py
-msgid "Scheduled tasks"
-msgstr "Tarefas agendadas"
-
-#: team/wagtail_hooks.py
-msgid "Teams and access"
-msgstr "Equipes e acessos"
-
-#: proc/wagtail_hooks.py
-msgctxt "admin menu"
-msgid "Processing"
-msgstr "Processamento"
-
-#: core/wagtail_hooks.py
-msgid "Shared settings"
-msgstr "Configurações compartilhadas"
-
-#: migration/wagtail_hooks.py
-msgid "Migrated records"
-msgstr "Registros migrados"
-
-#: migration/wagtail_hooks.py
-msgid "Source files and data"
-msgstr "Arquivos e dados de origem"
-
-#: migration/wagtail_hooks.py
-msgid "Source data"
-msgstr "Dados de origem"
-
-#: migration/wagtail_hooks.py
-msgid "Diagnostics"
-msgstr "Diagnóstico"
-
-#: article/wagtail_hooks.py
-msgid "Article URLs"
-msgstr "URLs dos artigos"
+msgid "Reports still pending will not require a response for this version."
+msgstr "Os relatórios ainda pendentes não precisarão ser respondidos nesta versão."

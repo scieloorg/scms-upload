@@ -17,8 +17,12 @@ DEPENDENCY_PUBLICATION = {
 }
 
 
-def check_article_is_published(article, website):
-    """Consulta o XML do artigo para verificar sua presença no site."""
+def check_article_is_published(article, website, collection=None):
+    """
+    Consulta o XML do artigo para verificar sua presença no site.
+
+    collection: coleção do site; o acrônimo do periódico depende dela
+    """
     try:
         languages = sorted(article.article_langs)
         if not languages:
@@ -29,13 +33,25 @@ def check_article_is_published(article, website):
             return False
         query = urlencode({"format": "xml", "lang": languages[0]})
         article_url = (
-            f"{website.url.rstrip('/')}/j/{article.journal.journal_acron}"
+            f"{website.url.rstrip('/')}/j/{article.journal.get_acron(collection)}"
             f"/a/{article.pid_v3}/?{query}"
         )
         return bool(fetch_data(article_url))
     except Exception as e:
         logging.exception(e)
         return False
+
+
+def get_article_in_collection(manager, collection):
+    """
+    Article da coleção (PackageInCollection) ou, sem ele, o Article do
+    pacote
+    """
+    try:
+        return manager.in_collection(collection).article or manager.article
+    except Exception as e:
+        logging.exception(e)
+        return manager.article
 
 
 def ensure_published_dependency(
@@ -115,7 +131,11 @@ def publish_article_on_collection_websites(
         if not qa_published:
             try:
                 qa_website = WebSiteConfiguration.get(collection=collection, purpose=QA)
-                qa_published = check_article_is_published(manager.article, qa_website)
+                qa_published = check_article_is_published(
+                    get_article_in_collection(manager, collection),
+                    qa_website,
+                    collection,
+                )
                 if not qa_published:
                     resp = destination_result(
                         QA, {"completed": False}, collection.acron
@@ -216,6 +236,7 @@ def publish_article_on_website(
                 force_update=True,
                 content_type="article",
                 bundle_id=issue_proc.bundle_id,
+                collection=collection,
             )
             return {**response, "stage": stage}
     except Exception as error:

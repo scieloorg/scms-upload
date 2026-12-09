@@ -5,25 +5,38 @@ import pytest
 from django.http import Http404
 from django.test import RequestFactory
 from django.urls import reverse
+from wagtail.admin.widgets import Button
 
 from collection.models import Collection
 from journal.models import Journal, JournalCollection, OfficialJournal
 from team.management.commands.create_user_groups import Command
 from team.models import CollectionTeamMember, JournalTeamMember, TeamRole
 from upload import choices
+from upload.admin_buttons import get_package_action_buttons
 from upload.models import Package, UploadProcResult
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
+    destination_result,
     record_publication_results,
 )
 from upload.views.publication import retry_publication
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "status, purpose, expected_state",
+    [
+        (choices.PACKAGE_STATUS_READY_TO_PUBLISH, "PUBLIC", "blocked"),
+        (choices.PACKAGE_STATUS_PENDING_CORRECTION, "QA", "failed"),
+    ],
+)
 def test_publication_failure_and_retry_keep_authorization(
     client,
     django_user_model,
     django_capture_on_commit_callbacks,
+    status,
+    purpose,
+    expected_state,
 ):
     Command().handle(stdout=StringIO(), sync_users=False)
     user = django_user_model.objects.create_user(username="coordinator", is_staff=True)
@@ -53,25 +66,31 @@ def test_publication_failure_and_retry_keep_authorization(
     package = Package.objects.create(
         creator=user,
         journal=journal,
-        status=choices.PS_READY_TO_PUBLISH,
-        qa_decision=choices.PS_READY_TO_PUBLISH,
+        status=status,
+        qa_decision=status,
     )
     attempt = UploadProcResult.create(
-        user, package, f"{PUBLICATION_ATTEMPT_PREFIX} scl ['PUBLIC']"
+        user, package, f"{PUBLICATION_ATTEMPT_PREFIX} scl {[purpose]}"
+    )
+    responses = (
+        [destination_result("QA", {"completed": False})] if purpose == "QA" else []
     )
     attempt.finish(
         user,
         completed=False,
         detail={
-            "websites": ["PUBLIC"],
+            "websites": [purpose],
             "state": "failed",
-            "publication": record_publication_results(["PUBLIC"], []),
+            "publication": record_publication_results([purpose], responses),
         },
     )
 
-    assert package.publication_situation("PUBLIC")["state"] == "blocked"
+    assert package.publication_situation(purpose)["state"] == expected_state
     client.force_login(user)
     url = reverse("upload:retry_publication")
+    button_url = f"{url}?package_id={package.pk}"
+    buttons = get_package_action_buttons(user, package, Button)
+    assert button_url in {button.url for button in buttons}
 
     with patch(
         "upload.views.publication.task_upload_workflow_publish_article.apply_async"
@@ -80,15 +99,17 @@ def test_publication_failure_and_retry_keep_authorization(
         enqueue.assert_not_called()
         with django_capture_on_commit_callbacks(execute=True):
             assert client.post(url, {"package_id": package.pk}).status_code == 302
-        assert enqueue.call_args.kwargs["kwargs"]["websites"] == ["PUBLIC"]
+        assert enqueue.call_args.kwargs["kwargs"]["websites"] == [purpose]
         assert enqueue.call_count == 1
         client.post(url, {"package_id": package.pk})
         assert enqueue.call_count == 1
     package.refresh_from_db()
 
-    assert package.qa_decision == choices.PS_READY_TO_PUBLISH
+    assert package.qa_decision == status
     assert package.public_ws_status == choices.UNRELEASED
-    assert package.publication_situation("PUBLIC")["state"] == "queued"
+    assert package.publication_situation(purpose)["state"] == "queued"
+    buttons = get_package_action_buttons(user, package, Button)
+    assert button_url not in {button.url for button in buttons}
     membership.is_active_member = False
     membership.save()
 

@@ -7,12 +7,12 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
-from upload.models import Package, UploadProcResult, choices
+from upload import choices
+from upload.flow_checks import get_publication_retry
+from upload.models import Package, UploadProcResult
 from upload.permissions import PUBLISH_PACKAGE, REPUBLISH_PACKAGE
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
-    PUBLICATION_BLOCKED,
-    PUBLICATION_FAILED,
     PUBLICATION_QUEUED,
     PUBLICATION_UNCONFIRMED,
 )
@@ -36,21 +36,14 @@ def retry_publication(request):
         pk=package_id,
     )
     destination = reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
-    purpose = "PUBLIC" if package.status == choices.PS_READY_TO_PUBLISH else "QA"
-    situation = package.publication_situation(purpose)
-    if package.status not in (
-        choices.PS_READY_TO_PREVIEW,
-        choices.PS_READY_TO_PUBLISH,
-    ) or situation["state"] not in (
-        PUBLICATION_FAILED,
-        PUBLICATION_BLOCKED,
-        PUBLICATION_UNCONFIRMED,
-    ):
+    retry = get_publication_retry(package)
+    if retry is None:
         messages.error(
             request, _("No failed publication attempt is available to retry.")
         )
         return redirect(destination)
 
+    purpose, situation = retry
     if request.method != "POST":
         return render(
             request,
@@ -76,6 +69,16 @@ def retry_publication(request):
             },
         )
 
+    # somente as coleções que não confirmaram a publicação
+    collection_websites = package.get_pending_collection_websites([purpose])
+    if package.get_pending_publication_collections(purpose) == set():
+        # todas as coleções confirmaram: conclui a publicação do pacote
+        package.update_publication_stage(purpose, True)
+        messages.success(
+            request, _("The publication was confirmed in all the collections.")
+        )
+        return redirect(destination)
+
     attempt = UploadProcResult.create(
         request.user,
         package,
@@ -91,6 +94,11 @@ def retry_publication(request):
                 "username": request.user.username,
                 "upload_package_id": package.pk,
                 "websites": [purpose],
+                # o site público somente nas coleções cujas regras permitem
+                # ou em que o artigo já está publicado, e nunca de novo na
+                # coleção que já confirmou a publicação
+                "collection_websites": collection_websites,
+                "retry": True,
             },
         )
     )

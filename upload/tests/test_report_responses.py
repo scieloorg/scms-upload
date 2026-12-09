@@ -1,9 +1,16 @@
 import pytest
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 
+from team.models import CollectionTeamMember, TeamRole
 from upload import choices
-from upload.models import PkgValidationResult, ValidationReport, XMLError, XMLErrorReport
+from upload.models import (
+    Package,
+    PkgValidationResult,
+    ValidationReport,
+    XMLError,
+    XMLErrorReport,
+)
 
 
 def test_responses_only_save_the_filtered_page(
@@ -121,6 +128,45 @@ def test_responses_reject_wip_and_report_changed(
     assert result.reaction == choices.ER_REACTION_FIX
 
 
+def test_analyst_cannot_change_completed_producer_responses(
+    report_scope, client, report_factory, result_factory, django_user_model
+):
+    analyst = django_user_model.objects.create_user(username="collection-manager")
+    CollectionTeamMember.objects.create(
+        user=analyst,
+        collection=report_scope.collection,
+        role=TeamRole.MANAGER,
+        creator=report_scope.superuser,
+    )
+    report = report_factory(XMLErrorReport)
+    finding = result_factory(report, XMLError)
+    producer = report_scope.company_user
+    report.save_responses(
+        {finding.pk: choices.ER_REACTION_FIX}, producer, complete_review=True
+    )
+    client.force_login(analyst)
+    report_url = reverse("upload:xml_error_report", args=[report.pk])
+    edit_url = reverse("wagtailsnippets_upload_xmlerrorreport:edit", args=[report.pk])
+
+    assert analyst.has_perm("upload.change_xmlerrorreport")
+    response = client.get(report_url)
+    assert response.status_code == 200
+    assert response.context["form"] is None
+
+    responses = {finding.pk: choices.ER_REACTION_NOT_TO_FIX}
+    denied_url = reverse("wagtailadmin_home")
+    assert client.post(
+        report_url, {f"reaction_{finding.pk}": responses[finding.pk]}
+    ).url == denied_url
+    assert client.get(edit_url).url == denied_url
+    assert client.post(edit_url, {"xml_producer_ack": False}).url == denied_url
+    with pytest.raises(PermissionDenied):
+        report.save_responses(responses, analyst)
+
+    finding.refresh_from_db()
+    assert (finding.reaction, finding.updated_by) == (choices.ER_REACTION_FIX, producer)
+
+
 def test_restarting_a_report_preserves_findings_from_other_reports(
     report_scope, report_factory, result_factory
 ):
@@ -144,3 +190,152 @@ def test_restarting_a_report_preserves_findings_from_other_reports(
     assert (
         PkgValidationResult.objects.get(pk=retained.pk).message == "Authorship changed"
     )
+
+
+@pytest.mark.parametrize(
+    "answer, expected",
+    [
+        (choices.ER_REACTION_FIX, choices.DOCUMENT_WORK_STATUS_WORKING),
+        (
+            choices.ER_REACTION_NOT_TO_FIX,
+            choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS,
+        ),
+    ],
+)
+def test_last_report_completion_determines_document_work(
+    report_scope, client, report_factory, result_factory, answer, expected
+):
+    package = report_scope.package_1
+    package.status = choices.PACKAGE_STATUS_PREVIEW
+    package.qa_ws_status = choices.PUBLISHED
+    package.save(update_fields=["status", "qa_ws_status"])
+    first, last = [report_factory(XMLErrorReport) for _ in range(2)]
+    first_finding = result_factory(first, XMLError)
+    last_finding = result_factory(last, XMLError)
+    producer = report_scope.company_user
+
+    first.save_responses(
+        {first_finding.pk: choices.ER_REACTION_NOT_TO_FIX}, producer, complete_review=True
+    )
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_WORKING
+    listing = reverse("wagtailsnippets_upload_package:list")
+    client.force_login(report_scope.analyst_user)
+    assert package in client.get(listing, {"queue": "all"}).context["object_list"]
+    assert package not in client.get(listing, {"queue": "review"}).context["object_list"]
+
+    client.force_login(producer)
+    response = client.post(
+        reverse("upload:xml_error_report", args=[last.pk]),
+        {f"reaction_{last_finding.pk}": answer, "complete_review": "on"},
+    )
+
+    assert response.status_code == 302
+    package.refresh_from_db()
+    assert (package.work_status, package.qa_ws_status) == (expected, choices.PUBLISHED)
+
+    client.force_login(report_scope.analyst_user)
+    review = client.get(listing, {"queue": "review"}).context["object_list"]
+    assert (package in review) is (
+        expected == choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS
+    )
+
+
+def test_manual_finalization_waives_pending_reviews_after_declaring_correction(
+    client, report_scope, report_factory, result_factory
+):
+    package = report_scope.package_1
+    package.status = choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
+    package.save(update_fields=["status"])
+    report = report_factory(XMLErrorReport)
+    report.xml_producer_ack = None
+    report.save(update_fields=["xml_producer_ack"])
+    finding = result_factory(report, XMLError)
+    producer = report_scope.company_user
+    client.force_login(producer)
+    url = reverse("upload:finish_deposit")
+
+    response = client.post(url, {"package_id": package.pk})
+
+    assert response.status_code == 302
+    package.refresh_from_db()
+    assert package.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
+
+    report.save_responses({finding.pk: choices.ER_REACTION_NOT_TO_FIX}, producer)
+    client.post(url, {"package_id": package.pk})
+    package.refresh_from_db()
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_WORKING
+    assert not package.xml_review_closed_for_resubmission
+
+    completed = report_factory(XMLErrorReport)
+    contested = result_factory(completed, XMLError)
+    completed.save_responses(
+        {contested.pk: choices.ER_REACTION_NOT_TO_FIX}, producer, complete_review=True
+    )
+    unanswered = result_factory(report_factory(XMLErrorReport), XMLError)
+    report.save_responses({finding.pk: choices.ER_REACTION_FIX}, producer)
+    package.refresh_from_db()
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_WORKING
+
+    response = client.post(url, {"package_id": package.pk})
+
+    assert response.status_code == 302
+    package.refresh_from_db()
+    assert package.status == choices.PACKAGE_STATUS_PENDING_CORRECTION
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+    assert not package.is_error_review_finished
+
+    report.refresh_from_db()
+    completed.refresh_from_db()
+    finding.refresh_from_db()
+    unanswered.refresh_from_db()
+    assert report.review_is_waived
+    assert report.xml_producer_ack is None
+    assert completed.xml_producer_ack is True
+    assert not completed.review_is_waived
+    assert finding.reaction == choices.ER_REACTION_FIX
+    assert finding.updated_by == producer
+    assert unanswered.updated_by is None
+
+    report_url = reverse("upload:xml_error_report", args=[report.pk])
+    detail = client.get(report_url)
+    assert detail.status_code == 200
+    assert not detail.context["can_respond"]
+    assert "Response waived" in detail.content.decode()
+    assert client.post(
+        report_url, {f"reaction_{finding.pk}": choices.ER_REACTION_NOT_TO_FIX}
+    ).status_code == 302
+    with pytest.raises(PermissionDenied):
+        report.save_responses({finding.pk: choices.ER_REACTION_NOT_TO_FIX}, producer)
+
+    overview = client.get(
+        reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
+    )
+    assert overview.context["pending_review_count"] == 0
+    assert overview.context["completed_review_count"] == 1
+    assert overview.context["waived_review_count"] == 2
+
+
+def test_manual_finalization_ignores_reports_outside_the_review(
+    report_scope, report_factory, result_factory, monkeypatch
+):
+    package = report_scope.package_1
+    producer = report_scope.company_user
+    reviewed = report_factory(XMLErrorReport)
+    finding = result_factory(reviewed, XMLError)
+    reviewed.save_responses(
+        {finding.pk: choices.ER_REACTION_NOT_TO_FIX}, producer, complete_review=True
+    )
+    report_factory(XMLErrorReport)
+    unfinished = report_factory(XMLErrorReport, creation=choices.REPORT_CREATION_NONE)
+    result_factory(
+        unfinished, XMLError, reaction=choices.ER_REACTION_FIX, updated_by=producer
+    )
+    decisions = []
+    monkeypatch.setattr(
+        Package, "process_system_decision", lambda self, task: decisions.append(self.pk)
+    )
+
+    assert package.is_error_review_finished
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS
+    assert package.finish_deposit(task_upload_workflow_publish_article=None)
+    assert decisions == [package.pk]

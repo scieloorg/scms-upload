@@ -98,14 +98,14 @@ def populate_package_scope(scope):
     scope.package_1 = Package.objects.create(
         pkg_zip=scope.pkg_zip_1,
         journal=scope.journal_1,
-        status=choices.PS_VALIDATED_WITH_ERRORS,
+        status=choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
         creator=scope.company_user,
         file=fake_file,
     )
 
     scope.package_2 = Package.objects.create(
         journal=scope.journal_2,
-        status=choices.PS_VALIDATED_WITH_ERRORS,
+        status=choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
         creator=scope.unrelated_user,
         file=fake_file,
     )

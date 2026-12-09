@@ -9,6 +9,9 @@ from article.choices import (
 )
 
 PUBLICATION_ATTEMPT_PREFIX = "Publish article and check availability"
+# coleções (e sites de cada uma) para as quais a publicação foi despachada:
+# a publicação do pacote no site é concluída quando todas confirmam
+PUBLICATION_DISPATCH = "Dispatch publication to collections"
 PUBLICATION_QUEUED = "queued"
 PUBLICATION_RUNNING = "running"
 PUBLICATION_FAILED = "failed"

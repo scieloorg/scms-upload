@@ -175,13 +175,13 @@ class PackageDecisionForm(CoreAdminModelForm):
 
         allowed_decisions = set()
         if user_can_act_on_package(self.for_user, REQUEST_CORRECTION, self.instance):
-            allowed_decisions.add(choices.PS_PENDING_CORRECTION)
+            allowed_decisions.add(choices.PACKAGE_STATUS_PENDING_CORRECTION)
         if user_can_act_on_package(self.for_user, PUBLISH_PACKAGE, self.instance):
             allowed_decisions.update(
                 (
-                    choices.PS_READY_TO_PREVIEW,
-                    choices.PS_READY_TO_PUBLISH,
-                    choices.PS_DEPUBLISHED,
+                    choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+                    choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+                    choices.PACKAGE_STATUS_DEPUBLISHED,
                 )
             )
 
@@ -190,7 +190,7 @@ class PackageDecisionForm(CoreAdminModelForm):
                 value,
                 (
                     _("Republish on QA website")
-                    if value == choices.PS_READY_TO_PREVIEW
+                    if value == choices.PACKAGE_STATUS_READY_TO_PREVIEW
                     and self.instance.qa_ws_status == choices.PUBLISHED
                     else label
                 ),
@@ -206,18 +206,18 @@ class PackageDecisionForm(CoreAdminModelForm):
         )
 
         if not self.for_user.is_superuser and decision in (
-            choices.PS_READY_TO_PREVIEW,
-            choices.PS_READY_TO_PUBLISH,
+            choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+            choices.PACKAGE_STATUS_READY_TO_PUBLISH,
         ):
             linked_queryset = scope_package_queryset(
                 linked_queryset, self.for_user, permission=PUBLISH_PACKAGE
             )
 
-        if decision != choices.PS_PENDING_CORRECTION:
+        if decision != choices.PACKAGE_STATUS_PENDING_CORRECTION:
             self.fields["correction_assignee"].disabled = True
         if decision not in (
-            choices.PS_READY_TO_PREVIEW,
-            choices.PS_READY_TO_PUBLISH,
+            choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+            choices.PACKAGE_STATUS_READY_TO_PUBLISH,
         ) or not user_can_act_on_package(self.for_user, PUBLISH_PACKAGE, self.instance):
             for field in (
                 "linked",
@@ -233,7 +233,7 @@ class PackageDecisionForm(CoreAdminModelForm):
         self.fields["correction_assignee"].queryset = candidates
         responsible_id = (
             self.instance.assignee_id
-            if self.instance.status == choices.PS_PENDING_CORRECTION
+            if self.instance.status == choices.PACKAGE_STATUS_PENDING_CORRECTION
             else self.instance.creator_id
         )
         if candidates.filter(pk=responsible_id).exists():
@@ -252,13 +252,7 @@ class PackageDecisionForm(CoreAdminModelForm):
         if not decision:
             self.add_error("qa_decision", _("Choose an action for this document"))
 
-        if (
-            self.data.get(self.add_prefix("qa_decision"))
-            == choices.PS_PENDING_QA_DECISION
-        ):
-            self.add_error(None, _("Use Delegate review to assign a reviewer."))
-
-        if decision == choices.PS_PENDING_CORRECTION:
+        if decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
             if not (cleaned_data.get("qa_comment") or "").strip():
                 self.add_error(
                     "qa_comment", _("Justify your decision about the package")
@@ -278,7 +272,7 @@ class PackageDecisionForm(CoreAdminModelForm):
         ).first()
 
     def _set_assignee(self, package):
-        if package.qa_decision == choices.PS_PENDING_CORRECTION:
+        if package.qa_decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
             package.assignee = self.cleaned_data["correction_assignee"]
         else:
             package.assignee = None

@@ -77,6 +77,8 @@ def test_reception_keeps_the_registered_article_for_both_identity_sources(
             "upload.controller.pp.is_registered_xml_with_pre",
             return_value={"v3": article.pid_v3},
         ) as provider,
+        # as coleções do pacote são testadas em test_reception_collections
+        patch("upload.controller._identify_collections"),
     ):
         response = _check_article_and_journal(
             scope.package_1, document, scope.superuser
@@ -85,7 +87,7 @@ def test_reception_keeps_the_registered_article_for_both_identity_sources(
     assert response["article"] == article
     assert response["v3"] == article.pid_v3
     assert response["package_category"] == choices.PC_UPDATE
-    assert response["package_status"] == choices.PS_ENQUEUED_FOR_VALIDATION
+    assert response["package_status"] == choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION
     assert provider.call_count == (0 if identity_source == "xml" else 1)
 
 

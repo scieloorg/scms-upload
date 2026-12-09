@@ -3,6 +3,7 @@ import logging
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -20,6 +21,7 @@ from upload.admin_buttons import (
 from upload.forms import ReportResponsesForm
 from upload.models import (
     BaseXMLValidationResult,
+    Package,
     XMLError,
     XMLErrorReport,
     XMLInfoReport,
@@ -58,6 +60,7 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
             isinstance(self.report, XMLErrorReport)
             and self.policy.user_has_permission(request.user, "change")
             and self.report.creation == choices.REPORT_CREATION_DONE
+            and not self.report.is_review_read_only_for(request.user)
         )
 
         self.results = self.report.validation_results.order_by("pk")
@@ -320,6 +323,19 @@ class ValidationReportEditView(XMLInfoReportEditView):
 
 
 class XMLErrorReportEditView(XMLInfoReportEditView):
+    def get_object(self, queryset=None):
+        report = super().get_object(queryset)
+        if report.is_review_read_only_for(self.request.user):
+            raise PermissionDenied
+        return report
+
+    @transaction.atomic
+    def form_valid(self, form):
+        if self.object.package_id:
+            Package.objects.select_for_update().get(pk=self.object.package_id)
+        self.get_object(self.get_queryset().select_for_update())
+        return super().form_valid(form)
+
     def get_package_url(self):
         report = self.object
         return (
@@ -343,18 +359,28 @@ def finish_deposit(request):
         pk=package_id,
     )
 
+    if package.xml_review_closed_for_resubmission:
+        return redirect("wagtailsnippets_upload_package:inspect", pk=package_id)
+
     if request.method != "POST":
         return render(
             request,
             "upload/admin/package/confirm_action.html",
             {
-                "title": _("Submit validation responses"),
+                "title": _("Submit responses"),
                 "message": _(
                     "The ZIP has already been received. Submit the validation responses "
                     "to determine whether the document needs corrections or can proceed "
                     "with processing."
                 ),
-                "submit_label": _("Submit validation responses"),
+                "warning": (
+                    _(
+                        "Reports still pending will not require a response for this version."
+                    )
+                    if package.has_declared_xml_corrections
+                    else None
+                ),
+                "submit_label": _("Submit responses"),
                 "package": package,
                 "cancel_url": reverse(
                     "wagtailsnippets_upload_package:inspect", args=[package_id]
@@ -367,6 +393,9 @@ def finish_deposit(request):
             request, _("Validation responses processed. Check the document status.")
         )
         return redirect("wagtailsnippets_upload_package:list")
+
+    if package.xml_review_closed_for_resubmission:
+        return redirect("wagtailsnippets_upload_package:inspect", pk=package_id)
 
     if not package.is_error_review_finished:
         messages.error(

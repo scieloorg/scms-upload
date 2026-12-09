@@ -5,21 +5,17 @@ from article.authorization import can_request_article_change
 from article.choices import RCS_PENDING, RCS_RECEIVED
 from article.models import RequestArticleChange
 from upload import choices
-from upload.authorization import user_can_act_on_package
+from upload.authorization import user_can_act_on_package, user_can_decide_package
+from upload.flow_checks import get_publication_retry
 from upload.models import Package
 from upload.permission_policies import UploadModelPermissionPolicy
-from upload.permissions import FINISH_DEPOSIT, PUBLISH_PACKAGE, REQUEST_CORRECTION
-from upload.publication_results import (
-    PUBLICATION_BLOCKED,
-    PUBLICATION_FAILED,
-    PUBLICATION_UNCONFIRMED,
-)
+from upload.permissions import FINISH_DEPOSIT, PUBLISH_PACKAGE
 from upload.querysets import get_scoped_package_queryset
 
 DOCUMENT_SECTIONS = (
     ("overview", _("Overview")),
-    ("validations", _("Validations")),
     ("files", _("Files and data")),
+    ("validations", _("Validations")),
     ("history", _("History")),
 )
 
@@ -120,7 +116,12 @@ def get_package_action_buttons(
             get_scoped_package_queryset(user)
             .filter(name=package.name)
             .exclude(pk=package.pk)
-            .exclude(status__in=(choices.PS_UNEXPECTED, choices.PS_ARCHIVED))
+            .exclude(
+                status__in=(
+                    choices.PACKAGE_STATUS_UNEXPECTED,
+                    choices.PACKAGE_STATUS_ARCHIVED,
+                )
+            )
         )
         if package.article_id:
             originals = originals.filter(article_id=package.article_id)
@@ -162,17 +163,13 @@ def get_package_action_buttons(
 
     query = f"?package_id={package.pk}"
     if package.status in (
-        choices.PS_PENDING_CORRECTION,
-        choices.PS_PENDING_QA_DECISION,
-        choices.PS_VALIDATED_WITH_ERRORS,
-        choices.PS_PREVIEW,
-        choices.PS_READY_TO_PREVIEW,
-        choices.PS_READY_TO_PUBLISH,
-        choices.PS_PUBLISHED,
-    ) and (
-        user_can_act_on_package(user, REQUEST_CORRECTION, package)
-        or user_can_act_on_package(user, PUBLISH_PACKAGE, package)
-    ):
+        choices.PACKAGE_STATUS_PENDING_CORRECTION,
+        choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
+        choices.PACKAGE_STATUS_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+        choices.PACKAGE_STATUS_PUBLISHED,
+    ) and user_can_decide_package(user, package):
         buttons.append(
             button_class(
                 _("Record decision"),
@@ -187,19 +184,19 @@ def get_package_action_buttons(
 
     if (
         include_finish_deposit
-        and package.status == choices.PS_VALIDATED_WITH_ERRORS
         and user_can_act_on_package(user, FINISH_DEPOSIT, package)
+        and package.can_finish_deposit
     ):
         buttons.append(
             button_class(
-                _("Submit validation responses"),
+                _("Submit responses"),
                 icon_name="check",
                 url=reverse("upload:finish_deposit") + query,
                 priority=40,
             )
         )
 
-    if package.status == choices.PS_UNEXPECTED and user.has_perm(
+    if package.status == choices.PACKAGE_STATUS_UNEXPECTED and user.has_perm(
         "upload.change_package"
     ):
         buttons.append(
@@ -211,23 +208,17 @@ def get_package_action_buttons(
             )
         )
 
-    if package.status in (choices.PS_READY_TO_PREVIEW, choices.PS_READY_TO_PUBLISH):
-        purpose = "PUBLIC" if package.status == choices.PS_READY_TO_PUBLISH else "QA"
-        if user_can_act_on_package(
-            user, PUBLISH_PACKAGE, package
-        ) and package.publication_situation(purpose)["state"] in (
-            PUBLICATION_FAILED,
-            PUBLICATION_BLOCKED,
-            PUBLICATION_UNCONFIRMED,
-        ):
-            buttons.append(
-                button_class(
-                    _("Retry"),
-                    icon_name="rotate",
-                    url=reverse("upload:retry_publication") + query,
-                    priority=35,
-                )
+    if user_can_act_on_package(
+        user, PUBLISH_PACKAGE, package
+    ) and get_publication_retry(package):
+        buttons.append(
+            button_class(
+                _("Retry"),
+                icon_name="rotate",
+                url=reverse("upload:retry_publication") + query,
+                priority=35,
             )
+        )
 
     return buttons
 

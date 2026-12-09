@@ -8,7 +8,7 @@ from django.views.generic.edit import FormView
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 
 from core.users.permission_policies import TeamScopedEditView
-from upload.authorization import user_can_act_on_package
+from upload.authorization import user_can_act_on_package, user_can_decide_package
 from upload.forms import DelegateReviewForm
 from upload.models import Package, choices
 from upload.permissions import ASSIGN_PACKAGE, PUBLISH_PACKAGE, REQUEST_CORRECTION
@@ -74,6 +74,12 @@ class PackageDecisionEditView(TeamScopedEditView):
 
     page_subtitle = _("Record decision")
 
+    def get_object(self, queryset=None):
+        package = super().get_object(queryset)
+        if not user_can_decide_package(self.request.user, package):
+            raise PermissionDenied
+        return package
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(
@@ -96,10 +102,8 @@ class PackageDecisionEditView(TeamScopedEditView):
 
     def form_valid(self, form):
         decision = form.cleaned_data.get("qa_decision")
-        if decision == choices.PS_PENDING_CORRECTION:
+        if decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
             permission = REQUEST_CORRECTION
-        elif decision == choices.PS_PENDING_QA_DECISION:
-            raise PermissionDenied
         else:
             permission = PUBLISH_PACKAGE
         if not user_can_act_on_package(self.request.user, permission, form.instance):

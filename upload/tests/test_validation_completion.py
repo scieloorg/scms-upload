@@ -6,6 +6,7 @@ import pytest
 
 from config import celery_app
 from upload import choices, tasks
+from upload.models import Package
 
 
 @pytest.mark.django_db(transaction=True)
@@ -88,3 +89,30 @@ def test_reception_still_checks_the_pdf_declared_in_the_xml(report_scope, pdf_pr
         if pdf_present
         else choices.VALIDATION_RESULT_FAILURE
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("validation", ["content", "structure"])
+def test_validation_exception_interrupts_reception(django_user_model, validation):
+    user = django_user_model.objects.create_user(username="depositor")
+    package = Package.objects.create(
+        creator=user, status=choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION
+    )
+    if validation == "content":
+        task, validator = tasks.task_validate_xml_content, "XMLDataChecker"
+    else:
+        task, validator = tasks.task_validate_xml_structure, "StructureValidator"
+
+    with (
+        patch("upload.tasks.XMLWithPre.create", return_value=[Mock()]),
+        patch(
+            f"upload.tasks.{validator}", side_effect=RuntimeError("validation failed")
+        ),
+        pytest.raises(RuntimeError, match="validation failed"),
+    ):
+        task.run("unused.zip", "unused.xml", package.pk, None, None, None)
+
+    package.refresh_from_db()
+    assert package.has_interrupted_reception
+    failure = package.upload_proc_result.get(name="Package reception failed")
+    assert failure.detail["exception_message"] == "validation failed"

@@ -1,0 +1,272 @@
+"""
+A aprovação manual (decisão "pronto para publicar") respeita as regras de
+cada coleção do pacote: o pacote é publicado no site público somente nas
+coleções cujas regras o aceitam. Um artigo já publicado em uma coleção
+sempre pode ser atualizado nela, ainda que o pacote tenha defeitos.
+"""
+
+from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import Mock, PropertyMock, patch
+
+import pytest
+
+from article import choices as article_choices
+from article.models import Article, RequestArticleChange
+from collection.models import Collection
+from package.models import SPSPkg
+from upload import choices
+from upload.models import (
+    CollectionsUploadValidator,
+    Package,
+    UploadValidator,
+)
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def collections(admin_user):
+    return {
+        acron: Collection.objects.create(creator=admin_user, acron=acron)
+        for acron in ("psi", "scl")
+    }
+
+
+@pytest.fixture
+def package(admin_user):
+    """Pacote validado com erros toleráveis (10% de erros no XML)"""
+    sps_pkg = SPSPkg.objects.create(
+        creator=admin_user,
+        registered_in_core=True,
+        valid_texts=True,
+        valid_components=True,
+    )
+    article = Article.objects.create(creator=admin_user, sps_pkg=sps_pkg)
+    return Package.objects.create(
+        creator=admin_user,
+        article=article,
+        sps_pkg=sps_pkg,
+        status=choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
+        qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+        numbers={"total_validations": 10, "total_xml_issues": 1},
+        xml_errors_percentage=Decimal("10"),
+        xml_warnings_percentage=Decimal("0"),
+    )
+
+
+def _rules(collections, **publication_rules):
+    return CollectionsUploadValidator(
+        [
+            UploadValidator(collection=collections[acron], publication_rule=rule)
+            for acron, rule in sorted(publication_rules.items())
+        ]
+    )
+
+
+def _prepared(package, collections):
+    """Retorno de Package.prepare_sps_package: pacote preparado nas coleções"""
+    items = [
+        SimpleNamespace(
+            collection=collection,
+            collection_acron=acron,
+            is_linked_to_collection=True,
+            article=package.article,
+            sps_pkg=package.sps_pkg,
+        )
+        for acron, collection in sorted(collections.items())
+    ]
+    return items, []
+
+
+def _process_qa_decision(package, collections, rules, task):
+    with (
+        patch.object(
+            Package, "upload_validator", new_callable=PropertyMock,
+            return_value=rules,
+        ),
+        patch.object(
+            Package,
+            "get_collections",
+            return_value=[collections["psi"], collections["scl"]],
+        ),
+        patch.object(Package, "xml_with_pre", new_callable=PropertyMock),
+        patch.object(Package, "check_xml_changed", return_value=False),
+        patch.object(
+            Package,
+            "prepare_sps_package",
+            return_value=_prepared(package, collections),
+        ),
+    ):
+        return package.process_qa_decision(package.creator, task)
+
+
+def test_manual_approval_publishes_only_in_collections_whose_rules_accept_it(
+    package, collections
+):
+    # psi (estrita) exige a correção dos erros; scl (flexível) os tolera
+    rules = _rules(
+        collections,
+        psi=choices.STRICT_AUTO_PUBLICATION,
+        scl=choices.FLEXIBLE_AUTO_PUBLICATION,
+    )
+    task = Mock()
+
+    assert _process_qa_decision(package, collections, rules, task)
+
+    kwargs = task.apply_async.call_args.kwargs["kwargs"]
+    assert kwargs["websites"] == ["PUBLIC"]
+    assert kwargs["collection_websites"] == {"psi": [], "scl": ["PUBLIC"]}
+    operation = package.upload_proc_result.get(name="process_qa_decision")
+    assert operation.completed
+    assert operation.detail["public_collections"] == ["scl"]
+
+
+def test_collection_with_manual_rule_accepts_the_manual_approval(
+    package, collections
+):
+    rules = _rules(
+        collections,
+        psi=choices.MANUAL_PUBLICATION,
+        scl=choices.STRICT_AUTO_PUBLICATION,
+    )
+    task = Mock()
+
+    assert _process_qa_decision(package, collections, rules, task)
+
+    kwargs = task.apply_async.call_args.kwargs["kwargs"]
+    assert kwargs["collection_websites"] == {"psi": ["PUBLIC"], "scl": []}
+
+
+def test_manual_approval_is_refused_when_no_collection_rule_accepts_it(
+    package, collections
+):
+    rules = _rules(
+        collections,
+        psi=choices.STRICT_AUTO_PUBLICATION,
+        scl=choices.STRICT_AUTO_PUBLICATION,
+    )
+    task = Mock()
+
+    assert not _process_qa_decision(package, collections, rules, task)
+
+    task.apply_async.assert_not_called()
+    operation = package.upload_proc_result.get(name="process_qa_decision")
+    assert not operation.completed
+    assert operation.detail["public_collections"] == []
+    assert operation.detail["collection_decisions"]["psi"]["manual_publication"] is False
+
+
+def test_publication_retry_respects_the_rules_of_each_collection(
+    package, collections
+):
+    rules = _rules(
+        collections,
+        psi=choices.STRICT_AUTO_PUBLICATION,
+        scl=choices.FLEXIBLE_AUTO_PUBLICATION,
+    )
+    with (
+        patch.object(
+            Package, "upload_validator", new_callable=PropertyMock,
+            return_value=rules,
+        ),
+        patch.object(
+            Package,
+            "get_collections",
+            return_value=[collections["psi"], collections["scl"]],
+        ),
+    ):
+        assert package.get_collection_websites(["PUBLIC"]) == {
+            "psi": [],
+            "scl": ["PUBLIC"],
+        }
+        # o QA não depende das regras das coleções
+        assert package.get_collection_websites(["QA"]) == {
+            "psi": ["QA"],
+            "scl": ["QA"],
+        }
+
+
+def _strict_rules(collections):
+    """psi e scl exigem a correção dos erros do pacote"""
+    return _rules(
+        collections,
+        psi=choices.STRICT_AUTO_PUBLICATION,
+        scl=choices.STRICT_AUTO_PUBLICATION,
+    )
+
+
+def _change_request(package, *collections, was_public=True):
+    """Solicitação de mudança do pacote: o artigo era público nas coleções"""
+    change = RequestArticleChange.objects.create(
+        creator=package.creator,
+        article=package.article,
+        change_type=article_choices.RCT_UPDATE,
+        status=article_choices.RCS_RECEIVED,
+        was_public=was_public,
+    )
+    change.public_collections.set(collections)
+    package.change_requests.add(change)
+    return change
+
+
+def test_published_article_is_updated_even_if_the_rules_do_not_accept_the_package(
+    package, collections
+):
+    _change_request(package, collections["psi"])
+    task = Mock()
+
+    assert _process_qa_decision(package, collections, _strict_rules(collections), task)
+
+    kwargs = task.apply_async.call_args.kwargs["kwargs"]
+    assert kwargs["collection_websites"] == {"psi": ["PUBLIC"], "scl": []}
+    operation = package.upload_proc_result.get(name="process_qa_decision")
+    assert operation.completed
+    assert operation.detail["published_collections"] == ["psi"]
+
+
+def test_request_without_collections_updates_the_article_in_all_of_them(
+    package, collections
+):
+    """Solicitação anterior à separação por coleção"""
+    _change_request(package)
+    task = Mock()
+
+    assert _process_qa_decision(package, collections, _strict_rules(collections), task)
+
+    kwargs = task.apply_async.call_args.kwargs["kwargs"]
+    assert kwargs["collection_websites"] == {"psi": ["PUBLIC"], "scl": ["PUBLIC"]}
+
+
+def test_without_change_request_the_article_is_not_published(package, collections):
+    task = Mock()
+
+    assert package.get_published_collections() == []
+    assert not _process_qa_decision(
+        package, collections, _strict_rules(collections), task
+    )
+    task.apply_async.assert_not_called()
+
+
+def test_issue_republication_updates_the_collections_where_it_is_published(
+    package, collections
+):
+    """Pacote publicado automaticamente: sem aprovação manual"""
+    package.qa_decision = None
+    package.save()
+    _change_request(package, collections["scl"])
+    with (
+        patch.object(
+            Package, "upload_validator", new_callable=PropertyMock,
+            return_value=_strict_rules(collections),
+        ),
+        patch.object(
+            Package,
+            "get_collections",
+            return_value=[collections["psi"], collections["scl"]],
+        ),
+    ):
+        assert package.get_collection_websites(["PUBLIC"]) == {
+            "psi": [],
+            "scl": ["PUBLIC"],
+        }

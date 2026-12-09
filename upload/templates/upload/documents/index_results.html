@@ -1,0 +1,20 @@
+{% extends "wagtailsnippets/snippets/index_results.html" %}
+
+{% load i18n wagtailadmin_tags %}
+
+{% block before_results %}
+    <nav class="nice-padding" aria-label="{% trans 'Document queues' %}">
+        <ul class="document-queues">
+            {% for queue in document_queues %}
+                <li>
+                    <a href="{{ queue.url }}"
+                       class="button button--icon{% if not queue.selected %} button-secondary{% endif %}"
+                       {% if queue.selected %}aria-current="page"{% endif %}>
+                        {% icon name=queue.icon classname="w-mr-1" %} {{ queue.label }} ({{ queue.count }})
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+    {{ block.super }}
+{% endblock %}

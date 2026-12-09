@@ -2,7 +2,6 @@ from io import StringIO
 from unittest.mock import patch
 
 import pytest
-from django.core.exceptions import ValidationError
 from django.test import RequestFactory
 from django.urls import reverse
 
@@ -51,7 +50,7 @@ def rule_data(collection):
         "max_xml_warnings_percentage": 5,
         "max_xml_errors_percentage": 5,
         "max_impossible_to_fix_percentage": 5,
-        "decision_for_critical_errors": choices.PS_VALIDATED_WITH_ERRORS,
+        "decision_for_critical_errors": choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
         "publication_rule": choices.FLEXIBLE_AUTO_PUBLICATION,
         "validation_params": "{}",
     }
@@ -132,10 +131,12 @@ def test_processing_uses_the_journal_collection_rule_and_ignores_global_rows(
         publication_rule=choices.FLEXIBLE_AUTO_PUBLICATION,
         validation_params={"test_parameter": "configured"},
     )
-    package = Package.objects.create(journal=journal, creator=user)
+    package = Package.objects.create(
+        journal=journal, creator=user, numbers={"total_validations": 1}
+    )
 
-    assert package.upload_validator == rule
-    assert package.is_ready_to_publish
+    assert package.upload_validator.validators == [rule]
+    assert package.can_publish_automatically
     with patch("upload.tasks.XMLDataChecker") as checker:
         task_validate_xml_content.run(
             "unused.zip", "unused.xml", package.pk, journal.pk, None, None
@@ -146,7 +147,12 @@ def test_processing_uses_the_journal_collection_rule_and_ignores_global_rows(
     rule.publication_rule = choices.MANUAL_PUBLICATION
     rule.save()
 
-    assert not package.is_ready_to_publish
+    assert not package.can_publish_automatically
+
+    package.qa_decision = choices.PACKAGE_STATUS_READY_TO_PUBLISH
+
+    assert package.is_manual_publication_approved
+    assert not package.can_publish_automatically
 
 
 def test_missing_rule_uses_manual_policy_without_creating_global_configuration(
@@ -154,18 +160,21 @@ def test_missing_rule_uses_manual_policy_without_creating_global_configuration(
 ):
     user, collection, outside, journal = rule_context
     package = Package.objects.create(journal=journal, creator=user)
-    rule = package.upload_validator
+    [rule] = package.upload_validator.validators
 
     assert rule.collection == collection
     assert rule.pk is None
     assert rule.publication_rule == choices.MANUAL_PUBLICATION
-    assert not package.is_ready_to_publish
+    assert not package.can_publish_automatically
     assert UploadValidator.objects.count() == 0
 
+    # cada coleção tem suas regras; coleção sem regra usa a publicação manual
     JournalCollection.objects.create(journal=journal, collection=outside, creator=user)
+    rules = package.upload_validator.validators
 
-    with pytest.raises(ValidationError):
-        package.upload_validator
+    assert [item.collection for item in rules] == [outside, collection]
+    assert all(item.publication_rule == choices.MANUAL_PUBLICATION for item in rules)
+    assert UploadValidator.objects.count() == 0
 
 
 def test_rules_menu_and_direct_access_require_collection_management(

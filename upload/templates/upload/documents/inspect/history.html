@@ -7,7 +7,7 @@
         {% for version in document_versions %}
         <li>
             <a class="upload-link" href="{% url 'wagtailsnippets_upload_package:inspect' version.pk %}?tab=history">{{ version.created }} · {{ version.editorial_history_label }}</a>
-            — {{ version.work_situation }}
+            — {{ version.work_status_label }}
         </li>
         {% endfor %}
     </ul>

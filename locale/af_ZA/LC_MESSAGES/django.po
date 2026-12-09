@@ -1,326 +1,651 @@
-# Afrikaans translation for SciELO Content Manager.
-# Copyright (C) 2026
-# This file is distributed under the same license as the PACKAGE package.
-# Gemini AI <gemini@example.com>, 2026.
-#
+# Translations for SciELO Content Manager.
+# This file is distributed under the same license as the project.
+# Previous translator: Gemini AI
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: SciELO Content Manager\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-01-14 13:40+0000\n"
-"PO-Revision-Date: 2026-01-14 10:45+0000\n"
-"Last-Translator: Gemini AI\n"
-"Language-Team: Afrikaans\n"
-"Language: af\n"
+"POT-Creation-Date: 2026-12-01 21:21-0300\n"
+"PO-Revision-Date: 2026-12-01 12:00-0300\n"
+"Last-Translator: SciELO Upload translation maintenance (assisted)\n"
+"Language-Team: af_ZA\n"
+"Language: af_ZA\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: article/button_helper.py:11
-msgid "See instructions"
-msgstr "Sien instruksies"
-
-#: article/button_helper.py:21 article/button_helper.py:84
-msgid "Submit change"
-msgstr "Dien wysiging in"
-
-#: article/button_helper.py:75
-msgid "Request change"
-msgstr "Versoek wysiging"
-
-#: article/choices.py:8 upload/choices.py:111
+#: article/choices.py:11 upload/choices.py:135
 msgid "Update"
 msgstr "Bywerk"
 
-#: article/choices.py:9 upload/choices.py:112
+#: article/choices.py:12 upload/choices.py:136
 msgid "Erratum"
 msgstr "Erratum"
 
-#: article/choices.py:22 article/choices.py:72
+#: article/choices.py:13 article/choices.py:40 article/choices.py:90
+#: upload/choices.py:137
 msgid "Addendum"
 msgstr "Addendum"
 
-#: article/choices.py:23
-msgid "Commentary article"
-msgstr "Kommentaarartikel"
-
-#: article/choices.py:24
-msgid "Corrected article"
-msgstr "Gekorrigeerde artikel"
-
-#: article/choices.py:25 article/choices.py:92
-msgid "Letter"
-msgstr "Brief"
-
-#: article/choices.py:26
-msgid "Partial retraction"
-msgstr "Gedeeltelike terugtrekking"
-
-#: article/choices.py:27
-msgid "Retracted article"
-msgstr "Teruggetrekte artikel"
-
-#: article/choices.py:71
-msgid "Abstract"
-msgstr "Abstrak"
-
-#: article/choices.py:73
-msgid "Announcement"
-msgstr "Aankondiging"
-
-#: article/choices.py:74
-msgid "Article-Commentary"
-msgstr "Artikel-Kommentaar"
-
-#: article/choices.py:75
-msgid "Book-Review"
-msgstr "Boekbespreking"
-
-#: article/choices.py:76
-msgid "Books-Received"
-msgstr "Boeke Ontvang"
-
-#: article/choices.py:77
-msgid "Brief-Report"
-msgstr "Kort Verslag"
-
-#: article/choices.py:78
-msgid "Calendar"
-msgstr "Kalender"
-
-#: article/choices.py:79
-msgid "Case-Report"
-msgstr "Gevalleverslag"
-
-#: article/choices.py:80
-msgid "Clinical-Trial"
-msgstr "Kliniese Proef"
-
-#: article/choices.py:81
-msgid "Collection"
-msgstr "Versameling"
-
-#: article/choices.py:82
-msgid "Correction"
-msgstr "Regstelling"
-
-#: article/choices.py:83
-msgid "Data-Article"
-msgstr "Data-artikel"
-
-#: article/choices.py:84
-msgid "Discussion"
-msgstr "Bespreking"
-
-#: article/choices.py:85
-msgid "Dissertation"
-msgstr "Verhandeling"
-
-#: article/choices.py:86
-msgid "Editorial"
-msgstr "Redaksioneel"
-
-#: article/choices.py:87
-msgid "Editorial-Material"
-msgstr "Redaksionele Materiaal"
-
-#: article/choices.py:88
-msgid "Guideline"
-msgstr "Riglyn"
-
-#: article/choices.py:89
-msgid "In-Brief"
-msgstr "In Kort"
-
-#: article/choices.py:90
-msgid "Interview"
-msgstr "Onderhoud"
-
-#: article/choices.py:91
-msgid "Introduction"
-msgstr "Inleiding"
-
-#: article/choices.py:93
-msgid "Meeting-Report"
-msgstr "Vergaderingsverslag"
-
-#: article/choices.py:94
-msgid "News"
-msgstr "Nuus"
-
-#: article/choices.py:95
-msgid "Obituary"
-msgstr "Doodsberig"
-
-#: article/choices.py:96
-msgid "Oration"
-msgstr "Redevoering"
-
-#: article/choices.py:97
-msgid "Other"
-msgstr "Ander"
-
-#: article/choices.py:98
-msgid "Partial-Retraction"
-msgstr "Gedeeltelike-Terugtrekking"
-
-#: article/choices.py:99
-msgid "Product-Review"
-msgstr "Produkresensie"
-
-#: article/choices.py:100
-msgid "Rapid-Communication"
-msgstr "Snelkommunikasie"
-
-#: article/choices.py:101
-msgid "Reply"
-msgstr "Antwoord"
-
-#: article/choices.py:102
-msgid "Reprint"
-msgstr "Herdruk"
-
-#: article/choices.py:103
-msgid "Research-Article"
-msgstr "Navorsingsartikel"
-
-#: article/choices.py:104
+#: article/choices.py:14 article/choices.py:122 upload/choices.py:138
 msgid "Retraction"
 msgstr "Terugtrekking"
 
+#: article/choices.py:15 article/choices.py:44 upload/choices.py:139
+msgid "Partial retraction"
+msgstr "Gedeeltelike terugtrekking"
+
+#: article/choices.py:24 article/models.py:2288 tracker/choices.py:40
+msgid "Pending"
+msgstr "Hangende"
+
+#: article/choices.py:25
+msgid "Received"
+msgstr "Ontvang"
+
+#: article/choices.py:26 article/models.py:2290 upload/choices.py:199
+msgid "Completed"
+msgstr "Voltooi"
+
+#: article/choices.py:27
+msgid "Cancelled"
+msgstr "Gekanselleer"
+
+#: article/choices.py:41
+msgid "Commentary article"
+msgstr "Kommentaarartikel"
+
+#: article/choices.py:42
+msgid "Corrected article"
+msgstr "Gekorrigeerde artikel"
+
+#: article/choices.py:43 article/choices.py:110
+msgid "Letter"
+msgstr "Brief"
+
+#: article/choices.py:45
+msgid "Retracted article"
+msgstr "Teruggetrekte artikel"
+
+#: article/choices.py:89
+msgid "Abstract"
+msgstr "Abstrak"
+
+#: article/choices.py:91
+msgid "Announcement"
+msgstr "Aankondiging"
+
+#: article/choices.py:92
+msgid "Article-Commentary"
+msgstr "Artikel-Kommentaar"
+
+#: article/choices.py:93
+msgid "Book-Review"
+msgstr "Boekbespreking"
+
+#: article/choices.py:94
+msgid "Books-Received"
+msgstr "Boeke Ontvang"
+
+#: article/choices.py:95
+msgid "Brief-Report"
+msgstr "Kort Verslag"
+
+#: article/choices.py:96
+msgid "Calendar"
+msgstr "Kalender"
+
+#: article/choices.py:97
+msgid "Case-Report"
+msgstr "Gevalleverslag"
+
+#: article/choices.py:98
+msgid "Clinical-Trial"
+msgstr "Kliniese Proef"
+
+#: article/choices.py:99 article/models.py:2350
+#: article/templates/article/report/data_availability.html:13
+#: article/wagtail_hooks.py:32 article/wagtail_hooks.py:152
+#: upload/models.py:2684
+msgid "Collection"
+msgstr "Versameling"
+
+#: article/choices.py:100
+msgid "Correction"
+msgstr "Regstelling"
+
+#: article/choices.py:101
+msgid "Data-Article"
+msgstr "Data-artikel"
+
+#: article/choices.py:102
+msgid "Discussion"
+msgstr "Bespreking"
+
+#: article/choices.py:103
+msgid "Dissertation"
+msgstr "Verhandeling"
+
+#: article/choices.py:104
+msgid "Editorial"
+msgstr "Redaksioneel"
+
 #: article/choices.py:105
+msgid "Editorial-Material"
+msgstr "Redaksionele Materiaal"
+
+#: article/choices.py:106
+msgid "Guideline"
+msgstr "Riglyn"
+
+#: article/choices.py:107
+msgid "In-Brief"
+msgstr "In Kort"
+
+#: article/choices.py:108
+msgid "Interview"
+msgstr "Onderhoud"
+
+#: article/choices.py:109
+msgid "Introduction"
+msgstr "Inleiding"
+
+#: article/choices.py:111
+msgid "Meeting-Report"
+msgstr "Vergaderingsverslag"
+
+#: article/choices.py:112
+msgid "News"
+msgstr "Nuus"
+
+#: article/choices.py:113
+msgid "Obituary"
+msgstr "Doodsberig"
+
+#: article/choices.py:114
+msgid "Oration"
+msgstr "Redevoering"
+
+#: article/choices.py:115
+msgid "Other"
+msgstr "Ander"
+
+#: article/choices.py:116
+msgid "Partial-Retraction"
+msgstr "Gedeeltelike-Terugtrekking"
+
+#: article/choices.py:117
+msgid "Product-Review"
+msgstr "Produkresensie"
+
+#: article/choices.py:118
+msgid "Rapid-Communication"
+msgstr "Snelkommunikasie"
+
+#: article/choices.py:119
+msgid "Reply"
+msgstr "Antwoord"
+
+#: article/choices.py:120
+msgid "Reprint"
+msgstr "Herdruk"
+
+#: article/choices.py:121
+msgid "Research-Article"
+msgstr "Navorsingsartikel"
+
+#: article/choices.py:123
 msgid "Review-Article"
 msgstr "Oorsigartikel"
 
-#: article/choices.py:106
+#: article/choices.py:124
 msgid "Technical-Report"
 msgstr "Tegniese Verslag"
 
-#: article/choices.py:107
+#: article/choices.py:125
 msgid "Translation"
 msgstr "Vertaling"
 
-#: article/choices.py:125
+#: article/choices.py:143
 msgid "Erratum submitted"
 msgstr "Erratum ingedien"
 
-#: article/choices.py:126
+#: article/choices.py:144
 msgid "Update submitted"
 msgstr "Bywerking ingedien"
 
-#: article/choices.py:127 upload/choices.py:77
+#: article/choices.py:145
 msgid "Required update"
 msgstr "Vereiste bywerking"
 
-#: article/choices.py:128 upload/choices.py:76
+#: article/choices.py:146
 msgid "Required erratum"
 msgstr "Vereiste erratum"
 
-#: article/choices.py:129
+#: article/choices.py:147
 msgid "Prepare to publish"
 msgstr "Berei voor vir publikasie"
 
-#: article/choices.py:130
+#: article/choices.py:148
 msgid "Ready to publish"
 msgstr "Gereed vir publikasie"
 
-#: article/choices.py:131
+#: article/choices.py:149
 msgid "Scheduled to publish"
 msgstr "Geskeduleer vir publikasie"
 
-#: article/choices.py:132 migration/choices.py:17 upload/choices.py:87
+#: article/choices.py:150 migration/choices.py:17 migration/choices.py:39
+#: upload/choices.py:10 upload/choices.py:13 upload/choices.py:15
 msgid "Published"
 msgstr "Gepubliseer"
 
-#: article/controller.py:48
-msgid "Unable to update article {} {} {}"
-msgstr "Kan nie artikel {} {} {} bywerk nie"
+#: article/choices.py:161
+msgid "Partially checked"
+msgstr "Gedeeltelik nagegaan"
 
-#: article/forms.py:37
+#: article/choices.py:162
+msgid "Available"
+msgstr "Beskikbaar"
+
+#: article/choices.py:163
+msgid "Unavailable"
+msgstr "Onbeskikbaar"
+
+#: article/choices.py:164
+msgid "Valid content"
+msgstr "Geldige inhoud"
+
+#: article/choices.py:165
+msgid "Content mismatch"
+msgstr "Inhoud klop nie"
+
+#: article/choices.py:166
+msgid "Not checked"
+msgstr "Nie nagegaan nie"
+
+#: article/choices.py:199
+msgid "Data available"
+msgstr "Data beskikbaar"
+
+#: article/choices.py:200
+msgid "Data available upon request"
+msgstr "Data op aanvraag beskikbaar"
+
+#: article/choices.py:201
+msgid "Data not available"
+msgstr "Data nie beskikbaar nie"
+
+#: article/choices.py:202
+msgid "Data in article"
+msgstr "Data in die artikel"
+
+#: article/choices.py:203
+msgid "Uninformed"
+msgstr "Nie aangedui nie"
+
+#: article/choices.py:204
+msgid "Absent"
+msgstr "Afwesig"
+
+#: article/choices.py:205
+msgid "Invalid"
+msgstr "Ongeldig"
+
+#: article/forms.py:55 article/models.py:1672
 msgid "Inform the article that needs to be changed"
 msgstr "Meld die artikel wat gewysig moet word"
 
-#: article/forms.py:42
+#: article/forms.py:57 article/models.py:1674
 msgid "Comment what needs to be changed"
 msgstr "Lewer kommentaar oor wat gewysig moet word"
 
-#: article/forms.py:47
+#: article/forms.py:59 article/models.py:1676
 msgid "Inform the type of change"
 msgstr "Meld die tipe wysiging"
 
-#: article/models.py:50
+#: article/forms.py:73
+msgid "Change requests must be saved through the request workflow"
+msgstr "Wysigingsversoeke moet deur die versoekwerkvloei gestoor word"
+
+#: article/models.py:65
+msgid ""
+"This document is already published in Production. Open the original document"
+" and choose \"Request document change\" before sending a compatible "
+"replacement."
+msgstr ""
+"Hierdie dokument is reeds in Produksie gepubliseer. Maak die oorspronklike "
+"dokument oop en kies \"Versoek dokumentwysiging\" voordat jy 'n versoenbare "
+"vervanging indien."
+
+#: article/models.py:215
 msgid "PID v3"
 msgstr "PID v3"
 
-#: article/models.py:51 upload/models.py:2194
+#: article/models.py:218 upload/models.py:2888
 msgid "PID v2"
 msgstr "PID v2"
 
-#: article/models.py:55
+#: article/models.py:230
 msgid "Article type"
 msgstr "Artikel tipe"
 
-#: article/models.py:64
+#: article/models.py:237
 msgid "Article status"
 msgstr "Artikel status"
 
-#: article/models.py:70 issue/models.py:335
+#: article/models.py:243 issue/models.py:371
 msgid "Position"
 msgstr "Posisie"
 
-#: article/models.py:74
+#: article/models.py:246
+msgid "Data availability status"
+msgstr "Databeskikbaarheidstatus"
+
+#: article/models.py:253
 msgid "First publication date ISO"
 msgstr "Eerste publikasiedatum ISO"
 
-#: article/models.py:78
+#: article/models.py:256
 msgid "Elocation ID"
 msgstr "Elocation ID"
 
-#: article/models.py:80
+#: article/models.py:258
 msgid "First page"
 msgstr "Eerste bladsy"
 
-#: article/models.py:81
+#: article/models.py:260
+msgid "First page seq"
+msgstr "Volgorde van die eerste bladsy"
+
+#: article/models.py:262
 msgid "Last page"
 msgstr "Laaste bladsy"
 
-#: article/models.py:92
+#: article/models.py:274
 msgid "sections"
 msgstr "seksies"
 
-#: article/models.py:132
+#: article/models.py:299 collection/wagtail_hooks.py:37 proc/forms.py:74
+msgid "Collections"
+msgstr "Versamelings"
+
+#: article/models.py:305 article/models.py:327
+msgid "Webpages"
+msgstr "Webbladsye"
+
+#: article/models.py:308
+msgid "Web pages"
+msgstr "Webbladsye"
+
+#: article/models.py:351
 msgid "Can make article change"
 msgstr "Kan artikel wysig"
 
-#: article/models.py:133
+#: article/models.py:352
 msgid "Can request article change"
 msgstr "Kan artikelwysiging versoek"
 
-#: article/models.py:600
+#: article/models.py:569 article/models.py:575
+#: upload/tests/test_document_identity.py:38
+#: upload/tests/test_document_identity.py:166
+#: upload/tests/test_document_identity.py:180
+msgid "The submitted identifiers refer to different documents."
+msgstr "Die ingediende identifiseerders verwys na verskillende dokumente."
+
+#: article/models.py:585 upload/tests/test_document_identity.py:142
+msgid "The submitted collection does not match the registered document."
+msgstr ""
+"Die ingediende versameling stem nie met die geregistreerde dokument ooreen "
+"nie."
+
+#: article/models.py:1518
 msgid "Article DOI with Language"
 msgstr "Artikel DOI met Taal"
 
-#: article/models.py:601
+#: article/models.py:1519
 msgid "Article DOIs with Language"
 msgstr "Artikel DOIs met Taal"
 
-#: article/models.py:679
+#: article/models.py:1593
 msgid "Related item type"
 msgstr "Verwante item tipe"
 
-#: article/models.py:715
+#: article/models.py:1630 upload/forms.py:102
 msgid "Change type"
 msgstr "Wysiging tipe"
 
-#: article/models.py:721
+#: article/models.py:1636
 msgid "Comment"
 msgstr "Kommentaar"
 
+#: article/models.py:1641 article/models.py:1824 article/models.py:2114
+#: article/models.py:2329
+#: article/templates/modeladmin/article/article/inspect.html:28
+#: article/templates/modeladmin/article/article/inspect.html:42
+#: article/wagtail_hooks.py:26 article/wagtail_hooks.py:142
+#: htmlxml/models.py:588 htmlxml/models.py:643 package/models.py:388
+#: proc/models.py:476 proc/models.py:919 proc/models.py:1771
+#: proc/models.py:2072 proc/models.py:2830 upload/models.py:285
+#: upload/models.py:446
+msgid "Status"
+msgstr "Status"
+
+#: article/models.py:1685
+msgid "Inform the article to change"
+msgstr "Dui die artikel aan wat gewysig moet word"
+
+#: article/models.py:1701
+msgid "This article already has an active change request"
+msgstr "Hierdie artikel het reeds 'n aktiewe wysigingsversoek"
+
+#: article/models.py:1711
+msgid "Only pending requests can be cancelled"
+msgstr "Slegs hangende versoeke kan gekanselleer word"
+
+#: article/models.py:1739 upload/tests/test_editorial_changes.py:296
+msgid "This change request already has a submission in progress."
+msgstr "Hierdie wysigingsversoek het reeds 'n indiening aan die gang."
+
+#: article/models.py:1837
+msgid "Article collection"
+msgstr "Artikelversameling"
+
+#: article/models.py:1838
+msgid "Article collections"
+msgstr "Artikelversamelings"
+
+#: article/models.py:2098 article/wagtail_hooks.py:137
+#: collection/models.py:194
+msgid "Purpose"
+msgstr "Doel"
+
+#: article/models.py:2101
+msgid "Distinguishes between public, QA, and classic website pages."
+msgstr "Onderskei tussen publieke, QA en klassieke webwerfbladsye."
+
+#: article/models.py:2104 article/wagtail_hooks.py:147
+msgid "Format"
+msgstr "Formaat"
+
+#: article/models.py:2107 collection/models.py:344 migration/models.py:422
+#: proc/models.py:500
+msgid "Language"
+msgstr "Taal"
+
+#: article/models.py:2112 core/models.py:73
+msgid "URL"
+msgstr "URL"
+
+#: article/models.py:2121 pid_provider/models.py:2430
+msgid "Detail"
+msgstr "Detail"
+
+#: article/models.py:2135
+msgid "Article web page"
+msgstr "Artikelwebblad"
+
+#: article/models.py:2136
+msgid "Article web pages"
+msgstr "Artikelwebbladsye"
+
+#: article/models.py:2289 upload/choices.py:80
+#: upload/templates/upload/documents/inspect/overview.html:14
+#: upload/templates/upload/reports/state.html:4
+#: upload/tests/test_report_presentation.py:77 upload/views/documents.py:235
+msgid "Processing"
+msgstr "Verwerking"
+
+#: article/models.py:2291 proc/models.py:443 proc/models.py:482
+#: upload/choices.py:216
+msgid "Error"
+msgstr "Fout"
+
+#: article/models.py:2292 upload/admin_buttons.py:143
+#: upload/views/submissions.py:92
+msgid "Reprocess"
+msgstr "Herverwerk"
+
+#: article/models.py:2293
+msgid "URL Error"
+msgstr "URL-fout"
+
+#: article/models.py:2294
+msgid "XML Error"
+msgstr "XML-fout"
+
+#: article/models.py:2295
+msgid "Not public"
+msgstr "Nie publiek nie"
+
+#: article/models.py:2306 article/models.py:2310
+msgid "Article URL"
+msgstr "Artikel-URL"
+
+#: article/models.py:2313
+msgid "Article file"
+msgstr "Artikellêer"
+
+#: article/models.py:2317
+msgid "Upload article file"
+msgstr "Laai artikellêer op"
+
+#: article/models.py:2320
+msgid "Source date"
+msgstr "Brondatum"
+
+#: article/models.py:2326
+msgid "Date of data collection or original data date"
+msgstr "Datum van dataversameling of oorspronklike datadatum"
+
+#: article/models.py:2333
+msgid "Processing status of the article source"
+msgstr "Verwerkingstatus van die artikelbron"
+
+#: article/models.py:2340
+msgid "PID Provider XML"
+msgstr "PID-verskaffer-XML"
+
+#: article/models.py:2341
+msgid "Related PID Provider XML instance"
+msgstr "Verwante PID-verskaffer-XML-instansie"
+
+#: article/models.py:2351
+msgid "Related Collection instance"
+msgstr "Verwante versamelinginstansie"
+
+#: article/models.py:2377
+msgid "Article Source"
+msgstr "Artikelbron"
+
+#: article/models.py:2378
+msgid "Article Sources"
+msgstr "Artikelbronne"
+
+#: article/reports.py:15
+msgid "Issue year (bibliographic strip)"
+msgstr "Uitgawejaar (bibliografiese strook)"
+
+#: article/reports.py:16
+msgid "Online publication year"
+msgstr "Jaar van aanlynpublikasie"
+
+#: article/reports.py:31
+msgid "Not processed"
+msgstr "Nie verwerk nie"
+
+#: article/templates/article/report/data_availability.html:4
+#: article/templates/article/report/data_availability.html:7
+msgid "Data availability report"
+msgstr "Databeskikbaarheidverslag"
+
+#: article/templates/article/report/data_availability.html:9
+msgid ""
+"Articles by data availability status, per year. The online publication date "
+"filter applies to the article's first online publication date, which may "
+"differ from the issue year shown in the bibliographic strip."
+msgstr ""
+"Artikels volgens databeskikbaarheidstatus per jaar. Die "
+"aanlynpublikasiedatumfilter geld vir die artikel se eerste aanlynpublikasie,"
+" wat van die uitgawejaar op die bibliografiese strook kan verskil."
+
+#: article/templates/article/report/data_availability.html:15
+#: article/templates/article/report/data_availability.html:23
+#: upload/choices.py:99 upload/filters.py:29 upload/filters.py:83
+#: upload/filters.py:101 upload/filters.py:109 upload/filters.py:117
+#: upload/templates/upload/documents/inspect/history.html:26
+#: upload/templates/upload/reports/detail.html:48
+#: upload/templates/upload/reports/detail.html:59
+msgid "All"
+msgstr "Almal"
+
+#: article/templates/article/report/data_availability.html:21
+#: team/models.py:193 team/models.py:279 upload/models.py:333
+msgid "Journal"
+msgstr "Tydskrif"
+
+#: article/templates/article/report/data_availability.html:29
+msgid "Online publication from"
+msgstr "Aanlynpublikasie vanaf"
+
+#: article/templates/article/report/data_availability.html:32
+msgid "Online publication to"
+msgstr "Aanlynpublikasie tot"
+
+#: article/templates/article/report/data_availability.html:35
+msgid "Group by"
+msgstr "Groepeer volgens"
+
+#: article/templates/article/report/data_availability.html:42
+#: upload/templates/upload/documents/inspect/history.html:32
+#: upload/templates/upload/reports/detail.html:67
+msgid "Filter"
+msgstr "Filter"
+
+#: article/templates/article/report/data_availability.html:43
+msgid "Clear"
+msgstr "Maak skoon"
+
+#: article/templates/article/report/data_availability.html:52
+#: issue/models.py:43
+msgid "Year"
+msgstr "Jaar"
+
+#: article/templates/article/report/data_availability.html:56
+#: article/templates/article/report/data_availability.html:75
+msgid "Total"
+msgstr "Totaal"
+
+#: article/templates/article/report/data_availability.html:67
+msgid "No year"
+msgstr "Geen jaar nie"
+
+#: article/templates/article/report/data_availability.html:85
+msgid "No articles found for the selected filters."
+msgstr "Geen artikels vir die gekose filters gevind nie."
+
 #: article/templates/modeladmin/article/article/inspect.html:6
-#: upload/templates/modeladmin/upload/package/inspect.html:31
-#: upload/templates/modeladmin/upload/package/inspect_.html:31
-#: upload/templates/modeladmin/upload/validationresult/inspect.html:20
+#: upload/templates/upload/documents/inspect/files.html:16
 msgid "Details"
 msgstr "Besonderhede"
 
@@ -333,16 +658,12 @@ msgid "Identifier"
 msgstr "Identifiseerder"
 
 #: article/templates/modeladmin/article/article/inspect.html:26
-#: migration/models.py:821
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:25
+#: migration/models.py:955
 msgid "Type"
 msgstr "Tipe"
 
-#: article/templates/modeladmin/article/article/inspect.html:28
-msgid "Deadline"
-msgstr "Sperdatum"
-
 #: article/templates/modeladmin/article/article/inspect.html:30
+#: upload/forms.py:88
 msgid "Instructions"
 msgstr "Instruksies"
 
@@ -351,7 +672,8 @@ msgid "Available packages"
 msgstr "Beskikbare pakkette"
 
 #: article/templates/modeladmin/article/article/inspect.html:40
-#: core/models.py:44
+#: core/models.py:44 proc/models.py:452
+#: upload/templates/upload/documents/inspect/overview.html:149
 msgid "Creator"
 msgstr "Skepper"
 
@@ -359,33 +681,12 @@ msgstr "Skepper"
 msgid "Created"
 msgstr "Geskep"
 
-#: article/templates/modeladmin/article/article/inspect.html:42
-#: htmlxml/models.py:583 htmlxml/models.py:621 package/models.py:341
-#: proc/models.py:392 proc/models.py:874 proc/models.py:1050
-#: proc/models.py:1561 upload/models.py:199 upload/models.py:313
-#: upload/models.py:1368 upload/models.py:1420
-#: upload/templates/modeladmin/upload/package/validation_report/individual_content.html:22
-msgid "Status"
-msgstr "Status"
-
 #: article/templates/modeladmin/article/article/inspect.html:43
-#: upload/models.py:192
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:21
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:21
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:24
-#: upload/templates/modeladmin/upload/package/validation_report/individual_content.html:21
+#: upload/models.py:278
 msgid "Category"
 msgstr "Kategorie"
 
 #: article/templates/modeladmin/article/article/inspect.html:44
-#: upload/templates/modeladmin/upload/package/inspect.html:74
-#: upload/templates/modeladmin/upload/package/inspect.html:122
-#: upload/templates/modeladmin/upload/package/inspect.html:167
-#: upload/templates/modeladmin/upload/package/inspect_.html:74
-#: upload/templates/modeladmin/upload/package/inspect_.html:122
-#: upload/templates/modeladmin/upload/package/inspect_.html:167
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:27
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:63
 msgid "Link"
 msgstr "Skakel"
 
@@ -393,57 +694,92 @@ msgstr "Skakel"
 msgid "Download package"
 msgstr "Laai pakket af"
 
-#: article/wagtail_hooks.py:28 article/wagtail_hooks.py:127
+#: article/wagtail_hooks.py:21 journal/models.py:246 journal/models.py:686
+msgid "Journal Acronym"
+msgstr "Tydskrifakroniem"
+
+#: article/wagtail_hooks.py:40
+msgid "Missing SPSPkg"
+msgstr "SPSPkg ontbreek"
+
+#: article/wagtail_hooks.py:56
 msgid "Articles"
 msgstr "Artikels"
 
-#: article/wagtail_hooks.py:68
+#: article/wagtail_hooks.py:88
 msgid "Related items"
 msgstr "Verwante items"
 
-#: article/wagtail_hooks.py:94
+#: article/wagtail_hooks.py:112
 msgid "Changes request"
 msgstr "Wysigingsversoek"
 
-#: bigbang/tasks_scheduler.py:127
+#: article/wagtail_hooks.py:164
+msgid "Article URLs"
+msgstr "Artikel-URL's"
+
+#: bigbang/tasks_scheduler.py:144
 msgid "Check article availability"
 msgstr "Gaan artikelbeskikbaarheid na"
 
-#: bigbang/tasks_scheduler.py:150
+#: bigbang/tasks_scheduler.py:167
 msgid "Create Journal, Issue e Article Processing items"
 msgstr "Skep Tydskrif-, Uitgawe- en Artikelverwerkingsitems"
 
-#: bigbang/tasks_scheduler.py:176
+#: bigbang/tasks_scheduler.py:193
 msgid "Migra e publica"
 msgstr "Migreer en publiseer"
 
-#: bigbang/tasks_scheduler.py:202
+#: bigbang/tasks_scheduler.py:223
 msgid "Migra e publica os periódicos"
 msgstr "Migreer en publiseer tydskrifte"
 
-#: bigbang/tasks_scheduler.py:230
+#: bigbang/tasks_scheduler.py:253
 msgid "Migra e publica os fascículos"
 msgstr "Migreer en publiseer uitgawes"
 
-#: bigbang/tasks_scheduler.py:258
+#: bigbang/tasks_scheduler.py:289
 msgid "Migra e publica artigos"
 msgstr "Migreer en publiseer artikels"
 
-#: bigbang/tasks_scheduler.py:303
+#: bigbang/tasks_scheduler.py:335
 msgid "Publica periódicos"
 msgstr "Publiseer tydskrifte"
 
-#: bigbang/tasks_scheduler.py:328
+#: bigbang/tasks_scheduler.py:361
 msgid "Publica fascículos"
 msgstr "Publiseer uitgawes"
 
-#: bigbang/tasks_scheduler.py:349
+#: bigbang/tasks_scheduler.py:383
 msgid "Publica artigos"
 msgstr "Publiseer artikels"
 
-#: bigbang/tasks_scheduler.py:376
+#: bigbang/tasks_scheduler.py:410
 msgid "Busca e cria periódicos"
 msgstr "Soek en skep tydskrifte"
+
+#: bigbang/tasks_scheduler.py:433
+msgid "Completa a classificação de rede das coleções"
+msgstr "Voltooi die versamelings se netwerkklassifikasie"
+
+#: bigbang/tasks_scheduler.py:457
+msgid "Busca e registra press releases"
+msgstr "Soek en registreer persvrystellings"
+
+#: bigbang/tasks_scheduler.py:483
+msgid "Republica artigos em lote"
+msgstr "Herpubliseer artikels in bondels"
+
+#: bigbang/tasks_scheduler.py:509
+msgid "Extract data availability status of loaded articles"
+msgstr "Onttrek die databeskikbaarheidstatus van gelaaide artikels"
+
+#: bigbang/tasks_scheduler.py:541
+msgid ""
+"Vincula SPSPkg e Article legados ao documento na coleção (collection_pid_v2)"
+msgstr ""
+"Koppel bestaande SPSPkg- en Article-rekords aan die dokument in die "
+"versameling (collection_pid_v2)"
 
 #: bigbang/utils/scheduler.py:55 core/utils/scheduler.py:51
 msgid "Scheduled task: {}"
@@ -454,7 +790,8 @@ msgid "Suspended"
 msgstr "Opgeskort"
 
 #: collection/choices.py:14 collection/choices.py:23 journal/choices.py:18
-#: journal/choices.py:26
+#: journal/choices.py:26 migration/choices.py:38 upload/choices.py:217
+#: upload/controller.py:430
 msgid "Unknown"
 msgstr "Onbekend"
 
@@ -471,7 +808,7 @@ msgstr "Nie in kennis gestel nie"
 msgid "Current"
 msgstr "Huidig"
 
-#: collection/choices.py:32
+#: collection/choices.py:32 upload/choices.py:3 upload/filters.py:104
 msgid "QA"
 msgstr "Kwaliteitsbeheer (QA)"
 
@@ -479,82 +816,109 @@ msgstr "Kwaliteitsbeheer (QA)"
 msgid "PUBLIC"
 msgstr "PUBLIEK"
 
-#: collection/models.py:33
+#: collection/choices.py:37
+msgid "Classic"
+msgstr "Klassiek"
+
+#: collection/choices.py:38
+msgid "New"
+msgstr "Nuut"
+
+#: collection/choices.py:39
+msgid "Migrating"
+msgstr "Migrasie aan die gang"
+
+#: collection/choices.py:40
+msgid "Migrated"
+msgstr "Gemigreer"
+
+#: collection/choices.py:44
+msgid "SciELO Network"
+msgstr "SciELO-netwerk"
+
+#: collection/choices.py:45
+msgid "Thematic"
+msgstr "Tematies"
+
+#: collection/choices.py:46
+msgid "Independent"
+msgstr "Onafhanklik"
+
+#: collection/models.py:59
 msgid "Collection Acronym"
 msgstr "Versamelingsakroniem"
 
-#: collection/models.py:35
+#: collection/models.py:61
 msgid "Collection Name"
 msgstr "Versamelingsnaam"
 
-#: collection/models.py:71
+#: collection/models.py:63
+msgid "Platform Status"
+msgstr "Platformstatus"
+
+#: collection/models.py:74 collection/wagtail_hooks.py:19
+msgid "Network classification"
+msgstr "Netwerkklassifikasie"
+
+#: collection/models.py:178
 msgid "Website URL"
 msgstr "Webwerf-URL"
 
-#: collection/models.py:73
+#: collection/models.py:180
 msgid "Article API URL"
 msgstr "Artikel API-URL"
 
-#: collection/models.py:76
+#: collection/models.py:183
 msgid "Issue API URL"
 msgstr "Uitgawe API-URL"
 
-#: collection/models.py:79
+#: collection/models.py:186
 msgid "Journal API URL"
 msgstr "Tydskrif API-URL"
 
-#: collection/models.py:82
+#: collection/models.py:189
 msgid "Get token API URL"
 msgstr "Kry-token API-URL"
 
-#: collection/models.py:87
-msgid "Purpose"
-msgstr "Doel"
-
-#: collection/models.py:118
+#: collection/models.py:225
 msgid "EndPoints"
 msgstr "Eindpunte"
 
-#: collection/models.py:210
+#: collection/models.py:338
 msgid "Language Name"
 msgstr "Taalnaam"
 
-#: collection/models.py:211
+#: collection/models.py:339
 msgid "Language code 2"
 msgstr "Taalkode 2"
 
-#: collection/models.py:216 migration/models.py:374
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:59
-msgid "Language"
-msgstr "Taal"
-
-#: collection/models.py:217
+#: collection/models.py:345
 msgid "Languages"
 msgstr "Tale"
 
-#: collection/models.py:287
+#: collection/models.py:414
 msgid "Endpoint name"
 msgstr "Eindpuntnaam"
 
-#: collection/models.py:288
+#: collection/models.py:415
 msgid "Endpoint URL"
 msgstr "Eindpunt-URL"
 
-#: collection/wagtail_hooks.py:27 collection/wagtail_hooks.py:124
-msgid "Collections"
-msgstr "Versamelings"
+#: collection/wagtail_hooks.py:61
+msgid "QA and public sites"
+msgstr "QA- en produksiewebwerwe"
 
-#: collection/wagtail_hooks.py:55
-msgid "New WebSites Configurations"
-msgstr "Nuwe Webwerf-konfigurasies"
+#: config/report_urls.py:17
+msgid "Data availability"
+msgstr "Databeskikbaarheid"
 
-#: collection/wagtail_hooks.py:81
-msgid "Files Storage Configuration"
-msgstr "Lêerstoor-konfigurasie"
-
-#: collection/wagtail_hooks.py:108 migration/wagtail_hooks.py:22
-msgid "Classic Website Configuration"
-msgstr "Klassieke Webwerf-konfigurasie"
+#: config/report_urls.py:19
+msgid ""
+"Articles by data availability status per year, with totals and percentages. "
+"Filters: collection, journal and online publication date."
+msgstr ""
+"Artikels volgens databeskikbaarheidstatus per jaar, met totale en "
+"persentasies. Filters: versameling, joernaal en aanlynpublikasiedatum."
 
 #: core/choices.py:206
 msgid "JANUARY"
@@ -604,11 +968,13 @@ msgstr "NOVEMBER"
 msgid "DECEMBER"
 msgstr "DESEMBER"
 
-#: core/models.py:36 tracker/models.py:52 tracker/models.py:98
+#: core/models.py:36 proc/models.py:448 tracker/models.py:43
+#: tracker/models.py:89
 msgid "Creation date"
 msgstr "Skeppingsdatum"
 
-#: core/models.py:39 tracker/models.py:185
+#: core/models.py:39 proc/models.py:449 tracker/models.py:184
+#: upload/filters.py:153
 msgid "Last update date"
 msgstr "Laaste bywerkingsdatum"
 
@@ -616,40 +982,44 @@ msgstr "Laaste bywerkingsdatum"
 msgid "Updater"
 msgstr "Bywerker"
 
-#: core/models.py:139
+#: core/models.py:74 institution/models.py:39
+msgid "Logo"
+msgstr "Logo"
+
+#: core/models.py:154
 msgid "Publication month number"
 msgstr "Publikasiemaand nommer"
 
-#: core/models.py:145
+#: core/models.py:160
 msgid "Publication month name"
 msgstr "Publikasiemaand naam"
 
-#: core/models.py:162
+#: core/models.py:177
 msgid "Publication initial month number"
 msgstr "Publikasie aanvangsmaand nommer"
 
-#: core/models.py:168
+#: core/models.py:183
 msgid "Publication initial month name"
 msgstr "Publikasie aanvangsmaand naam"
 
-#: core/models.py:174
+#: core/models.py:189
 msgid "Publication final month number"
 msgstr "Publikasie finale maand nommer"
 
-#: core/models.py:180
+#: core/models.py:195
 msgid "Publication final month name"
 msgstr "Publikasie finale maand naam"
 
-#: core/models.py:196
+#: core/models.py:211
 msgid "Publication date text"
 msgstr "Publikasiedatum teks"
 
-#: core/models.py:201 core/models.py:227
+#: core/models.py:216 core/models.py:242 proc/forms.py:84
 msgid "Publication year"
 msgstr "Publikasiejaar"
 
-#: core/models.py:370 journal/models.py:225 proc/models.py:850
-#: upload/models.py:1730
+#: core/models.py:385 journal/models.py:244 proc/models.py:1743
+#: upload/models.py:2259 upload/models.py:2315
 msgid "Title"
 msgstr "Titel"
 
@@ -705,7 +1075,8 @@ msgstr "Waarskuwing:"
 #: core/templates/account/email.html:46
 msgid ""
 "You currently do not have any e-mail address set up. You should really add "
-"an e-mail address so you can receive notifications, reset your password, etc."
+"an e-mail address so you can receive notifications, reset your password, "
+"etc."
 msgstr ""
 "U het tans geen e-posadres opgestel nie. U moet regtig 'n e-posadres byvoeg "
 "sodat u kennisgewings kan ontvang, u wagwoord kan terugstel, ens."
@@ -743,11 +1114,11 @@ msgstr "Bevestig"
 #: core/templates/account/email_confirm.html:27
 #, python-format
 msgid ""
-"This e-mail confirmation link expired or is invalid. Please <a href="
-"\"%(email_url)s\">issue a new e-mail confirmation request</a>."
+"This e-mail confirmation link expired or is invalid. Please <a "
+"href=\"%(email_url)s\">issue a new e-mail confirmation request</a>."
 msgstr ""
-"Hierdie e-posbevestigingskakel het verval of is ongeldig. <a href="
-"\"%(email_url)s\">Versoek asseblief 'n nuwe e-posbevestiging</a>."
+"Hierdie e-posbevestigingskakel het verval of is ongeldig. <a "
+"href=\"%(email_url)s\">Versoek asseblief 'n nuwe e-posbevestiging</a>."
 
 #: core/templates/account/login.html:7 core/templates/account/login.html:11
 #: core/templates/account/login.html:56 core/templates/base.html:83
@@ -774,11 +1145,11 @@ msgstr "of"
 #: core/templates/account/login.html:41
 #, python-format
 msgid ""
-"If you have not created an account yet, then please <a href=\"%(signup_url)s"
-"\">sign up</a> first."
+"If you have not created an account yet, then please <a "
+"href=\"%(signup_url)s\">sign up</a> first."
 msgstr ""
-"As u nog nie 'n rekening geskep het nie, <a href=\"%(signup_url)s\">registreer</"
-"a> asseblief eers."
+"As u nog nie 'n rekening geskep het nie, <a "
+"href=\"%(signup_url)s\">registreer</a> asseblief eers."
 
 #: core/templates/account/login.html:55
 msgid "Forgot Password?"
@@ -812,11 +1183,11 @@ msgstr "Wagwoord Terugstel"
 
 #: core/templates/account/password_reset.html:16
 msgid ""
-"Forgotten your password? Enter your e-mail address below, and we'll send you "
-"an e-mail allowing you to reset it."
+"Forgotten your password? Enter your e-mail address below, and we'll send you"
+" an e-mail allowing you to reset it."
 msgstr ""
-"U wagwoord vergeet? Voer u e-posadres hieronder in, en ons sal vir u 'n e-pos "
-"stuur om dit terug te stel."
+"U wagwoord vergeet? Voer u e-posadres hieronder in, en ons sal vir u 'n "
+"e-pos stuur om dit terug te stel."
 
 #: core/templates/account/password_reset.html:21
 msgid "Reset My Password"
@@ -825,15 +1196,16 @@ msgstr "Stel My Wagwoord Terug"
 #: core/templates/account/password_reset.html:24
 msgid "Please contact us if you have any trouble resetting your password."
 msgstr ""
-"Kontak ons asseblief as u enige probleme ondervind om u wagwoord terug te stel."
+"Kontak ons asseblief as u enige probleme ondervind om u wagwoord terug te "
+"stel."
 
 #: core/templates/account/password_reset_done.html:15
 msgid ""
 "We have sent you an e-mail. Please contact us if you do not receive it "
 "within a few minutes."
 msgstr ""
-"Ons het vir u 'n e-pos gestuur. Kontak ons asseblief as u dit nie binne 'n paar "
-"minute ontvang nie."
+"Ons het vir u 'n e-pos gestuur. Kontak ons asseblief as u dit nie binne 'n "
+"paar minute ontvang nie."
 
 #: core/templates/account/password_reset_from_key.html:8
 msgid "Bad Token"
@@ -843,12 +1215,12 @@ msgstr "Ongeldige Token"
 #, python-format
 msgid ""
 "The password reset link was invalid, possibly because it has already been "
-"used.  Please request a <a href=\"%(passwd_reset_url)s\">new password reset</"
-"a>."
+"used.  Please request a <a href=\"%(passwd_reset_url)s\">new password "
+"reset</a>."
 msgstr ""
-"Die wagwoord-terugstelskakel was ongeldig, moontlik omdat dit reeds gebruik is. "
-"Versoek asseblief 'n <a href=\"%(passwd_reset_url)s\">nuwe wagwoord-terugstel</"
-"a>."
+"Die wagwoord-terugstelskakel was ongeldig, moontlik omdat dit reeds gebruik "
+"is. Versoek asseblief 'n <a href=\"%(passwd_reset_url)s\">nuwe wagwoord-"
+"terugstel</a>."
 
 #: core/templates/account/password_reset_from_key.html:18
 msgid "change password"
@@ -879,7 +1251,8 @@ msgstr "Registreer"
 msgid ""
 "Already have an account? Then please <a href=\"%(login_url)s\">sign in</a>."
 msgstr ""
-"Het u reeds 'n rekening? <a href=\"%(login_url)s\">Meld dan asseblief aan</a>."
+"Het u reeds 'n rekening? <a href=\"%(login_url)s\">Meld dan asseblief "
+"aan</a>."
 
 #: core/templates/account/signup_closed.html:5
 #: core/templates/account/signup_closed.html:8
@@ -904,8 +1277,8 @@ msgid ""
 "within a few minutes."
 msgstr ""
 "Ons het 'n e-pos aan u gestuur vir verifikasie. Volg die skakel om die "
-"registrasieproses te voltooi. Kontak ons asseblief as u dit nie binne 'n paar "
-"minute ontvang nie."
+"registrasieproses te voltooi. Kontak ons asseblief as u dit nie binne 'n "
+"paar minute ontvang nie."
 
 #: core/templates/account/verified_email_required.html:12
 msgid ""
@@ -930,11 +1303,11 @@ msgstr ""
 #: core/templates/account/verified_email_required.html:20
 #, python-format
 msgid ""
-"<strong>Note:</strong> you can still <a href=\"%(email_url)s\">change your e-"
-"mail address</a>."
+"<strong>Note:</strong> you can still <a href=\"%(email_url)s\">change your "
+"e-mail address</a>."
 msgstr ""
-"<strong>Let wel:</strong> u kan steeds u <a href=\"%(email_url)s\">e-posadres "
-"verander</a>."
+"<strong>Let wel:</strong> u kan steeds u <a "
+"href=\"%(email_url)s\">e-posadres verander</a>."
 
 #: core/templates/base.html:68
 msgid "My Profile"
@@ -951,12 +1324,13 @@ msgstr "Welkom by u SciELO Inhoudsbestuurder"
 
 #: core/templates/home/welcome_page.html:69
 msgid ""
-"Please feel free to <a href=\"https://github.com/wagtail/wagtail/wiki/Slack"
-"\">join our community on Slack</a>, or get started with one of the links "
-"below."
+"Please feel free to <a "
+"href=\"https://github.com/wagtail/wagtail/wiki/Slack\">join our community on"
+" Slack</a>, or get started with one of the links below."
 msgstr ""
-"Sluit gerus aan by ons <a href=\"https://github.com/wagtail/wagtail/wiki/Slack"
-"\">gemeenskap op Slack</a>, of begin met een van die skakels hieronder."
+"Sluit gerus aan by ons <a "
+"href=\"https://github.com/wagtail/wagtail/wiki/Slack\">gemeenskap op "
+"Slack</a>, of begin met een van die skakels hieronder."
 
 #: core/templates/home/welcome_page.html:77
 msgid "Wagtail Documentation"
@@ -983,11 +1357,24 @@ msgid "Create your superuser first!"
 msgstr "Skep eers u supergebruiker!"
 
 #: core/templates/modeladmin/edit.html:9
-#: upload/templates/modeladmin/upload/package/validation_report/edit.html:9
-#: upload/templates/modeladmin/upload/validationresult/inspect.html:9
 #, python-format
 msgid "Back to %(model_name)s list"
 msgstr "Terug na %(model_name)s lys"
+
+#: core/templates/report/base.html:7 core/templates/report/base.html:57
+#: core/templates/report/index.html:7 upload/wagtail_hooks.py:524
+msgid "Reports"
+msgstr "Verslae"
+
+#: core/templates/report/index.html:8
+msgid "Public reports about the content managed by SciELO Content Manager."
+msgstr ""
+"Publieke verslae oor die inhoud wat deur SciELO Content Manager bestuur "
+"word."
+
+#: core/templates/report/index.html:21
+msgid "No reports available."
+msgstr "Geen verslae beskikbaar nie."
 
 #: core/templates/wagtailadmin/home.html:5
 msgid "Welcome to the administrative area of SciELO Upload"
@@ -997,7 +1384,7 @@ msgstr "Welkom by die administratiewe area van SciELO Upload"
 msgid "Administrative area of SciELO Upload"
 msgstr "Administratiewe area van SciELO Upload"
 
-#: core/templates/wagtailadmin/shared/header.html:10
+#: core/templates/wagtailadmin/shared/header.html:11
 #, python-format
 msgid "%(result_count)s out of %(all_count)s"
 msgstr "%(result_count)s uit %(all_count)s"
@@ -1051,57 +1438,138 @@ msgstr "Naam van Gebruiker"
 msgid "Information successfully updated"
 msgstr "Inligting suksesvol bygewerk"
 
-#: doi/models.py:12 pid_provider/models.py:389 upload/models.py:188
+#: core/wagtail_hooks.py:42
+msgid "Site files"
+msgstr "Webwerflêers"
+
+#: core/wagtail_hooks.py:44
+msgid "Wagtail reports"
+msgstr "Wagtail-verslae"
+
+#: core/wagtail_hooks.py:50
+msgid "Catalog"
+msgstr "Katalogus"
+
+#: core/wagtail_hooks.py:64
+msgid "Shared settings"
+msgstr "Gedeelde instellings"
+
+#: core/wagtail_hooks.py:190
+msgid "System administration"
+msgstr "Stelseladministrasie"
+
+#: core/wagtail_users_views.py:46
+msgid ""
+"This group name is reserved for system use and cannot be used manually."
+msgstr ""
+"Hierdie groepnaam is vir stelselgebruik gereserveer en kan nie handmatig "
+"gebruik word nie."
+
+#: doi/models.py:12 pid_provider/models.py:766 upload/models.py:274
 msgid "DOI"
 msgstr "DOI"
 
-#: files_storage/models.py:36 institution/models.py:16 proc/models.py:63
-#: upload/templates/modeladmin/upload/package/inspect.html:68
-#: upload/templates/modeladmin/upload/package/inspect.html:114
-#: upload/templates/modeladmin/upload/package/inspect.html:164
-#: upload/templates/modeladmin/upload/package/inspect_.html:68
-#: upload/templates/modeladmin/upload/package/inspect_.html:114
-#: upload/templates/modeladmin/upload/package/inspect_.html:164
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:24
+#: files_storage/models.py:42 institution/models.py:16 proc/models.py:95
+#: upload/models.py:192 upload/wagtail_hooks.py:165
 msgid "Name"
 msgstr "Naam"
 
-#: files_storage/models.py:37
+#: files_storage/models.py:45
 msgid "Host"
 msgstr "Gasheer"
 
-#: files_storage/models.py:39
-msgid "Bucket root"
-msgstr "Emmer-wortel (Bucket root)"
+#: files_storage/models.py:45
+msgid ""
+"Endpoint do object storage para gravação (sem https://). Ex.: "
+"s3.wasabisys.com."
+msgstr ""
+"Voorwerpberging-eindpunt vir skryf (sonder https://)., bv.: "
+"s3.wasabisys.com."
 
-#: files_storage/models.py:42 location/models.py:235
-#: location/wagtail_hooks.py:20
+#: files_storage/models.py:49
+msgid "Host root dir"
+msgstr "Wortelgids op die gasheer"
+
+#: files_storage/models.py:50
+msgid "Diretório raíz no servidor que contém o bucket. Ex.: scielo"
+msgstr "Wortelgids op die bediener wat die bucket bevat. Voorbeeld: scielo"
+
+#: files_storage/models.py:55
+msgid "Bucket"
+msgstr "Bucket"
+
+#: files_storage/models.py:57
+msgid ""
+"Bucket no object storage (MinIO/S3/Wasabi) onde os arquivos são fisicamente "
+"gravados. Ex.: upload"
+msgstr ""
+"Bucket in objekberging (MinIO/S3/Wasabi) waar die lêers fisies gestoor word."
+" Voorbeeld: upload"
+
+#: files_storage/models.py:62
+msgid "Public base URL"
+msgstr "Publieke basis-URL"
+
+#: files_storage/models.py:62
+msgid ""
+"URL pública base usada para montar a URI de leitura salva no banco. Deve já "
+"incluir o caminho público completo até os objetos (inclusive qualquer "
+"prefixo), pois o host_root_dir não é reaplicado aqui. Ex.: "
+"https://minio.scielo.br. Se vazia, a URI é gerada via presigned URL do "
+"próprio object storage. Leitura e gravação são independentes: garanta que "
+"esta URL sirva o mesmo conteúdo gravado sob host_root_dir"
+msgstr ""
+"Publieke basis-URL wat gebruik word om die lees-URI wat in die databasis "
+"gestoor is, te bou. Dit moet die volle publieke pad na die voorwerpe insluit"
+" (insluitend enige voorvoegsel), want host_root_dir word nie hier weer "
+"toegepas nie. Bv.: https://minio.scielo.br. Indien leeg, word die URI "
+"gegenereer met behulp van 'n voorafgetekende URL vanaf objekberging. Lees en"
+" skryf is onafhanklik: maak seker dat hierdie URL dieselfde inhoud bedien "
+"wat onder host_root_dir gestoor is"
+
+#: files_storage/models.py:67 location/models.py:238
+#: location/wagtail_hooks.py:13
 msgid "Location"
 msgstr "Ligging"
 
-#: files_storage/models.py:49
+#: files_storage/models.py:73
+msgid ""
+"Região usada ao criar o bucket (ex.: us-east-1). Deixe vazio se o provedor "
+"não exigir."
+msgstr ""
+"Streek wat gebruik word wanneer die emmer geskep word (bv.: us-east-1). Laat"
+" leeg as die verskaffer dit nie vereis nie."
+
+#: files_storage/models.py:77
 msgid "Access key"
 msgstr "Toegangssleutel"
 
-#: files_storage/models.py:50
+#: files_storage/models.py:78
 msgid "Secret key"
 msgstr "Geheime sleutel"
 
-#: files_storage/models.py:52
+#: files_storage/models.py:81
 msgid "Secure"
 msgstr "Veilig"
 
-#: files_storage/models.py:132
+#: files_storage/models.py:81
+msgid ""
+"Usar HTTPS na conexão com o object storage. Mantenha marcado em produção."
+msgstr ""
+"Gebruik HTTPS wanneer u aan objekberging koppel. Hou geaktiveer in "
+"produksie."
+
+#: files_storage/models.py:342
 msgid "Basename"
 msgstr "Basisnaam"
 
-#: files_storage/models.py:133
+#: files_storage/models.py:343
 msgid "URI"
 msgstr "URI"
 
-#: files_storage/wagtail_hooks.py:18
-msgid "Minio Configuration"
-msgstr "Minio Konfigurasie"
+#: files_storage/wagtail_hooks.py:13
+msgid "MinIO storage"
+msgstr "MinIO-berging"
 
 #: htmlxml/choices.py:9
 msgid "approved automatically"
@@ -1119,123 +1587,146 @@ msgstr "afgekeur"
 msgid "not evaluated"
 msgstr "nie geëvalueer nie"
 
-#: htmlxml/models.py:249
+#: htmlxml/models.py:253
 msgid "Unable to create_or_update_body and back file with empty content {} {}"
-msgstr "Kan nie create_or_update_body en back-lêer met leë inhoud skep nie {} {}"
+msgstr ""
+"Kan nie create_or_update_body en back-lêer met leë inhoud skep nie {} {}"
 
-#: htmlxml/models.py:275
+#: htmlxml/models.py:279
 msgid "Unable to create_or_update_body and back file {} {} {} {}"
 msgstr "Kan nie create_or_update_body en back-lêer skep nie {} {} {} {}"
 
-#: htmlxml/models.py:326
+#: htmlxml/models.py:331
 msgid "Body vazio"
 msgstr "Liggaam is leeg"
 
-#: htmlxml/models.py:327
+#: htmlxml/models.py:332
 msgid "Sim"
 msgstr "Ja"
 
-#: htmlxml/models.py:327
+#: htmlxml/models.py:332
 msgid "Não"
 msgstr "Nee"
 
-#: htmlxml/models.py:330
+#: htmlxml/models.py:335
 msgid "Pontos de atenção"
 msgstr "Aandagpunte"
 
-#: htmlxml/models.py:334
+#: htmlxml/models.py:339
 msgid "Tipo de artigo"
 msgstr "Artikel tipe"
 
-#: htmlxml/models.py:335
+#: htmlxml/models.py:340
 msgid "Não identificado"
 msgstr "Nie geïdentifiseer nie"
 
-#: htmlxml/models.py:338
+#: htmlxml/models.py:343
 msgid "Tabelas no HTML"
 msgstr "Tabelle in HTML"
 
-#: htmlxml/models.py:342
+#: htmlxml/models.py:347
 msgid "Imagens no HTML"
 msgstr "Beelde in HTML"
 
-#: htmlxml/models.py:346
+#: htmlxml/models.py:351
 msgid "Material suplementar no XML"
 msgstr "Aanvullende materiaal in XML"
 
-#: htmlxml/models.py:350
+#: htmlxml/models.py:355
 msgid "Elementos de mídia no XML"
 msgstr "Media-elemente in XML"
 
-#: htmlxml/models.py:354
+#: htmlxml/models.py:359
 msgid "Figuras no XML"
 msgstr "Figure in XML"
 
-#: htmlxml/models.py:358
+#: htmlxml/models.py:363
 msgid "Tabelas no XML"
 msgstr "Tabelle in XML"
 
-#: htmlxml/models.py:362
+#: htmlxml/models.py:367
 msgid "Equações no XML"
 msgstr "Vergelkings in XML"
 
-#: htmlxml/models.py:366
+#: htmlxml/models.py:371
 msgid "Gráficos no XML"
 msgstr "Grafieke in XML"
 
-#: htmlxml/models.py:370
+#: htmlxml/models.py:375
 msgid "Gráficos inline no XML"
 msgstr "Inlyn-grafieke in XML"
 
-#: htmlxml/models.py:374
+#: htmlxml/models.py:379
 msgid "Citações estruturadas (element-citation)"
 msgstr "Gestruktureerde aanhalings (element-citation)"
 
-#: htmlxml/models.py:378
+#: htmlxml/models.py:383
 msgid "Citações mistas (mixed-citation)"
 msgstr "Gemengde aanhalings (mixed-citation)"
 
-#: htmlxml/models.py:382
+#: htmlxml/models.py:387
 msgid "Idiomas do texto no XML"
 msgstr "Tekstale in XML"
 
-#: htmlxml/models.py:456
+#: htmlxml/models.py:461
 msgid "Estatísticas de Conversão HTML para XML"
 msgstr "Statistieke vir HTML na XML-omskakeling"
 
-#: htmlxml/models.py:458
+#: htmlxml/models.py:463
 msgid "Trocas de HTML para XML"
 msgstr "Wisselings van HTML na XML"
 
-#: htmlxml/models.py:589
+#: htmlxml/models.py:594
 msgid "Quality"
 msgstr "Kwaliteit"
 
-#: htmlxml/models.py:613
+#: htmlxml/models.py:611
+msgid "Initial HTML file"
+msgstr "Aanvanklike HTML-lêer"
+
+#: htmlxml/models.py:612
+msgid "Initial HTML structured in body, back, ref-list"
+msgstr "Aanvanklike HTML gestruktureer in body, back en ref-list"
+
+#: htmlxml/models.py:619
+msgid "Body and Back ZIP file"
+msgstr "ZIP-lêer vir body en back"
+
+#: htmlxml/models.py:620
+msgid "ZIP file containing all body and back XML versions"
+msgstr "ZIP-lêer met alle XML-weergawes van body en back"
+
+#: htmlxml/models.py:635
 msgid "Body and Back XML files"
 msgstr "Liggaam- en Agterkant-XML-lêers"
 
-#: htmlxml/models.py:622
+#: htmlxml/models.py:644
 msgid "Generated XML and Report"
 msgstr "Gegenereerde XML en Verslag"
 
-#: htmlxml/models.py:623
+#: htmlxml/models.py:645
 msgid "Body and Back XML Files"
 msgstr "Liggaam- en Agterkant-XML-lêers"
 
-#: htmlxml/models.py:701
+#: htmlxml/models.py:778
 msgid ""
 "Unable to create or update the record of the conversion of HTML to XML for "
 "{} {} {}"
-msgstr "Kon nie die rekord van die omskakeling van HTML na XML skep of bywerk vir {} {} {} nie"
+msgstr ""
+"Kon nie die rekord van die omskakeling van HTML na XML skep of bywerk vir {}"
+" {} {} nie"
+
+#: htmlxml/models.py:929
+msgid "Error generating HTML to XML report: {} {}"
+msgstr "Fout om HTML na XML verslag te genereer: {} {}"
 
 #: institution/choices.py:13
 msgid "agência de apoio à pesquisa"
 msgstr "navorsingsondersteuningsagentskap"
 
 #: institution/choices.py:14
-msgid "universidade e instâncias ligadas à universities"
-msgstr "universiteit en instansies gekoppel aan universiteite"
+msgid "universidade e instâncias ligadas à universidades"
+msgstr "universiteit en instansies wat aan universiteite gekoppel is"
 
 #: institution/choices.py:15
 msgid "empresa ou instituto ligadas ao governo"
@@ -1250,8 +1741,10 @@ msgid "organização sem fins de lucros"
 msgstr "organisasie sonder winsoogmerk"
 
 #: institution/choices.py:20
-msgid "sociedade científica, associação pós-graduação, associação profissional"
-msgstr "wetenskaplike vereniging, nagraadse vereniging, professionele vereniging"
+msgid ""
+"sociedade científica, associação pós-graduação, associação profissional"
+msgstr ""
+"wetenskaplike vereniging, nagraadse vereniging, professionele vereniging"
 
 #: institution/choices.py:22
 msgid "outros"
@@ -1277,10 +1770,6 @@ msgstr "Organisasievlak 2"
 msgid "Organization Level 3"
 msgstr "Organisasievlak 3"
 
-#: institution/models.py:39
-msgid "Logo"
-msgstr "Logo"
-
 #: institution/models.py:167
 msgid "Initial Date"
 msgstr "Begindatum"
@@ -1289,7 +1778,7 @@ msgstr "Begindatum"
 msgid "Final Date"
 msgstr "Einddatum"
 
-#: institution/models.py:171 institution/wagtail_hooks.py:20
+#: institution/models.py:171 institution/wagtail_hooks.py:13
 msgid "Institution"
 msgstr "Instansie"
 
@@ -1305,26 +1794,23 @@ msgstr "Nommer"
 msgid "Supplement"
 msgstr "Supplement"
 
-#: issue/models.py:43
-msgid "Year"
-msgstr "Jaar"
-
 #: issue/models.py:50
 msgid ""
 "This number controls the order issues appear for a specific year on the "
 "website grid"
 msgstr ""
-"Hierdie nommer beheer die volgorde waarin uitgawes vir 'n spesifieke jaar op die webwerf verskyn"
+"Hierdie nommer beheer die volgorde waarin uitgawes vir 'n spesifieke jaar op"
+" die webwerf verskyn"
 
-#: issue/models.py:288
+#: issue/models.py:324 upload/models.py:2243
 msgid "Sections"
 msgstr "Seksies"
 
-#: issue/wagtail_hooks.py:15 issue/wagtail_hooks.py:106
+#: issue/wagtail_hooks.py:13 proc/forms.py:39
 msgid "Issues"
 msgstr "Uitgawes"
 
-#: issue/wagtail_hooks.py:64
+#: issue/wagtail_hooks.py:55 upload/models.py:709
 msgid "Table of contents sections"
 msgstr "Inhoudsopgawe-seksies"
 
@@ -1396,7 +1882,7 @@ msgstr "Psigoanalise"
 msgid "Official Title"
 msgstr "Amptelike Titel"
 
-#: journal/models.py:114 journal/models.py:604
+#: journal/models.py:114 journal/models.py:711
 msgid "ISO Title"
 msgstr "ISO Titel"
 
@@ -1416,164 +1902,179 @@ msgstr "ISSN Elektronies"
 msgid "ISSNL"
 msgstr "ISSNL"
 
-#: journal/models.py:134 journal/models.py:582
+#: journal/models.py:134 journal/models.py:713
 msgid "Official Journal"
 msgstr "Amptelike Tydskrif"
 
-#: journal/models.py:135 journal/wagtail_hooks.py:16
+#: journal/models.py:135 journal/wagtail_hooks.py:13
 msgid "Official Journals"
 msgstr "Amptelike Tydskrifte"
 
-#: journal/models.py:223 journal/models.py:580
+#: journal/models.py:242 journal/models.py:685
 msgid "Short Title"
 msgstr "Kort Titel"
 
-#: journal/models.py:227 journal/models.py:581
-msgid "Journal Acronym"
-msgstr "Tydskrifakroniem"
-
-#: journal/models.py:236
+#: journal/models.py:255
 msgid "Submission online URL"
 msgstr "Aanlyn-indiening URL"
 
-#: journal/models.py:240
+#: journal/models.py:259
 msgid "Study Areas"
 msgstr "Studiegebiede"
 
-#: journal/models.py:249
+#: journal/models.py:268
 msgid "Address"
 msgstr "Adres"
 
-#: journal/models.py:273
+#: journal/models.py:292
 msgid "Owner"
 msgstr "Eienaar"
 
-#: journal/models.py:277 journal/models.py:288
+#: journal/models.py:293
 msgid "Publisher"
 msgstr "Uitgewer"
 
-#: journal/models.py:281 journal/models.py:289
+#: journal/models.py:294
+msgid "Sponsor"
+msgstr "Borg"
+
+#: journal/models.py:298 journal/models.py:305
 msgid "Mission"
 msgstr "Missie"
 
-#: journal/models.py:286 pid_provider/models.py:440 proc/models.py:199
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:23
+#: journal/models.py:303 pid_provider/models.py:830 proc/models.py:289
 msgid "Identification"
 msgstr "Identifikasie"
 
-#: journal/models.py:287
-msgid "Owners"
-msgstr "Eienaars"
+#: journal/models.py:304
+msgid "Institutions"
+msgstr "Instellings"
 
-#: journal/models.py:579
+#: journal/models.py:684
 msgid "Journal Title"
 msgstr "Tydskriftitel"
 
-#: journal/models.py:583
+#: journal/models.py:687
 msgid "Contact Name"
 msgstr "Kontaknaam"
 
-#: journal/models.py:584
+#: journal/models.py:688
 msgid "Contact Address"
 msgstr "Kontakadres"
 
-#: journal/models.py:585
+#: journal/models.py:689
 msgid "Contact Location"
 msgstr "Kontakligging"
 
-#: journal/models.py:586
+#: journal/models.py:690
 msgid "Submission Online URL"
 msgstr "Aanlyn-indiening URL"
 
-#: journal/models.py:587
+#: journal/models.py:691
 msgid "Logo URL"
 msgstr "Logo URL"
 
-#: journal/models.py:588
+#: journal/models.py:692
 msgid "License Code"
 msgstr "Lisensiekode"
 
-#: journal/models.py:589
+#: journal/models.py:693
 msgid "WoS Areas"
 msgstr "WoS Gebiede"
 
-#: journal/models.py:600 pid_provider/models.py:359
+#: journal/models.py:708 journal/tests/test_core_metadata.py:65
+#: pid_provider/models.py:736
+#: upload/templates/upload/documents/inspect/files.html:32
 msgid "Electronic ISSN"
 msgstr "Elektroniese ISSN"
 
-#: journal/models.py:602 pid_provider/models.py:361
+#: journal/models.py:709 journal/tests/test_core_metadata.py:66
+#: pid_provider/models.py:738
+#: upload/templates/upload/documents/inspect/files.html:39
 msgid "Print ISSN"
 msgstr "Gedrukte ISSN"
 
-#: journal/models.py:608
+#: journal/models.py:717
 msgid "mission"
 msgstr "missie"
 
-#: journal/models.py:612
+#: journal/models.py:721
 msgid "sponsor"
 msgstr "borg"
 
-#: journal/models.py:616
+#: journal/models.py:725 journal/tests/test_core_metadata.py:76
 msgid "owner"
 msgstr "eienaar"
 
-#: journal/models.py:620
+#: journal/models.py:726 journal/tests/test_core_metadata.py:77
 msgid "publisher"
 msgstr "uitgewer"
 
-#: journal/models.py:624
+#: journal/models.py:730
 msgid "study area"
 msgstr "studiegebied"
 
-#: journal/models.py:871
+#: journal/models.py:737
+msgid "history for {}"
+msgstr "geskiedenis vir {}"
+
+#: journal/models.py:740 journal/models.py:986
 msgid "Journal collection"
 msgstr "Tydskrifversameling"
 
-#: journal/models.py:872
+#: journal/models.py:982
+msgid "Journal history"
+msgstr "Joernaalgeskiedenis"
+
+#: journal/models.py:987
 msgid "Journal collections"
 msgstr "Tydskrifversamelings"
 
-#: journal/models.py:921
+#: journal/models.py:1034
 msgid "Event year"
 msgstr "Gebeurtenisjaar"
 
-#: journal/models.py:923
+#: journal/models.py:1036
 msgid "Event month"
 msgstr "Gebeurtenismaand"
 
-#: journal/models.py:929
+#: journal/models.py:1042
 msgid "Event day"
 msgstr "Gebeurtenisdag"
 
-#: journal/models.py:932
+#: journal/models.py:1045
 msgid "Event type"
 msgstr "Gebeurtenistipe"
 
-#: journal/models.py:939
+#: journal/models.py:1052
 msgid "Indexing interruption reason"
 msgstr "Rede vir onderbreking van indeksering"
 
-#: journal/models.py:957
+#: journal/models.py:1070
 msgid "Collection journal event"
 msgstr "Versamelingtydskrifgebeurtenis"
 
-#: journal/models.py:958
+#: journal/models.py:1071
 msgid "Collection journal events"
 msgstr "Versamelingtydskrifgebeurtenisse"
 
-#: journal/wagtail_hooks.py:43
-msgid "Journal"
-msgstr "Tydskrif"
+#: journal/wagtail_hooks.py:40
+msgid "Is complete"
+msgstr "Is voltooi"
 
-#: journal/wagtail_hooks.py:68
+#: journal/wagtail_hooks.py:62 proc/forms.py:40
 msgid "Journals"
 msgstr "Tydskrifte"
+
+#: journal/wagtail_hooks.py:89
+msgid "Journal Collection"
+msgstr "Joernaalversameling"
 
 #: location/models.py:17
 msgid "City Name"
 msgstr "Stadsnaam"
 
-#: location/models.py:20 location/models.py:214
+#: location/models.py:20 location/models.py:217
 msgid "City"
 msgstr "Stad"
 
@@ -1581,39 +2082,39 @@ msgstr "Stad"
 msgid "Cities"
 msgstr "Stede"
 
-#: location/models.py:63
+#: location/models.py:66
 msgid "State Name"
 msgstr "Provinsie/Staat-naam"
 
-#: location/models.py:64
+#: location/models.py:67
 msgid "State Acronym"
 msgstr "Provinsie/Staat-akroniem"
 
-#: location/models.py:67 location/models.py:221
+#: location/models.py:70 location/models.py:224
 msgid "State"
 msgstr "Provinsie/Staat"
 
-#: location/models.py:68
+#: location/models.py:71
 msgid "States"
 msgstr "Provinsies/State"
 
-#: location/models.py:151
+#: location/models.py:154
 msgid "Country Name"
 msgstr "Landnaam"
 
-#: location/models.py:153
+#: location/models.py:156
 msgid "Country Acronym"
 msgstr "Landakroniem"
 
-#: location/models.py:157 location/models.py:228
+#: location/models.py:160 location/models.py:231
 msgid "Country"
 msgstr "Land"
 
-#: location/models.py:158
+#: location/models.py:161
 msgid "Countries"
 msgstr "Lande"
 
-#: location/models.py:236
+#: location/models.py:239
 msgid "Locations"
 msgstr "Liggings"
 
@@ -1633,146 +2134,219 @@ msgstr "Om te ignoreer"
 msgid "Imported"
 msgstr "Ingevoer"
 
-#: migration/controller.py:685
-msgid "Unable to get xml with pre from migrated article ({}) {}: {} {}"
-msgstr "Kan nie XML met 'pre' kry vanaf gemigreerde artikel ({}) {}: {} {} nie"
+#: migration/choices.py:35
+msgid "Missing"
+msgstr "Ontbreek"
 
-#: migration/controller.py:734
+#: migration/choices.py:36
+msgid "Matched"
+msgstr "Gepas"
+
+#: migration/choices.py:37
+msgid "Exceeding"
+msgstr "Oorskry"
+
+#: migration/choices.py:40
+msgid "Published but not found"
+msgstr "Gepubliseer maar nie gevind nie"
+
+#: migration/choices.py:41
+msgid "Published and content valid"
+msgstr "Gepubliseer en inhoud geldig"
+
+#: migration/choices.py:42
+msgid "Published and mismatched content"
+msgstr "Gepubliseerde en nie-ooreenstemmende inhoud"
+
+#: migration/choices.py:43
+msgid "Classic and matched content"
+msgstr "Klassieke en ooreenstemmende inhoud"
+
+#: migration/choices.py:44
+msgid "Classic and mismatched content"
+msgstr "Klassieke en nie-ooreenstemmende inhoud"
+
+#: migration/choices.py:45
+msgid "Classic found"
+msgstr "Klassiek gevind"
+
+#: migration/choices.py:46
+msgid "Classic not found"
+msgstr "Klassiek nie gevind nie"
+
+#: migration/controller.py:730
+msgid "Unable to get xml with pre from migrated article ({}) {}: {} {}"
+msgstr ""
+"Kan nie XML met 'pre' kry vanaf gemigreerde artikel ({}) {}: {} {} nie"
+
+#: migration/controller.py:813
+msgid ""
+"Incomplete reading of acron.id; it will be read again in the next execution"
+msgstr ""
+"Onvolledige lees van acron.id; dit sal tydens die volgende uitvoering weer "
+"gelees word"
+
+#: migration/controller.py:819
 msgid "IdFileRecord is already up-to-date with acron.id"
 msgstr "IdFileRecord is reeds op datum met acron.id"
 
-#: migration/models.py:70
+#: migration/models.py:83
+msgid "Collection URL"
+msgstr "Versameling-URL"
+
+#: migration/models.py:86
 msgid "Title path"
 msgstr "Titel-pad"
 
-#: migration/models.py:74
+#: migration/models.py:90
 msgid "Title path: title.id path or title.mst path without extension"
 msgstr "Titel-pad: title.id pad of title.mst pad sonder uitbreiding"
 
-#: migration/models.py:77
+#: migration/models.py:93
 msgid "Issue path"
 msgstr "Uitgawe-pad"
 
-#: migration/models.py:81
+#: migration/models.py:97
 msgid "Issue path: issue.id path or issue.mst path without extension"
 msgstr "Uitgawe-pad: issue.id pad of issue.mst pad sonder uitbreiding"
 
-#: migration/models.py:84 migration/models.py:88
+#: migration/models.py:100 migration/models.py:104
 msgid "Serial path"
 msgstr "Reeks-pad (Serial path)"
 
-#: migration/models.py:91 migration/models.py:95
+#: migration/models.py:107 migration/models.py:111
 msgid "Bases work path"
 msgstr "Bases werk-pad"
 
-#: migration/models.py:98
+#: migration/models.py:114
 msgid "Bases pdf path"
 msgstr "Bases PDF-pad"
 
-#: migration/models.py:102 migration/models.py:105 migration/models.py:109
+#: migration/models.py:118 migration/models.py:121 migration/models.py:125
 msgid "Bases translation path"
 msgstr "Bases vertaling-pad"
 
-#: migration/models.py:112 migration/models.py:116
+#: migration/models.py:128 migration/models.py:132
 msgid "Bases XML path"
 msgstr "Bases XML-pad"
 
-#: migration/models.py:119 migration/models.py:123
+#: migration/models.py:135 migration/models.py:139
 msgid "Htdocs img revistas path"
 msgstr "Htdocs img revistas-pad"
 
-#: migration/models.py:126
+#: migration/models.py:142
 msgid "PID list path"
 msgstr "PID lys-pad"
 
-#: migration/models.py:131
-msgid "Path of a text file which contains all the article PIDs from artigo.mst"
+#: migration/models.py:147
+msgid ""
+"Path of a text file which contains all the article PIDs from artigo.mst"
 msgstr "Pad van 'n tekslêer wat al die artikel PIDs bevat vanaf artigo.mst"
 
-#: migration/models.py:185 migration/models.py:820 proc/models.py:193
-#: proc/models.py:341
+#: migration/models.py:225 migration/models.py:954 proc/models.py:283
+#: proc/models.py:868
 msgid "PID"
 msgstr "PID"
 
-#: migration/models.py:186
+#: migration/models.py:226
 msgid "Origin"
 msgstr "Oorsprong"
 
-#: migration/models.py:191
+#: migration/models.py:231
 msgid "ISIS updated date"
 msgstr "ISIS bywerkingsdatum"
 
-#: migration/models.py:194
+#: migration/models.py:234
 msgid "ISIS created date"
 msgstr "ISIS skeppingsdatum"
 
-#: migration/models.py:197 proc/models.py:344
+#: migration/models.py:237
 msgid "Migration Status"
 msgstr "Migrasiestatus"
 
-#: migration/models.py:318
+#: migration/models.py:366
 msgid "Unable to create_or_update_migrated_data {} {} {} {}"
 msgstr "Kan nie create_or_update_migrated_data skep nie {} {} {} {}"
 
-#: migration/models.py:356
+#: migration/models.py:404
 msgid "Original Path"
 msgstr "Oorspronklike Pad"
 
-#: migration/models.py:361
+#: migration/models.py:409
 msgid "Original name"
 msgstr "Oorspronklike naam"
 
-#: migration/models.py:369
+#: migration/models.py:417
 msgid "Original href"
 msgstr "Oorspronklike href"
 
-#: migration/models.py:372
+#: migration/models.py:420
 msgid "Component type"
 msgstr "Komponenttipe"
 
-#: migration/models.py:375
+#: migration/models.py:423
 msgid "Pkg name"
 msgstr "Pakketnaam"
 
-#: migration/models.py:376
+#: migration/models.py:424
 msgid "Part"
 msgstr "Deel"
 
-#: migration/models.py:625
+#: migration/models.py:665
 msgid "File type"
 msgstr "Lêertipe"
 
-#: migration/models.py:677
+#: migration/models.py:746
 msgid "Source"
 msgstr "Bron"
 
-#: migration/wagtail_hooks.py:41
-msgid "Migrated Data"
-msgstr "Gemigreerde Data"
+#: migration/wagtail_hooks.py:27
+msgid "Classic Website Configuration"
+msgstr "Klassieke Webwerf-konfigurasie"
 
-#: migration/wagtail_hooks.py:76
-msgid "Migrated Article"
-msgstr "Gemigreerde Artikel"
+#: migration/wagtail_hooks.py:47
+msgid "Source data"
+msgstr "Brondata"
 
-#: migration/wagtail_hooks.py:110
-msgid "Migrated Journal"
-msgstr "Gemigreerde Tydskrif"
+#: migration/wagtail_hooks.py:83
+msgid "Migrated articles"
+msgstr "Gemigreerde artikels"
 
-#: migration/wagtail_hooks.py:142
-msgid "Migrated Issue"
-msgstr "Gemigreerde Uitgawe"
+#: migration/wagtail_hooks.py:118
+msgid "Migrated journals"
+msgstr "Gemigreerde joernale"
 
-#: migration/wagtail_hooks.py:174
+#: migration/wagtail_hooks.py:151
+msgid "Migrated issues"
+msgstr "Gemigreerde uitgawes"
+
+#: migration/wagtail_hooks.py:184
 msgid "Migrated files"
 msgstr "Gemigreerde lêers"
 
-#: migration/wagtail_hooks.py:206
-msgid "Article id file"
-msgstr "Artikel id-lêer"
+#: migration/wagtail_hooks.py:217
+msgid ".id records"
+msgstr ".id-rekords"
 
-#: migration/wagtail_hooks.py:235
-msgid "Migration"
-msgstr "Migrasie"
+#: migration/wagtail_hooks.py:246
+msgid "Migrated records"
+msgstr "Gemigreerde rekords"
+
+#: migration/wagtail_hooks.py:253
+msgid "Source files and data"
+msgstr "Bronlêers en -data"
+
+#: migration/wagtail_hooks.py:260
+msgid "Diagnostics"
+msgstr "Diagnostiek"
+
+#: migration/wagtail_hooks.py:267 upload/wagtail_hooks.py:542
+msgid "Settings"
+msgstr "Instellings"
+
+#: migration/wagtail_hooks.py:274
+msgid "Classic site migration"
+msgstr "Migrasie van die klassieke webwerf"
 
 #: package/choices.py:8
 msgid "MIGRATION"
@@ -1782,388 +2356,676 @@ msgstr "MIGRASIE"
 msgid "UPLOAD"
 msgstr "OPLAAI"
 
-#: package/models.py:149 pid_provider/models.py:165
+#: package/models.py:157 pid_provider/models.py:192
 msgid "Unable to get xml with pre (XMLVersion) {}: {} {}"
 msgstr "Kan nie XML met 'pre' (XMLVersion) kry nie {}: {} {}"
 
-#: package/models.py:207
+#: package/models.py:215
 msgid "Package component type"
 msgstr "Pakketkomponenttipe"
 
-#: package/models.py:291
+#: package/models.py:337
 msgid "SPS Name"
 msgstr "SPS Naam"
 
-#: package/models.py:327
+#: package/models.py:373
 msgid "Package component"
 msgstr "Pakketkomponent"
 
-#: package/models.py:342 proc/models.py:1562
+#: package/models.py:389 proc/models.py:2831
 msgid "Files"
 msgstr "Lêers"
 
-#: package/models.py:566
+#: package/models.py:919
 msgid "Unable to register pid"
 msgstr "Kan nie PID registreer nie"
 
-#: pid_provider/choices.py:14 tracker/choices.py:36
+#: pid_provider/choices.py:16 tracker/choices.py:36
 msgid "To do"
 msgstr "Om te doen"
 
-#: pid_provider/choices.py:15 tracker/choices.py:37
+#: pid_provider/choices.py:17 tracker/choices.py:37
 msgid "Done"
 msgstr "Klaar"
 
-#: pid_provider/choices.py:16
+#: pid_provider/choices.py:18
 msgid "waiting"
 msgstr "wag"
 
-#: pid_provider/choices.py:17
+#: pid_provider/choices.py:19
 msgid "ignore"
 msgstr "ignoreer"
 
-#: pid_provider/choices.py:18
+#: pid_provider/choices.py:20
 msgid "undefined"
 msgstr "ongedefinieerd"
 
-#: pid_provider/choices.py:19
+#: pid_provider/choices.py:21
 msgid "invalid"
 msgstr "ongeldig"
 
-#: pid_provider/choices.py:20
+#: pid_provider/choices.py:22
 msgid "duplicated"
 msgstr "gedupliseer"
 
-#: pid_provider/choices.py:21
+#: pid_provider/choices.py:23
 msgid "deduplicated"
 msgstr "ontdupliseer"
 
-#: pid_provider/client.py:143
+#: pid_provider/choices.py:24
+msgid "unmatched journal or issue"
+msgstr "joernaal of uitgawe sonder ooreenkoms"
+
+#: pid_provider/client.py:145
 msgid "Unable to get api token {} {} {} {} {}"
 msgstr "Kan nie API-token kry nie {} {} {} {} {}"
 
-#: pid_provider/client.py:213
+#: pid_provider/client.py:215
 msgid "Unable to get pid from pid provider {} {} {} {}"
 msgstr "Kan nie PID vanaf PID-verskaffer kry nie {} {} {} {}"
 
-#: pid_provider/client.py:308
+#: pid_provider/client.py:310
 msgid "Unable to get pid from pid provider {} {} {} {} {}"
 msgstr "Kan nie PID vanaf PID-verskaffer kry nie {} {} {} {} {}"
 
-#: pid_provider/models.py:226
+#: pid_provider/models.py:257
 msgid "XML Post URI"
 msgstr "XML Post URI"
 
-#: pid_provider/models.py:229
+#: pid_provider/models.py:260
 msgid "Get Token URI"
 msgstr "Get Token URI"
 
-#: pid_provider/models.py:231
+#: pid_provider/models.py:262
 msgid "Timeout"
 msgstr "Tydverstreke"
 
-#: pid_provider/models.py:233
+#: pid_provider/models.py:264
 msgid "API Username"
 msgstr "API Gebruikersnaam"
 
-#: pid_provider/models.py:236
+#: pid_provider/models.py:267
 msgid "API Password"
 msgstr "API Wagwoord"
 
-#: pid_provider/models.py:291
+#: pid_provider/models.py:326
 msgid "PID type"
 msgstr "PID tipe"
 
-#: pid_provider/models.py:293
+#: pid_provider/models.py:328
 msgid "PID pid_in_xml"
 msgstr "PID pid_in_xml"
 
-#: pid_provider/models.py:351
-msgid "processing status"
-msgstr "verwerkingstatus"
-
-#: pid_provider/models.py:351
-msgid "processing status"
-msgstr "verwerkingstatus"
-
-#: pid_provider/models.py:363
-msgid "publication year"
-msgstr "publikasiejaar"
-
-#: pid_provider/models.py:365
-msgid "volume"
-msgstr "volume"
-
-#: pid_provider/models.py:366
-msgid "number"
-msgstr "nommer"
-
-#: pid_provider/models.py:367
-msgid "suppl"
-msgstr "suppl"
-
-#: pid_provider/models.py:374 proc/models.py:1498 upload/models.py:2192
-msgid "Package name"
-msgstr "Pakketnaam"
-
-#: pid_provider/models.py:376
-msgid "v3"
-msgstr "v3"
-
-#: pid_provider/models.py:377
+#: pid_provider/models.py:418 pid_provider/models.py:754
 msgid "v2"
 msgstr "v2"
 
-#: pid_provider/models.py:378
+#: pid_provider/models.py:420
+msgid "Journal acronym"
+msgstr "Joernaalakroniem"
+
+#: pid_provider/models.py:428
+msgid "SPS package name"
+msgstr "SPS-pakketnaam"
+
+#: pid_provider/models.py:728
+msgid "processing status"
+msgstr "verwerkingstatus"
+
+#: pid_provider/models.py:740
+msgid "publication year"
+msgstr "publikasiejaar"
+
+#: pid_provider/models.py:742
+msgid "volume"
+msgstr "volume"
+
+#: pid_provider/models.py:743
+msgid "number"
+msgstr "nommer"
+
+#: pid_provider/models.py:744
+msgid "suppl"
+msgstr "suppl"
+
+#: pid_provider/models.py:751 pid_provider/models.py:2421 proc/models.py:2768
+#: upload/models.py:2886
+msgid "Package name"
+msgstr "Pakketnaam"
+
+#: pid_provider/models.py:753
+msgid "v3"
+msgstr "v3"
+
+#: pid_provider/models.py:755
 msgid "AOP PID"
 msgstr "AOP PID"
 
-#: pid_provider/models.py:381
+#: pid_provider/models.py:758
 msgid "elocation id"
 msgstr "elocation id"
 
-#: pid_provider/models.py:383
+#: pid_provider/models.py:760
 msgid "fpage"
 msgstr "fpage"
 
-#: pid_provider/models.py:384
+#: pid_provider/models.py:761
 msgid "fpage_seq"
 msgstr "fpage_seq"
 
-#: pid_provider/models.py:385
+#: pid_provider/models.py:762
 msgid "lpage"
 msgstr "lpage"
 
-#: pid_provider/models.py:387
+#: pid_provider/models.py:764
 msgid "Document Publication Year"
 msgstr "Dokument Publikasiejaar"
 
-#: pid_provider/models.py:391
+#: pid_provider/models.py:768
 msgid "surnames"
 msgstr "vanne"
 
-#: pid_provider/models.py:392
+#: pid_provider/models.py:769
 msgid "collab"
 msgstr "medewerking (collab)"
 
-#: pid_provider/models.py:393
+#: pid_provider/models.py:770
 msgid "links"
 msgstr "skakels"
 
-#: pid_provider/models.py:395
+#: pid_provider/models.py:778
 msgid "partial_body"
 msgstr "gedeeltelike_liggaam"
 
-#: pid_provider/models.py:399
+#: pid_provider/models.py:782
 msgid "Origin date"
 msgstr "Oorsprongdatum"
 
-#: pid_provider/models.py:404
+#: pid_provider/models.py:787
 msgid "Available since"
 msgstr "Beskikbaar sedert"
 
-#: pid_provider/models.py:429
+#: pid_provider/models.py:795
+msgid "Readable data"
+msgstr "Leesbare data"
+
+#: pid_provider/models.py:817
 msgid "Other PID"
 msgstr "Ander PID"
 
-#: pid_provider/models.py:441
+#: pid_provider/models.py:818
+msgid "PID v2 by collection"
+msgstr "PID v2 volgens versameling"
+
+#: pid_provider/models.py:831
 msgid "Other PIDs"
 msgstr "Ander PIDs"
 
-#: pid_provider/models.py:442 proc/models.py:875 proc/models.py:1051
-#: upload/models.py:1442
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:23
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:23
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:26
-#: upload/templates/modeladmin/upload/package/validation_report/individual_content.html:24
+#: pid_provider/models.py:832 proc/models.py:1772 proc/models.py:2073
+#: upload/models.py:1930
 msgid "Data"
 msgstr "Data"
 
-#: pid_provider/models.py:912
+#: pid_provider/models.py:1649
 msgid ""
 "The XML content is an ahead of print version but the document {} is already "
 "published in an issue"
-msgstr "Die XML-inhoud is 'n 'ahead of print' weergawe, maar die dokument {} is reeds in 'n uitgawe gepubliseer"
+msgstr ""
+"Die XML-inhoud is 'n 'ahead of print' weergawe, maar die dokument {} is "
+"reeds in 'n uitgawe gepubliseer"
 
-#: pid_provider/models.py:973
-msgid "No matching record found for the provided XML data."
-msgstr "Geen ooreenstemmende rekord gevind vir die verskafde XML-data nie."
+#: pid_provider/models.py:1737
+msgid "{} do not belong to {}. Result: {}"
+msgstr "{} behoort nie aan {} nie. Resultaat: {}"
 
-#: pid_provider/models.py:1434
+#: pid_provider/models.py:2224
 msgid "Incorrect v2"
 msgstr "Verkeerde v2"
 
-#: pid_provider/models.py:1437
+#: pid_provider/models.py:2227
 msgid "Correct v2"
 msgstr "Korrekte v2"
 
-#: pid_provider/query_params.py:207
+#: pid_provider/models.py:2362
+msgid "Gravar todos os eventos de auditoria"
+msgstr "Teken alle ouditgebeurtenisse aan"
+
+#: pid_provider/models.py:2364
+msgid ""
+"Quando ativo, grava auditoria em PidProviderXMLRegistration mesmo para "
+"fluxos limpos (created, updated, skipped)."
+msgstr ""
+"Wanneer dit geaktiveer is, teken ouditgebeure in PidProviderXMLRegistration "
+"aan, selfs vir suksesvolle vloei (created, updated, skipped)."
+
+#: pid_provider/models.py:2374
+msgid "Configurações do PID Provider"
+msgstr "PID Verskaffer instellings"
+
+#: pid_provider/models.py:2424
+msgid "Event status"
+msgstr "Gebeurtenisstatus"
+
+#: pid_provider/models.py:2443
+msgid "PidProviderXML Registration"
+msgstr "PidProviderXML-registrasie"
+
+#: pid_provider/models.py:2444
+msgid "PidProviderXML Registrations"
+msgstr "PidProviderXML-registrasies"
+
+#: pid_provider/query_params.py:405
 msgid "Required Print or Electronic ISSN to identify XML {}"
 msgstr "Vereis Gedrukte of Elektroniese ISSN om XML te identifiseer {}"
 
-#: pid_provider/wagtail_hooks.py:14
-msgid "Pid Provider XMLs"
-msgstr "PID-verskaffer XMLs"
+#: pid_provider/wagtail_hooks.py:23
+msgid "PID records"
+msgstr "PID-rekords"
 
-#: pid_provider/wagtail_hooks.py:66
-msgid "Pid Changes"
-msgstr "PID-wysigings"
+#: pid_provider/wagtail_hooks.py:76
+msgid "Alternative PIDs"
+msgstr "Alternatiewe PID's"
 
-#: pid_provider/wagtail_hooks.py:98
-msgid "Pid Provider Config"
-msgstr "PID-verskaffer konfigurasie"
+#: pid_provider/wagtail_hooks.py:111
+msgid "PID provider settings"
+msgstr "PID-verskafferinstellings"
 
-#: pid_provider/wagtail_hooks.py:120
-msgid "Fix pid v2"
-msgstr "Herstel PID v2"
+#: pid_provider/wagtail_hooks.py:132
+msgid "PID v2 corrections"
+msgstr "PID v2-regstellings"
 
-#: pid_provider/wagtail_hooks.py:158
+#: pid_provider/wagtail_hooks.py:171
 msgid "XML Versions"
 msgstr "XML-weergawes"
 
-#: pid_provider/wagtail_hooks.py:184
+#: pid_provider/wagtail_hooks.py:199
+msgid "PID registration history"
+msgstr "PID-registrasiegeskiedenis"
+
+#: pid_provider/wagtail_hooks.py:231
 msgid "Pid Provider"
 msgstr "PID-verskaffer"
 
-#: proc/models.py:195
+#: proc/forms.py:38
+msgid "Issues and articles"
+msgstr "Uitgawes en artikels"
+
+#: proc/forms.py:41
+msgid "Journals, issues and articles"
+msgstr "Joernale, uitgawes en artikels"
+
+#: proc/forms.py:45
+msgid "Items"
+msgstr "Items"
+
+#: proc/forms.py:48
+msgid "Items updated from"
+msgstr "Items opgedateer vanaf"
+
+#: proc/forms.py:51
+msgid ""
+"Any date is accepted. All items with a problem status (blocked or pending) "
+"updated in the period are analyzed, the most recent first, up to the maximum"
+" number of items below (and within the server memory and time). If it does "
+"not fit, the report is still delivered with the most recent ones and marked "
+"as \"Ready (incomplete)\", showing how many items were left out."
+msgstr ""
+"Enige datum word aanvaar. Items met probleme (geblokkeer of hangend) wat in "
+"die tydperk opgedateer is, word ontleed, die nuutste eerste, tot die "
+"maksimum hieronder en binne die bediener se geheue en tyd. Indien nie almal "
+"pas nie, word die verslag met die nuutste items gelewer en as \"Gereed "
+"(onvolledig)\" gemerk, met die aantal uitgelate items."
+
+#: proc/forms.py:59
+msgid "Items updated until"
+msgstr "Items opgedateer tot"
+
+#: proc/forms.py:62
+msgid "Inclusive. Empty = until now"
+msgstr "Ingesluit. Leeg = tot nou"
+
+#: proc/forms.py:65 proc/models.py:484
+msgid "Maximum number of items with problems"
+msgstr "Maksimum aantal items met probleme"
+
+#: proc/forms.py:68
+msgid ""
+"Set according to the server capacity. Above it, the report is still "
+"delivered, with the most recently updated items, and marked as \"Ready "
+"(incomplete)\"."
+msgstr ""
+"Stel volgens die bedienerkapasiteit. Bo dié limiet word die verslag met die "
+"mees onlangs opgedateerde items gelewer en as \"Gereed (onvolledig)\" "
+"gemerk."
+
+#: proc/forms.py:77
+msgid "None selected = all collections"
+msgstr "Geen gekies nie = alle versamelings"
+
+#: proc/forms.py:80
+msgid "Journal acronyms"
+msgstr "Joernaalakronieme"
+
+#: proc/forms.py:82
+msgid "Comma separated. Empty = all journals"
+msgstr "Deur kommas geskei. Leeg = alle joernale"
+
+#: proc/forms.py:85
+msgid "Issue folder"
+msgstr "Uitgawelêergids"
+
+#: proc/forms.py:112
+msgid "Use 4 digits (YYYY)"
+msgstr "Gebruik 4 syfers (JJJJ)"
+
+#: proc/forms.py:122
+msgid "Must be on or after the start date"
+msgstr "Moet op of ná die begindatum wees"
+
+#: proc/models.py:285
 msgid "Procedure name"
 msgstr "Prosedurenaam"
 
-#: proc/models.py:201
+#: proc/models.py:291
 msgid "Item type"
 msgstr "Itemtipe"
 
-#: proc/models.py:216
+#: proc/models.py:306
 msgid "Processing report"
 msgstr "Verwerkingsverslag"
 
-#: proc/models.py:217
+#: proc/models.py:307
 msgid "Processing reports"
 msgstr "Verwerkingsverslae"
 
-#: proc/models.py:351
+#: proc/models.py:438
+msgid "Queued"
+msgstr "In die tou"
+
+#: proc/models.py:439
+msgid "Waiting for the migration to finish"
+msgstr "Wag vir die migrasie om klaar te maak"
+
+#: proc/models.py:440
+msgid "Generating"
+msgstr "Word gegenereer"
+
+#: proc/models.py:441
+msgid "Ready"
+msgstr "Gereed"
+
+#: proc/models.py:442
+msgid "Ready (incomplete)"
+msgstr "Gereed (onvolledig)"
+
+#: proc/models.py:459
+msgid "Triggered by"
+msgstr "Geaktiveer deur"
+
+#: proc/models.py:461
+msgid "Scope"
+msgstr "Omvang"
+
+#: proc/models.py:462
+msgid "Scope params"
+msgstr "Omvangparameters"
+
+#: proc/models.py:463
+msgid "Item types"
+msgstr "Itemtipes"
+
+#: proc/models.py:465 proc/models.py:544
+msgid "Report file"
+msgstr "Verslaglêer"
+
+#: proc/models.py:471
+msgid "Items with problems"
+msgstr "Items met probleme"
+
+#: proc/models.py:472
+msgid "Categories"
+msgstr "Kategorieë"
+
+#: proc/models.py:473
+msgid "Summary"
+msgstr "Opsomming"
+
+#: proc/models.py:474
+msgid "Expires at"
+msgstr "Verval op"
+
+#: proc/models.py:488
+msgid ""
+"Informed by the administrator according to the server capacity; above it, "
+"the report is delivered incomplete with the most recent items"
+msgstr ""
+"Deur die administrateur volgens die bedienerkapasiteit aangedui; bo dié "
+"limiet word die verslag onvolledig met die nuutste items gelewer"
+
+#: proc/models.py:493
+msgid "Notice"
+msgstr "Kennisgewing"
+
+#: proc/models.py:496
+msgid "Why the report is incomplete and what it covers"
+msgstr "Waarom die verslag onvolledig is en wat dit dek"
+
+#: proc/models.py:498
+msgid "Generated at"
+msgstr "Gegenereer op"
+
+#: proc/models.py:524
+msgid "Problem report"
+msgstr "Probleemverslag"
+
+#: proc/models.py:525 proc/views.py:62
+msgid "Problem reports"
+msgstr "Probleemverslae"
+
+#: proc/models.py:537
+msgid "(reload the page later)"
+msgstr "(herlaai die bladsy later)"
+
+#: proc/models.py:541 upload/templates/upload/documents/toolbar.html:18
+#: upload/templates/upload/submissions/actions_cell.html:8
+msgid "Download"
+msgstr "Laai af"
+
+#: proc/models.py:562
+msgid "Analyzed / with problems"
+msgstr "Ontleed / met probleme"
+
+#: proc/models.py:871
+msgid "Registration Status"
+msgstr "Registrasiestatus"
+
+#: proc/models.py:878
 msgid "QA Website Status"
 msgstr "QA-webwerfstatus"
 
-#: proc/models.py:357
+#: proc/models.py:884
 msgid "Public Website Status"
 msgstr "Publieke webwerfstatus"
 
-#: proc/models.py:393 proc/models.py:876 proc/models.py:1052
-#: proc/models.py:1563 upload/models.py:314 upload/models.py:1369
-#: upload/models.py:1421
+#: proc/models.py:920 proc/models.py:1773 proc/models.py:2074
+#: proc/models.py:2832
+#: upload/templates/upload/documents/inspect/history.html:24
 msgid "Events"
 msgstr "Gebeurtenisse"
 
-#: proc/models.py:849
+#: proc/models.py:1742
 msgid "Acronym"
 msgstr "Akroniem"
 
-#: proc/models.py:852
+#: proc/models.py:1745
 msgid "Availability Status"
 msgstr "Beskikbaarheidstatus"
 
-#: proc/models.py:868 proc/models.py:1042 proc/models.py:1557
-#: upload/models.py:309 upload/models.py:1362 upload/models.py:1406
+#: proc/models.py:1761 proc/models.py:2064 proc/models.py:2826
 msgid "Event newest to oldest"
 msgstr "Gebeurtenisse nuutste na oudste"
 
-#: proc/models.py:927
+#: proc/models.py:1827
 msgid "Unable to update journal {} {} {} {}"
 msgstr "Kan nie tydskrif bywerk nie {} {} {} {}"
 
-#: proc/models.py:1010
+#: proc/models.py:2027
 msgid "Issue Folder"
 msgstr "Uitgawe-vouer"
 
-#: proc/models.py:1014
+#: proc/models.py:2031
 msgid "Files migration status"
 msgstr "Lêers migrasiestatus"
 
-#: proc/models.py:1022
+#: proc/models.py:2039
 msgid "Document records migration status"
 msgstr "Dokumentrekords migrasiestatus"
 
-#: proc/models.py:1146
+#: proc/models.py:2172
 msgid "Unable to update issue {} {} {} {}"
 msgstr "Kan nie uitgawe bywerk nie {} {} {} {}"
 
-#: proc/models.py:1501
+#: proc/models.py:2771
 msgid "Main lang"
 msgstr "Hooftaal"
 
-#: proc/models.py:1515
+#: proc/models.py:2777
 msgid "XML status"
 msgstr "XML status"
 
-#: proc/models.py:1523
+#: proc/models.py:2785
 msgid "SPS Pkg status"
 msgstr "SPS Pakketstatus"
 
-#: proc/models.py:1531
+#: proc/models.py:2793
+msgid "PID Status"
+msgstr "PID Status"
+
+#: proc/models.py:2801
 msgid "Processed XML"
 msgstr "Verwerkte XML"
 
-#: proc/models.py:1535
+#: proc/models.py:2805
 msgid "Native XML + modifications or converted XML from HTML"
 msgstr "Natuurlike XML + wysigings of omgeskakelde XML vanaf HTML"
 
-#: proc/models.py:1639
+#: proc/models.py:2976
 msgid "Unable to update article_proc{} {} {} {}"
 msgstr "Kan nie article_proc bywerk nie {} {} {} {}"
 
-#: proc/models.py:1726
+#: proc/models.py:3040
+msgid "Unable to get xml_with_pre from native for {}: {}"
+msgstr "Kan nie xml_with_pre uit die oorspronklike XML vir {} verkry nie: {}"
+
+#: proc/models.py:3092
 msgid "Unable to get xml_with_pre for {}: {}"
 msgstr "Kan nie xml_with_pre kry vir {}: {} nie"
 
-#: proc/models.py:1771
-msgid "Unable to get xml with pre from migrated article {}: {} {}"
-msgstr "Kan nie XML met 'pre' kry vanaf gemigreerde artikel {}: {} {} nie"
+#: proc/models.py:3194
+msgid "Unable to save processed xml from {}: {}"
+msgstr "Kan nie verwerkte xml vanaf {} stoor nie: {}"
 
-#: proc/models.py:1906
-msgid "No migrated XML file found for {} ({})"
-msgstr "Geen gemigreerde XML-lêer gevind vir {} ({}) nie"
+#: proc/models.py:3556
+msgid "No migrated XML file found for {} ({}): {}"
+msgstr "Geen gemigreerde XML-lêer vir {} ({}) gevind nie: {}"
 
-#: proc/tasks.py:803
-msgid "Select journals by collection"
-msgstr "Kies tydskrifte volgens versameling"
+#: proc/source_core_api.py:416
+msgid "Missing SciELO Journal {} registration at core.scielo.org"
+msgstr "SciELO-joernaal ontbreek {}-registrasie by core.scielo.org"
 
-#: proc/wagtail_hooks.py:17
-msgid "Journal Processing"
-msgstr "Tydskrifverwerking"
+#: proc/source_core_api.py:462
+msgid "Unable to get journal collection data for {}"
+msgstr "Kan nie joernaalversamelingdata vir {} kry nie"
 
-#: proc/wagtail_hooks.py:50
-msgid "Issue Processing"
-msgstr "Uitgaweverwerking"
+#: proc/views.py:47
+msgid "Generate problem report"
+msgstr "Genereer probleemverslag"
 
-#: proc/wagtail_hooks.py:87
+#: proc/views.py:70 proc/wagtail_hooks.py:360
+msgid "Generate report"
+msgstr "Genereer verslag"
+
+#: proc/views.py:71
+msgid "Scheduling…"
+msgstr "Word geskeduleer…"
+
+#: proc/views.py:113
+msgid ""
+"Report requested from the current status (see the Status column). Reload "
+"this page until it shows “Ready” to download it."
+msgstr ""
+"Verslag uit die huidige status aangevra (sien die Status-kolom). Herlaai "
+"hierdie bladsy totdat dit “Gereed” wys om dit af te laai."
+
+#: proc/wagtail_hooks.py:35
+msgid "Has Images"
+msgstr "Het beelde"
+
+#: proc/wagtail_hooks.py:42
+msgid "Has Tables"
+msgstr "Het tabelle"
+
+#: proc/wagtail_hooks.py:49
+msgid "Has Attention Demands"
+msgstr "Het aandag-eise"
+
+#: proc/wagtail_hooks.py:92
+msgid "Journal processes"
+msgstr "Joernaalverwerkings"
+
+#: proc/wagtail_hooks.py:126
+msgid "Issue processes"
+msgstr "Uitgaweverwerkings"
+
+#: proc/wagtail_hooks.py:165
 msgid "XML from HTML"
 msgstr "XML vanaf HTML"
 
-#: proc/wagtail_hooks.py:126
+#: proc/wagtail_hooks.py:197
+msgid "Has pid provider xml"
+msgstr "Het pid-verskaffer xml"
+
+#: proc/wagtail_hooks.py:214
 msgid "SPS Package"
 msgstr "SPS Pakket"
 
-#: proc/wagtail_hooks.py:161
-msgid "Article Processing"
-msgstr "Artikelverwerking"
+#: proc/wagtail_hooks.py:246
+msgid "Has SPS Package"
+msgstr "Het SPS-pakket"
 
-#: proc/wagtail_hooks.py:197
+#: proc/wagtail_hooks.py:252
+msgid "Has SPS Package Article"
+msgstr "Het SPS-pakketartikel"
+
+#: proc/wagtail_hooks.py:272
+msgid "Article processes"
+msgstr "Artikelverwerkings"
+
+#: proc/wagtail_hooks.py:304
 msgid "Processing Report"
 msgstr "Verwerkingsverslag"
 
-#: proc/wagtail_hooks.py:227
+#: proc/wagtail_hooks.py:407
+msgid "Migration problem reports"
+msgstr "Migrasieprobleemverslae"
+
+#: proc/wagtail_hooks.py:446
+msgctxt "admin menu"
 msgid "Processing"
 msgstr "Verwerking"
 
-#: publication/api/issue.py:43
+#: publication/api/issue.py:57
 #, python-format
 msgid "Error syncing issue %s: %s"
 msgstr "Fout met sinkronisering van uitgawe %s: %s"
 
-#: publication/api/publication.py:76
+#: publication/api/publication.py:111
 msgid "Website enabled is False ({})"
 msgstr "Webwerf geaktiveer is Vals ({})"
+
+#: publication/api/publication.py:114
+msgid "Website.get_token_url is not set"
+msgstr "Website.get_token_url is nie gestel nie"
 
 #: publication/models.py:37
 msgid "published by"
@@ -2229,33 +3091,121 @@ msgstr "E-pos"
 msgid "Affiliation"
 msgstr "Affiliasie"
 
-#: researcher/wagtail_hooks.py:20
+#: researcher/wagtail_hooks.py:13
 msgid "Researcher"
 msgstr "Navorser"
 
-#: team/models.py:56
+#: team/models.py:18
+msgid "Manager"
+msgstr "Bestuurder"
+
+#: team/models.py:19
+msgid "Member"
+msgstr "Lid"
+
+#: team/models.py:96
 msgid "Team"
 msgstr "Span"
 
-#: team/models.py:57 team/wagtail_hooks.py:51
+#: team/models.py:97
 msgid "Teams"
 msgstr "Spanne"
 
-#: team/models.py:80
+#: team/models.py:112 team/models.py:196 team/models.py:239
+msgid "Role"
+msgstr "Rol"
+
+#: team/models.py:123
 msgid "Team member"
 msgstr "Spanlid"
 
-#: team/models.py:81
+#: team/models.py:124
 msgid "Team members"
 msgstr "Spanlede"
 
-#: team/views.py:14
-msgid "Member has been successfully created"
-msgstr "Lid is suksesvol geskep"
+#: team/models.py:147
+msgid "Company Name"
+msgstr "Maatskappy Naam"
 
-#: team/wagtail_hooks.py:23
+#: team/models.py:148
+msgid "Description"
+msgstr "Beskrywing"
+
+#: team/models.py:150
+msgid "Personal Contact"
+msgstr "Persoonlike kontak"
+
+#: team/models.py:152
+msgid "Contact Email"
+msgstr "Kontak e-pos"
+
+#: team/models.py:154
+msgid "Contact Phone"
+msgstr "Kontak foon"
+
+#: team/models.py:156
+msgid "Certified Since"
+msgstr "Gesertifiseer sedert"
+
+#: team/models.py:157 team/models.py:287
+msgid "Active"
+msgstr "Aktief"
+
+#: team/models.py:160 team/models.py:236 team/models.py:285
+msgid "Company"
+msgstr "Maatskappy"
+
+#: team/models.py:161 team/wagtail_hooks.py:76
+msgid "Companies"
+msgstr "Maatskappye"
+
+#: team/models.py:200
+msgid "Journal Team Member"
+msgstr "Joernaalspanlid"
+
+#: team/models.py:201 team/wagtail_hooks.py:105
+msgid "Journal Team Members"
+msgstr "Joernaalspanlede"
+
+#: team/models.py:243
+msgid "Company Team Member"
+msgstr "Maatskappyspanlid"
+
+#: team/models.py:244 team/wagtail_hooks.py:134
+msgid "Company Team Members"
+msgstr "Maatskappyspanlede"
+
+#: team/models.py:288
+msgid "Start Date"
+msgstr "Begindatum"
+
+#: team/models.py:289
+msgid "End Date"
+msgstr "Einddatum"
+
+#: team/models.py:290
+msgid "Notes"
+msgstr "Notas"
+
+#: team/models.py:293
+msgid "Journal-Company Contract"
+msgstr "Joernaal-maatskappykontrak"
+
+#: team/models.py:294 team/wagtail_hooks.py:163
+msgid "Journal-Company Contracts"
+msgstr "Joernaal-maatskappy-kontrakte"
+
+#: team/models.py:328
+msgid "End date must be on or after start date."
+msgstr "Die einddatum moet op of ná die begindatum wees."
+
+#: team/wagtail_hooks.py:50
 msgid "Collection Team Members"
 msgstr "Versameling-spanlede"
+
+#: team/wagtail_hooks.py:192
+msgid "Teams and access"
+msgstr "Spanne en toegang"
 
 #: tracker/choices.py:8
 msgid "started"
@@ -2269,11 +3219,11 @@ msgstr "onderbreek"
 msgid "finished"
 msgstr "klaar"
 
-#: tracker/choices.py:19 upload/choices.py:183
+#: tracker/choices.py:19
 msgid "error"
 msgstr "fout"
 
-#: tracker/choices.py:20 upload/choices.py:185
+#: tracker/choices.py:20
 msgid "warning"
 msgstr "waarskuwing"
 
@@ -2297,44 +3247,39 @@ msgstr "Besig"
 msgid "Blocked"
 msgstr "Geblokkeer"
 
-#: tracker/choices.py:40
-msgid "Pending"
-msgstr "Hangende"
-
 #: tracker/choices.py:41
 msgid "ignored"
 msgstr "geïgnoreer"
 
-#: tracker/models.py:50
+#: tracker/models.py:41
 msgid "name"
 msgstr "naam"
 
-#: tracker/models.py:99
+#: tracker/models.py:90
 msgid "Exception Type"
 msgstr "Uitsonderingstipe"
 
-#: tracker/models.py:100
+#: tracker/models.py:91
 msgid "Exception Msg"
 msgstr "Uitsonderingsboodskap"
 
-#: tracker/models.py:104 tracker/models.py:178
+#: tracker/models.py:95 tracker/models.py:177
 msgid "Item"
 msgstr "Item"
 
-#: tracker/models.py:110
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:4
+#: tracker/models.py:101 upload/forms.py:150
 msgid "Action"
 msgstr "Aksie"
 
-#: tracker/models.py:180
+#: tracker/models.py:179
 msgid "Total to process"
 msgstr "Totaal om te verwerk"
 
-#: tracker/models.py:183
+#: tracker/models.py:182
 msgid "Total processed"
 msgstr "Totaal verwerk"
 
-#: tracker/models.py:187
+#: tracker/models.py:186
 msgid "status"
 msgstr "status"
 
@@ -2346,581 +3291,1508 @@ msgstr "Onverwagte Gebeurtenisse"
 msgid "Event Tracker"
 msgstr "Gebeurtenis-spoorder"
 
-#: tracker/wagtail_hooks.py:99
+#: tracker/wagtail_hooks.py:96
 msgid "Event Monitoring"
 msgstr "Gebeurtenis-monitering"
 
-#: upload/button_helper.py:63
-msgid "Accept / Reject the package or delegate it"
-msgstr "Aanvaar / Verwerp die pakket of delegeer dit"
+#: upload/admin_buttons.py:20
+msgid "Overview"
+msgstr "Oorsig"
 
-#: upload/button_helper.py:76
-msgid "Finish deposit"
-msgstr "Voltooi deposito"
+#: upload/admin_buttons.py:21
+msgid "Validations"
+msgstr "Validerings"
 
-#: upload/button_helper.py:90
+#: upload/admin_buttons.py:22
+#: upload/templates/upload/documents/inspect/overview.html:132
+msgid "Files and data"
+msgstr "Lêers en data"
+
+#: upload/admin_buttons.py:23
+#: upload/templates/upload/documents/inspect/history.html:19
+msgid "History"
+msgstr "Geskiedenis"
+
+#: upload/admin_buttons.py:48
+msgid "XML errors (CSV)"
+msgstr "XML-foute (CSV)"
+
+#: upload/admin_buttons.py:55
+msgid "XML information (CSV)"
+msgstr "XML-inligting (CSV)"
+
+#: upload/admin_buttons.py:59
+msgid "Submitted package (ZIP)"
+msgstr "Ingediende pakket (ZIP)"
+
+#: upload/admin_buttons.py:70
+msgid "Document package (ZIP)"
+msgstr "Dokumentpakket (ZIP)"
+
+#: upload/admin_buttons.py:72
+msgid "Document XML"
+msgstr "Dokument-XML"
+
+#: upload/admin_buttons.py:80
+msgid "History (JSON)"
+msgstr "Geskiedenis (JSON)"
+
+#: upload/admin_buttons.py:111 upload/views/changes.py:19
+#: upload/views/changes.py:52 upload/views/documents.py:55
+msgid "Request document change"
+msgstr "Versoek dokumentwysiging"
+
+#: upload/admin_buttons.py:133
+msgid "Open related document"
+msgstr "Maak verwante dokument oop"
+
+#: upload/admin_buttons.py:156
+#: upload/templates/upload/documents/action_label.html:3
+#: upload/views/decisions.py:20 upload/views/documents.py:208
+msgid "Delegate review"
+msgstr "Delegeer hersiening"
+
+#: upload/admin_buttons.py:178
+#: upload/templates/upload/documents/action_label.html:2
+#: upload/views/decisions.py:75
+msgid "Record decision"
+msgstr "Teken besluit aan"
+
+#: upload/admin_buttons.py:196 upload/views/reports.py:348
+#: upload/views/reports.py:354
+msgid "Submit responses"
+msgstr "Dien antwoorde in"
+
+#: upload/admin_buttons.py:207 upload/views/documents.py:539
 msgid "Archive"
 msgstr "Argiveer"
 
+#: upload/admin_buttons.py:225
+msgid "Retry"
+msgstr "Probeer weer"
+
+#: upload/article_changes.py:28
+msgid "The original journal must have registered ISSNs."
+msgstr "Die oorspronklike joernaal moet geregistreerde ISSN's hê."
+
+#: upload/article_changes.py:41
+msgid "The notice and updated original must belong to the authorized journal."
+msgstr ""
+"Die kennisgewing en opgedateerde oorspronklike moet aan die gemagtigde "
+"joernaal behoort."
+
+#: upload/article_changes.py:61
+msgid "Change documents must be received in one submitted package."
+msgstr "Wysigingsdokumente moet in een ingediende pakket ontvang word."
+
+#: upload/article_changes.py:64
+msgid "An authorized depositor is required."
+msgstr "'n Gemagtigde deponeerder word vereis."
+
+#: upload/article_changes.py:77 upload/article_changes.py:88
+msgid "This submission no longer belongs to an active change request."
+msgstr ""
+"Hierdie indiening behoort nie meer aan 'n aktiewe wysigingsversoek nie."
+
+#: upload/article_changes.py:137 upload/controller.py:258
+msgid "The depositor is not authorized for the original article."
+msgstr "Die deponeerder is nie vir die oorspronklike artikel gemagtig nie."
+
+#: upload/article_changes.py:168
+msgid "A change notice must identify its original article by DOI."
+msgstr ""
+"'n Wysigingskennisgewing moet die oorspronklike artikel met sy DOI "
+"identifiseer."
+
+#: upload/article_changes.py:175
+msgid "Submit the updated original XML together with its change notice."
+msgstr ""
+"Dien die opgedateerde oorspronklike XML saam met die wysigingskennisgewing "
+"in."
+
+#: upload/article_changes.py:183
+msgid "The notice must refer to an already public original article."
+msgstr ""
+"Die kennisgewing moet na 'n reeds publieke oorspronklike artikel verwys."
+
+#: upload/article_changes.py:190
+msgid ""
+"The notice type does not match the active request on the original article."
+msgstr ""
+"Die kennisgewingtipe stem nie met die aktiewe versoek op die oorspronklike "
+"artikel ooreen nie."
+
+#: upload/article_changes.py:210
+msgid "A submitted document has conflicting change roles."
+msgstr "'n Ingediende dokument het teenstrydige wysigingsrolle."
+
+#: upload/article_changes.py:222
+msgid ""
+"This request requires both a change notice and the updated original, in XML "
+"and PDF."
+msgstr ""
+"Hierdie versoek vereis 'n wysigingskennisgewing én die opgedateerde "
+"oorspronklike in XML en PDF."
+
+#: upload/bulk_actions/republish.py:76
+#, python-format
+msgid "%(count)d package scheduled for republication (%(website_kind)s)."
+msgid_plural ""
+"%(count)d packages scheduled for republication (%(website_kind)s)."
+msgstr[0] "%(count)d pakket vir herpublikasie geskeduleer (%(website_kind)s)."
+msgstr[1] ""
+"%(count)d pakkette vir herpublikasie geskeduleer (%(website_kind)s)."
+
+#: upload/bulk_actions/republish.py:86
+msgid "Republish QA"
+msgstr "Herpubliseer in QA"
+
+#: upload/bulk_actions/republish.py:88
+msgid "Republish selected packages on QA"
+msgstr "Herpubliseer gekose pakkette in QA"
+
+#: upload/bulk_actions/republish.py:93
+msgid "Republish in Production"
+msgstr "Herpubliseer in Produksie"
+
+#: upload/bulk_actions/republish.py:95
+msgid "Republish selected packages in Production"
+msgstr "Herpubliseer gekose pakkette in Produksie"
+
+#: upload/choices.py:3 upload/filters.py:112
+#: upload/templates/upload/documents/inspect/overview.html:38
+#: upload/templates/upload/documents/inspect/overview.html:90
+#: upload/templates/upload/documents/publication_cell.html:18
+#: upload/templates/upload/documents/publication_cell.html:23
+msgid "Production"
+msgstr "Produksie"
+
+#: upload/choices.py:7
+msgid "Awaiting publication"
+msgstr "Wag op publikasie"
+
+#: upload/choices.py:8
+msgid "Publication in progress"
+msgstr "Publikasie aan die gang"
+
+#: upload/choices.py:9
+msgid "Last publication attempt failed"
+msgstr "Laaste publikasiepoging het misluk"
+
+#: upload/choices.py:11
+msgid "Not published"
+msgstr "Nie gepubliseer nie"
+
+#: upload/choices.py:12
+msgid "Publication not confirmed"
+msgstr "Publikasie nie bevestig nie"
+
+#: upload/choices.py:14
+msgid "Publication not started"
+msgstr "Publikasie nie begin nie"
+
+#: upload/choices.py:19
+msgid "Journal publication"
+msgstr "Joernaalpublikasie"
+
+#: upload/choices.py:20
+msgid "Issue publication"
+msgstr "Uitgawepublikasie"
+
+#: upload/choices.py:21
+msgid "Article publication"
+msgstr "Artikelpublikasie"
+
+#: upload/choices.py:22
+msgid "Connection"
+msgstr "Verbinding"
+
+#: upload/choices.py:23
+msgid "Authentication"
+msgstr "Verifikasie"
+
+#: upload/choices.py:24
+msgid "Publication files"
+msgstr "Publikasielêers"
+
+#: upload/choices.py:27
+msgid "The destination refused authentication or permission."
+msgstr "Die bestemming het verifikasie of toestemming geweier."
+
+#: upload/choices.py:29
+msgid ""
+"The destination did not respond in time; publication could not be confirmed."
+msgstr ""
+"Die bestemming het nie betyds geantwoord nie; publikasie kon nie bevestig "
+"word nie."
+
+#: upload/choices.py:31
+msgid "A connection to the destination could not be established."
+msgstr "'n Verbinding met die bestemming kon nie gemaak word nie."
+
+#: upload/choices.py:32
+msgid "The destination rejected the publication data."
+msgstr "Die bestemming het die publikasiedata verwerp."
+
+#: upload/choices.py:33
+msgid "The publication conflicts with data already at the destination."
+msgstr "Die publikasie bots met data wat reeds by die bestemming is."
+
+#: upload/choices.py:34
+msgid "The destination service reported an internal failure."
+msgstr "Die bestemmingsdiens het 'n interne fout gerapporteer."
+
+#: upload/choices.py:35
+msgid "A required publication file was not found."
+msgstr "'n Vereiste publikasielêer is nie gevind nie."
+
+#: upload/choices.py:37
+msgid ""
+"Production publication was not started because QA publication was not "
+"confirmed."
+msgstr ""
+"Publikasie in Produksie is nie begin nie omdat QA-publikasie nie bevestig is"
+" nie."
+
+#: upload/choices.py:42
+msgid ""
+"Ask an administrator to check the destination credentials and permissions "
+"before retrying."
+msgstr ""
+"Vra 'n administrateur om die bestemmingsbewyse en -toestemmings na te gaan "
+"voordat jy weer probeer."
+
+#: upload/choices.py:45
+msgid ""
+"Check whether the document is available at the destination before retrying. "
+"The request may have been received."
+msgstr ""
+"Kyk of die dokument by die bestemming beskikbaar is voordat jy weer probeer."
+" Die versoek is dalk ontvang."
+
+#: upload/choices.py:48
+msgid "Review the QA result before trying to publish in Production."
+msgstr "Hersien die QA-resultaat voordat jy in Produksie probeer publiseer."
+
+#: upload/choices.py:77
+msgid "Erratum required"
+msgstr "Erratum vereis"
+
 #: upload/choices.py:78
+msgid "Update required"
+msgstr "Opdatering vereis"
+
+#: upload/choices.py:79
 msgid "Submitted"
 msgstr "Ingedien"
 
-#: upload/choices.py:79
-msgid "Enqueued for validation"
-msgstr "In waglys vir validering"
+#: upload/choices.py:81 upload/choices.py:114
+msgid "Validation issues found"
+msgstr "Valideringsprobleme gevind"
 
-#: upload/choices.py:80 upload/choices.py:93
-msgid "Validated with errors"
-msgstr "Gevalideer met foute"
+#: upload/choices.py:82
+msgid "Awaiting quality review"
+msgstr "Wag op gehaltehersiening"
 
-#: upload/choices.py:81
-msgid "Pending quality analysis decision"
-msgstr "Hangende kwaliteitsontleding-besluit"
-
-#: upload/choices.py:82 upload/choices.py:92
-msgid "Pending for correction"
-msgstr "Hangende vir korreksie"
-
-#: upload/choices.py:83
-msgid "Unexpected"
-msgstr "Onverwags"
+#: upload/choices.py:83 upload/choices.py:113
+msgid "Awaiting corrections"
+msgstr "Wag op regstellings"
 
 #: upload/choices.py:84
-msgid "Ready to preview on QA website"
-msgstr "Gereed vir voorskou op QA-webwerf"
+msgid "Unexpected submission"
+msgstr "Onverwagte indiening"
 
 #: upload/choices.py:85
-msgid "Preview"
-msgstr "Voorskou"
+msgid "Publication on QA website authorized"
+msgstr "Publikasie op die QA-webwerf gemagtig"
 
 #: upload/choices.py:86
-msgid "Ready to publish on public website"
-msgstr "Gereed vir publikasie op publieke webwerf"
+msgid "Published in QA"
+msgstr "In QA gepubliseer"
+
+#: upload/choices.py:87
+msgid "Publication in Production authorized"
+msgstr "Publikasie in Produksie gemagtig"
 
 #: upload/choices.py:88
+msgid "Published in Production"
+msgstr "In Produksie gepubliseer"
+
+#: upload/choices.py:89 upload/choices.py:103
 msgid "Archived"
 msgstr "Gearchiveer"
 
-#: upload/choices.py:97
+#: upload/choices.py:100
+msgid "My pending tasks"
+msgstr "My hangende take"
+
+#: upload/choices.py:101
+msgid "In review"
+msgstr "Word hersien"
+
+#: upload/choices.py:102
+msgid "In correction"
+msgstr "Word reggestel"
+
+#: upload/choices.py:107
+msgid "Awaiting analysis"
+msgstr "Wag op ontleding"
+
+#: upload/choices.py:118
 msgid "Depublish"
 msgstr "Ontpubliseer"
 
-#: upload/choices.py:98
+#: upload/choices.py:119 upload/tests/test_report_titles.py:54
 msgid "Request correction"
 msgstr "Versoek korreksie"
 
-#: upload/choices.py:99
+#: upload/choices.py:120
 msgid "Assign quality review"
 msgstr "Wys kwaliteitsresensie toe"
 
-#: upload/choices.py:100
+#: upload/choices.py:121
 msgid "Publish on QA website"
 msgstr "Publiseer op QA-webwerf"
 
-#: upload/choices.py:101
-msgid "Publish on public website"
-msgstr "Publiseer op publieke webwerf"
+#: upload/choices.py:122
+msgid "Publish in Production"
+msgstr "Publiseer in Produksie"
 
-#: upload/choices.py:113
+#: upload/choices.py:140
 msgid "New document"
 msgstr "Nuwe dokument"
 
+#: upload/choices.py:146
+msgid "Updated original"
+msgstr "Opgedateerde oorspronklike"
+
+#: upload/choices.py:147
+msgid "Change notice"
+msgstr "Wysigingskennisgewing"
+
+#: upload/choices.py:177
+msgid "Journal compatibility"
+msgstr "Joernaalversoenbaarheid"
+
+#: upload/choices.py:178
+msgid "Existing article"
+msgstr "Bestaande artikel"
+
+#: upload/choices.py:179
+msgid "XML format"
+msgstr "XML-formaat"
+
+#: upload/choices.py:180
+msgid "XML style"
+msgstr "XML-styl"
+
 #: upload/choices.py:181
-msgid "blocking"
-msgstr "blokkerend"
+msgid "XML content"
+msgstr "XML-inhoud"
 
 #: upload/choices.py:182
-msgid "critical"
-msgstr "krities"
+msgid "Group data"
+msgstr "Groepdata"
+
+#: upload/choices.py:183
+msgid "Bibliometric data"
+msgstr "Bibliometriese data"
 
 #: upload/choices.py:184
-msgid "unknown"
-msgstr "onbekend"
+msgid "Service data"
+msgstr "Diensdata"
+
+#: upload/choices.py:185
+msgid "Data consistency"
+msgstr "Datakonsekwentheid"
 
 #: upload/choices.py:186
-msgid "ok"
-msgstr "reg"
+msgid "Publication criteria"
+msgstr "Publikasiekriteria"
 
-#: upload/choices.py:195
-msgid "The error will be fixed"
-msgstr "Die fout sal reggemaak word"
+#: upload/choices.py:187
+msgid "Images and other files"
+msgstr "Beelde en ander lêers"
 
-#: upload/choices.py:198
-msgid "Impossible to fix it"
-msgstr "Onmoontlik om reg te maak"
+#: upload/choices.py:188
+msgid "Full-text files"
+msgstr "Voltekslêers"
 
-#: upload/choices.py:200
-msgid "There's disagreement about the error"
-msgstr "Daar is meningsverskil oor die fout"
-
-#: upload/choices.py:210
-msgid "Accepted with errors"
-msgstr "Aanvaar met foute"
-
-#: upload/choices.py:211
-msgid "Accepted"
-msgstr "Aanvaar"
-
-#: upload/choices.py:212
-msgid "Correction required"
-msgstr "Korreksie word vereis"
-
-#: upload/choices.py:221
-msgid "Flexible auto publication"
-msgstr "Buigsame outo-publikasie"
-
-#: upload/choices.py:222
-msgid "Strict auto publication"
-msgstr "Strenge outo-publikasie"
-
-#: upload/choices.py:223
-msgid "Manual publication"
-msgstr "Handmatige publikasie"
-
-#: upload/choices.py:234
-msgid "unreleased"
-msgstr "onvrygestel"
-
-#: upload/choices.py:235
-msgid "published"
-msgstr "gepubliseer"
-
-#: upload/choices.py:236
-msgid "depublished"
-msgstr "ontpubliseer"
-
-#: upload/controller.py:90
+#: upload/choices.py:189 upload/controller.py:325 upload/models.py:2255
 msgid "Package file"
 msgstr "Pakketlêer"
 
-#: upload/controller.py:142
-msgid "File Report"
-msgstr "Lêerverslag"
+#: upload/choices.py:190
+msgid "QA conclusion"
+msgstr "QA-gevolgtrekking"
 
-#: upload/controller.py:220 upload/controller.py:234
-msgid ""
-"Not allowed to accept new package. There is a previous package which "
-"status={}. Search it and change the status to '{}'"
-msgstr "Nie toegelaat om nuwe pakket te aanvaar nie. Daar is 'n vorige pakket met status={}. Soek dit en verander die status na '{}'"
+#: upload/choices.py:200
+msgid "In progress"
+msgstr "Aan die gang"
 
-#: upload/controller.py:281
+#: upload/choices.py:201 upload/filters.py:35
+msgid "Not specified"
+msgstr "Nie gespesifiseer nie"
+
+#: upload/choices.py:214
+msgid "Blocking"
+msgstr "Blokkerend"
+
+#: upload/choices.py:215
+msgid "Critical"
+msgstr "Kritiek"
+
+#: upload/choices.py:218
+msgid "Warning"
+msgstr "Waarskuwing"
+
+#: upload/choices.py:219
+msgid "OK"
+msgstr "OK"
+
+#: upload/choices.py:225 upload/templates/upload/reports/result.html:6
+#: upload/templates/upload/reports/state.html:18
+msgid "Information"
+msgstr "Inligting"
+
+#: upload/choices.py:235
+msgid "The error will be fixed"
+msgstr "Die fout sal reggemaak word"
+
+#: upload/choices.py:238
+msgid "Impossible to fix it"
+msgstr "Onmoontlik om reg te maak"
+
+#: upload/choices.py:240
+msgid "There's disagreement about the error"
+msgstr "Daar is meningsverskil oor die fout"
+
+#: upload/choices.py:250
+msgid "Accepted with errors"
+msgstr "Aanvaar met foute"
+
+#: upload/choices.py:251
+msgid "Accepted"
+msgstr "Aanvaar"
+
+#: upload/choices.py:252
+msgid "Correction required"
+msgstr "Korreksie word vereis"
+
+#: upload/choices.py:261
+msgid "Flexible auto publication"
+msgstr "Buigsame outo-publikasie"
+
+#: upload/choices.py:262
+msgid "Strict auto publication"
+msgstr "Strenge outo-publikasie"
+
+#: upload/choices.py:263
+msgid "Manual publication"
+msgstr "Handmatige publikasie"
+
+#: upload/choices.py:274
+msgid "unreleased"
+msgstr "onvrygestel"
+
+#: upload/choices.py:275
+msgid "published"
+msgstr "gepubliseer"
+
+#: upload/choices.py:276
+msgid "depublished"
+msgstr "ontpubliseer"
+
+#: upload/controller.py:65
 msgid "Registered journals: {}. "
 msgstr "Geregistreerde tydskrifte: {}. "
 
-#: upload/controller.py:283
+#: upload/controller.py:67
 msgid "Found no registered journal. "
 msgstr "Geen geregistreerde tydskrif gevind nie. "
 
-#: upload/controller.py:286
+#: upload/controller.py:81
+msgid ""
+"CORE COMMUNICATION FAILURE: Could not verify journal data. The core API is "
+"unreachable. Journal in XML: {}. {}"
+msgstr ""
+"KOMMUNIKASIEFOUT MET CORE: Kon nie die joernaaldata verifieer nie. Die core-"
+"API is onbereikbaar. Joernaal in XML: {}. {}"
+
+#: upload/controller.py:88
 msgid ""
 "Journal in XML must be a registered journal. Journal in XML: {}. {}. "
 "Register the journal on core.scielo.org"
-msgstr "Tydskrif in XML moet 'n geregistreerde tydskrif wees. Tydskrif in XML: {}. {}. Registreer die tydskrif op core.scielo.org"
+msgstr ""
+"Tydskrif in XML moet 'n geregistreerde tydskrif wees. Tydskrif in XML: {}. "
+"{}. Registreer die tydskrif op core.scielo.org"
 
-#: upload/controller.py:339
+#: upload/controller.py:136
 msgid "Registered issues: {}. "
 msgstr "Geregistreerde uitgawes: {}. "
 
-#: upload/controller.py:341
+#: upload/controller.py:138
 msgid "{} has no registered issues"
 msgstr "{} het geen geregistreerde uitgawes nie"
 
-#: upload/controller.py:344
+#: upload/controller.py:154
+msgid ""
+"CORE COMMUNICATION FAILURE: Could not verify issue data. The core API is "
+"unreachable. Issue in XML: {}. {}"
+msgstr ""
+"KOMMUNIKASIEFOUT MET CORE: Kon nie die uitgawedata verifieer nie. Die core-"
+"API is onbereikbaar. Uitgawe in XML: {}. {}"
+
+#: upload/controller.py:161
 msgid ""
 "Issue in XML must be a registered issue. Issue in XML {}. {}. Register the "
 "issue on core.scielo.org"
-msgstr "Uitgawe in XML moet 'n geregistreerde uitgawe wees. Uitgawe in XML {}. {}. Registreer die uitgawe op core.scielo.org"
+msgstr ""
+"Uitgawe in XML moet 'n geregistreerde uitgawe wees. Uitgawe in XML {}. {}. "
+"Registreer die uitgawe op core.scielo.org"
 
-#: upload/controller.py:356 upload/controller.py:364
+#: upload/controller.py:200 upload/controller.py:207
+msgid "Article change package"
+msgstr "Artikelwysigingspakket"
+
+#: upload/controller.py:263 upload/views/submissions.py:85
+msgid "The submitted ZIP is no longer available."
+msgstr "Die ingediende ZIP is nie meer beskikbaar nie."
+
+#: upload/controller.py:395 upload/models.py:2256
+msgid "File Report"
+msgstr "Lêerverslag"
+
+#: upload/controller.py:432 upload/tests/test_upload_authorization.py:190
+msgid "User is not authorized to submit packages for journal '{}'."
+msgstr ""
+"Gebruiker is nie gemagtig om pakkette vir joernaal '{}' in te dien nie."
+
+#: upload/controller.py:498
+msgid "The depositor is not authorized for the registered article."
+msgstr "Die deponeerder is nie vir die geregistreerde artikel gemagtig nie."
+
+#: upload/controller.py:523
+msgid "The received original differs from the authorized article."
+msgstr "Die ontvangde oorspronklike verskil van die gemagtigde artikel."
+
+#: upload/controller.py:554 upload/controller.py:561
+msgid "Document identity"
+msgstr "Dokumentidentiteit"
+
+#: upload/controller.py:560
+msgid "Document authorship changed. Review the updated authors."
+msgstr "Dokumentouteurskap het verander. Hersien die opgedateerde outeurs."
+
+#: upload/controller.py:581 upload/controller.py:599
+#: upload/tests/test_controller.py:313
 msgid "{} (registered, {}) differs from {} (XML, {})"
 msgstr "{} (geregistreer, {}) verskil van {} (XML, {})"
 
-#: upload/forms.py:30 upload/forms.py:32 upload/forms.py:82 upload/forms.py:84
-msgid "Força a publicação de journal"
-msgstr "Forseer die publikasie van tydskrif"
+#: upload/controller.py:586 upload/controller.py:604
+#: upload/tests/test_controller.py:323
+msgid "CORE COMMUNICATION FAILURE: {}. Could not refresh data from core API"
+msgstr ""
+"KOMMUNIKASIEFOUT MET CORE: {}. Kon nie die data vanaf die core-API verfris "
+"nie"
 
-#: upload/forms.py:36 upload/forms.py:38 upload/forms.py:88 upload/forms.py:90
-msgid "Força a publicação de issue"
-msgstr "Forseer die publikasie van uitgawe"
+#: upload/filters.py:28 upload/models.py:2268
+msgid "Report generation"
+msgstr "Verslaggenerering"
 
-#: upload/forms.py:49
-msgid "Choose the analyst who will decide about the package"
-msgstr "Kies die ontleder wat oor die pakket sal besluit"
+#: upload/filters.py:78 upload/models.py:2488 upload/models.py:2509
+#: upload/models.py:2566 upload/templates/upload/documents/identity.html:2
+#: upload/views/documents.py:176 upload/views/reports.py:35
+#: upload/views/reports.py:288 upload/wagtail_hooks.py:223
+#: upload/wagtail_hooks.py:355 upload/wagtail_hooks.py:412
+#: upload/wagtail_hooks.py:436
+msgid "Document"
+msgstr "Dokument"
+
+#: upload/filters.py:81 upload/models.py:2112 upload/models.py:2129
+#: upload/models.py:2477
+#: upload/templates/upload/documents/inspect/validations.html:13
+#: upload/templates/upload/documents/inspect/validations.html:21
+#: upload/templates/upload/documents/inspect/validations.html:47
+#: upload/templates/upload/documents/inspect/validations.html:56
+msgid "Report"
+msgstr "Verslag"
+
+#: upload/filters.py:95 upload/models.py:201
+msgid "Package"
+msgstr "Pakket"
+
+#: upload/filters.py:99 upload/models.py:683
+#: upload/templates/upload/documents/inspect/overview.html:10
+msgid "Work status"
+msgstr "Werkstatus"
+
+#: upload/filters.py:120 upload/models.py:355
+#: upload/templates/upload/documents/inspect/overview.html:78
+msgid "Blocking errors"
+msgstr "Blokkerende foute"
+
+#: upload/filters.py:125 upload/models.py:358
+msgid "Critical errors"
+msgstr "Kritieke foute"
+
+#: upload/filters.py:149
+msgid "Submission date"
+msgstr "Indieningsdatum"
+
+#: upload/filters.py:157
+msgid "Contains documents"
+msgstr "Bevat dokumente"
+
+#: upload/forms.py:25
+msgid "ZIP file"
+msgstr "ZIP-lêer"
+
+#: upload/forms.py:27
+msgid ""
+"Select the ZIP package containing the XML and its associated files. "
+"Processing starts in the background after submission."
+msgstr ""
+"Kies die ZIP-pakket met die XML en verwante lêers. Verwerking begin ná "
+"indiening in die agtergrond."
+
+#: upload/forms.py:47 upload/models.py:2573
+msgid "I have reviewed all findings in this report"
+msgstr "Ek het alle bevindings in hierdie verslag hersien"
+
+#: upload/forms.py:49 upload/forms.py:65
+msgid "Confirm completion after reviewing all pages of this report."
+msgstr ""
+"Bevestig voltooiing nadat jy alle bladsye van hierdie verslag hersien het."
 
 #: upload/forms.py:56
-msgid ""
-"Make a decision about the package or choose the analyst who will decide "
-"about the package"
-msgstr "Neem 'n besluit oor die pakket of kies die ontleder wat daaroor sal besluit"
+msgid "Your response"
+msgstr "Jou antwoord"
 
-#: upload/forms.py:101
+#: upload/forms.py:71 upload/models.py:2597 upload/models.py:2606
+msgid "The report has changed. Reload it before saving your responses."
+msgstr "Die verslag het verander. Herlaai dit voordat jy jou antwoorde stoor."
+
+#: upload/forms.py:81
+msgid "Reviewer"
+msgstr "Hersiener"
+
+#: upload/forms.py:83
+msgid ""
+"Choose who will review this document. This does not change its decision or "
+"publication status."
+msgstr ""
+"Kies wie hierdie dokument sal hersien. Dit verander nie die besluit of "
+"publikasiestatus nie."
+
+#: upload/forms.py:89
+msgid "Describe what the reviewer should check in this document."
+msgstr "Beskryf wat die hersiener in hierdie dokument moet nagaan."
+
+#: upload/forms.py:104 upload/forms.py:160
+msgid "Justification / instructions"
+msgstr "Motivering / instruksies"
+
+#: upload/forms.py:107
+msgid ""
+"Describe the requested change. Errata, addenda and retractions require a "
+"notice and the updated original document (XML/PDF)."
+msgstr ""
+"Beskryf die verlangde wysiging. Errata, addenda en terugtrekkings vereis 'n "
+"kennisgewing en die opgedateerde oorspronklike dokument (XML/PDF)."
+
+#: upload/forms.py:124
+#: upload/templates/upload/documents/inspect/overview.html:56
+msgid "Responsible for corrections"
+msgstr "Verantwoordelik vir regstellings"
+
+#: upload/forms.py:126
+msgid ""
+"Choose the original depositor or an active colleague from the same company."
+msgstr ""
+"Kies die oorspronklike deponeerder of 'n aktiewe kollega van dieselfde "
+"maatskappy."
+
+#: upload/forms.py:132
+msgid "Force journal publication"
+msgstr "Dwing joernaalpublikasie af"
+
+#: upload/forms.py:135
+msgid ""
+"Refresh journal data from Core and resend it to the destination website, "
+"even if already available."
+msgstr ""
+"Verfris die joernaaldata vanaf Core en stuur dit weer na die "
+"bestemmingswebwerf, al is dit reeds beskikbaar."
+
+#: upload/forms.py:140
+msgid "Force issue publication"
+msgstr "Dwing uitgawepublikasie af"
+
+#: upload/forms.py:143
+msgid ""
+"Refresh issue data from Core and resend it to the destination website, even "
+"if already available."
+msgstr ""
+"Verfris die uitgawedata vanaf Core en stuur dit weer na die "
+"bestemmingswebwerf, al is dit reeds beskikbaar."
+
+#: upload/forms.py:152
+msgid "Choose how to proceed with this document."
+msgstr "Kies hoe om met hierdie dokument voort te gaan."
+
+#: upload/forms.py:162
+msgid "Describe the corrections needed or justify the publication decision."
+msgstr "Beskryf die nodige regstellings of motiveer die publikasiebesluit."
+
+#: upload/forms.py:192
+msgid "Republish on QA website"
+msgstr "Herpubliseer op die QA-webwerf"
+
+#: upload/forms.py:249
+msgid "The document article cannot be changed when recording a decision."
+msgstr ""
+"Die dokumentartikel kan nie verander word wanneer 'n besluit aangeteken word"
+" nie."
+
+#: upload/forms.py:253
+msgid "Choose an action for this document"
+msgstr "Kies 'n handeling vir hierdie dokument"
+
+#: upload/forms.py:259
+msgid "Use Delegate review to assign a reviewer."
+msgstr "Gebruik Delegeer hersiening om 'n hersiener toe te wys."
+
+#: upload/forms.py:264
 msgid "Justify your decision about the package"
 msgstr "Regverdig u besluit oor die pakket"
 
-#: upload/forms.py:131
+#: upload/forms.py:268
+msgid "Choose who will correct the document"
+msgstr "Kies wie die dokument sal regstel"
+
+#: upload/forms.py:304
 msgid "Inform if you finish or not the errors review"
 msgstr "Meld of u die hersiening van foute voltooi het of nie"
 
-#: upload/forms.py:154 upload/forms.py:160
+#: upload/forms.py:338
+msgid ""
+"Maximum share of XML warnings among all validation results. Enter 0 to 100; "
+"0 allows no warnings."
+msgstr ""
+"Maksimum aandeel XML-waarskuwings onder alle valideringsresultate. Voer 0 "
+"tot 100 in; 0 laat geen waarskuwings toe nie."
+
+#: upload/forms.py:341
+msgid ""
+"Maximum share of XML errors among all validation results. Enter 0 to 100. "
+"Critical issues are handled separately."
+msgstr ""
+"Maksimum aandeel XML-foute onder alle valideringsresultate. Voer 0 tot 100 "
+"in. Kritieke probleme word afsonderlik hanteer."
+
+#: upload/forms.py:345
+msgid ""
+"After report review is complete, maximum share of XML findings declared "
+"impossible to correct, among all XML findings. Enter 0 to 100."
+msgstr ""
+"Ná voltooiing van die verslaghersiening: maksimum aandeel XML-bevindings wat"
+" as onmoontlik om reg te stel verklaar is, onder alle XML-bevindings. Voer 0"
+" tot 100 in."
+
+#: upload/forms.py:349
+msgid ""
+"Choose whether critical issues require corrections or remain available for "
+"analysis. The strict publication policy always requires corrections."
+msgstr ""
+"Kies of kritieke probleme regstellings vereis of vir ontleding beskikbaar "
+"bly. Die streng publikasiebeleid vereis altyd regstellings."
+
+#: upload/forms.py:353
+msgid ""
+"Technical parameters sent to Packtools to check XML content. Journal data is"
+" added automatically. This field is read-only."
+msgstr ""
+"Tegniese parameters wat aan Packtools gestuur word om XML-inhoud na te gaan."
+" Joernaaldata word outomaties bygevoeg. Hierdie veld is leesalleen."
+
+#: upload/forms.py:366
 msgid "Value must be from 0 to 100"
 msgstr "Waarde moet tussen 0 en 100 wees"
 
-#: upload/models.py:105
+#: upload/models.py:77
+msgid ""
+"A newer version of this document has already been accepted. Open the latest "
+"document instead."
+msgstr ""
+"'n Nuwer weergawe van hierdie dokument is reeds aanvaar. Maak eerder die "
+"jongste dokument oop."
+
+#: upload/models.py:110
+msgid "The publication failed, but its cause could not be determined."
+msgstr "Die publikasie het misluk, maar die oorsaak kon nie bepaal word nie."
+
+#: upload/models.py:115
+msgid ""
+"Check the destination and ask support to review this attempt before "
+"retrying."
+msgstr ""
+"Gaan die bestemming na en vra ondersteuning om hierdie poging te hersien "
+"voordat jy weer probeer."
+
+#: upload/models.py:119
+msgid "Publication succeeded, but the availability check failed."
+msgstr "Publikasie het geslaag, maar die beskikbaarheidstoets het misluk."
+
+#: upload/models.py:121
+msgid ""
+"Wait a few minutes and check availability again. If the pages remain "
+"unavailable, contact support."
+msgstr ""
+"Wag 'n paar minute en gaan beskikbaarheid weer na. Kontak ondersteuning as "
+"die bladsye onbeskikbaar bly."
+
+#: upload/models.py:130
+msgid "No safe technical details were recorded."
+msgstr "Geen veilige tegniese besonderhede is aangeteken nie."
+
+#: upload/models.py:137 upload/wagtail_hooks.py:229
+msgid "Publication"
+msgstr "Publikasie"
+
+#: upload/models.py:177
 msgid "Package Zip"
 msgstr "Pakket-Zip"
 
-#: upload/models.py:108
+#: upload/models.py:180
 msgid "Package Zip File"
 msgstr "Pakket-Zip-lêer"
 
-#: upload/models.py:114
+#: upload/models.py:186
 msgid "Show package validations"
 msgstr "Wys pakketvaliderings"
 
-#: upload/models.py:117
+#: upload/models.py:189
 msgid ""
 "Unchecked to be redirect to package upload. Checked to be redirect to "
 "package validation"
-msgstr "Ongetik om na pakket-oplaai te herlei. Getik om na pakketvalidering te herlei"
+msgstr ""
+"Ongetik om na pakket-oplaai te herlei. Getik om na pakketvalidering te "
+"herlei"
 
-#: upload/models.py:130
-msgid "Zip file"
-msgstr "Zip-lêer"
+#: upload/models.py:202
+msgid "Submitted packages"
+msgstr "Ingediende pakkette"
 
-#: upload/models.py:131
-msgid "Zip files"
-msgstr "Zip-lêers"
-
-#: upload/models.py:183
+#: upload/models.py:253
 msgid "Package File"
 msgstr "Pakketlêer"
 
-#: upload/models.py:189
+#: upload/models.py:275
 msgid "SPS Package name"
 msgstr "SPS Pakketnaam"
 
-#: upload/models.py:190
+#: upload/models.py:276
 msgid "Signature"
 msgstr "Handtekening"
 
-#: upload/models.py:205
+#: upload/models.py:291
 msgid "Quality analysis decision"
 msgstr "Kwaliteitsontleding-besluit"
 
-#: upload/models.py:211
+#: upload/models.py:297
 msgid ""
 "Make a decision about the package or choose the analyst who will decide it"
-msgstr "Neem 'n besluit oor die pakket of kies die ontleder wat daaroor sal besluit"
+msgstr ""
+"Neem 'n besluit oor die pakket of kies die ontleder wat daaroor sal besluit"
 
-#: upload/models.py:215
+#: upload/models.py:301
 msgid "Quality analysis comment"
 msgstr "Kwaliteitsontleding-kommentaar"
 
-#: upload/models.py:219
+#: upload/models.py:305
 msgid ""
 "Comment the decision about the package or choose the analyst who will "
 "comment it"
-msgstr "Lewer kommentaar oor die besluit of kies die ontleder wat kommentaar sal lewer"
+msgstr ""
+"Lewer kommentaar oor die besluit of kies die ontleder wat kommentaar sal "
+"lewer"
 
-#: upload/models.py:228
+#: upload/models.py:310
+msgid "Analyst"
+msgstr "Ontleder"
+
+#: upload/models.py:315
 msgid ""
 "Choose the analyst who will decide about the package or add your decision"
-msgstr "Kies die ontleder wat oor die pakket sal besluit of voeg u eie besluit by"
+msgstr ""
+"Kies die ontleder wat oor die pakket sal besluit of voeg u eie besluit by"
 
-#: upload/models.py:250
-msgid "Expiration date"
-msgstr "Vervaldatum"
-
-#: upload/models.py:255
-msgid "Error percentual"
-msgstr "Foutpersentasie"
-
-#: upload/models.py:259 upload/models.py:266 upload/models.py:269
-#: upload/models.py:272 upload/models.py:2031 upload/models.py:2034
-#: upload/models.py:2037
-msgid "0 to 100"
-msgstr "0 tot 100"
-
-#: upload/models.py:262
-msgid "Warning percentual"
-msgstr "Waarskuwingpersentasie"
-
-#: upload/models.py:278
-msgid "Linked packages"
-msgstr "Gekoppelde pakkette"
-
-#: upload/models.py:279
-msgid "Linked packages which will be published only if all are approved"
-msgstr "Gekoppelde pakkette wat slegs gepubliseer sal word as almal goedgekeur is"
-
-#: upload/models.py:320 upload/models.py:321 upload/wagtail_hooks.py:92
-msgid "Package admin"
-msgstr "Pakket-admin"
-
-#: upload/models.py:323
-msgid "Can finish deposit"
-msgstr "Kan deposito voltooi"
-
-#: upload/models.py:324
-msgid "Can access all packages from all users"
-msgstr "Het toegang tot alle pakkette van alle gebruikers"
-
-#: upload/models.py:325
-msgid "Can assign package"
-msgstr "Kan pakket toewys"
-
-#: upload/models.py:684
-msgid "The error review has been completed"
-msgstr "Die fouthersiening is voltooi"
-
-#: upload/models.py:687
-msgid "The error review is in progress"
-msgstr "Die fouthersiening is aan die gang"
-
-#: upload/models.py:690 upload/models.py:709
-msgid "The XML package needs to be fixed and sent again"
-msgstr "Die XML-pakket moet reggemaak word en weer gestuur word"
-
-#: upload/models.py:697
-msgid "It was concluded that {} are not errors"
-msgstr "Daar is bevind dat {} nie foute is nie"
-
-#: upload/models.py:703
-msgid "It was concluded that {} are impossible to fix"
-msgstr "Daar is bevind dat {} onmoontlik is om reg te maak"
-
-#: upload/models.py:712
-msgid "Finish the deposit"
-msgstr "Voltooi die deposito"
-
-#: upload/models.py:715
-msgid "Review and comment the errors"
-msgstr "Hersien en lewer kommentaar op die foute"
-
-#: upload/models.py:904
-msgid "SPS Package was not created"
-msgstr "SPS-pakket is nie geskep nie"
-
-#: upload/models.py:907
-msgid "Article was not created"
-msgstr "Artikel is nie geskep nie"
-
-#: upload/models.py:920
-msgid "{} is not published on MinIO"
-msgstr "{} is nie op MinIO gepubliseer nie"
-
-#: upload/models.py:924
-msgid "Total of XML, PDF, HTML do not match {}"
-msgstr "Totaal van XML, PDF, HTML stem nie ooreen met {} nie"
-
-#: upload/models.py:939
-msgid "SPS package requires PID provider registration"
-msgstr "SPS-pakket vereis PID-verskaffer-registrasie"
-
-#: upload/models.py:1203
-msgid "QA decision report"
-msgstr "QA-besluitverslag"
-
-#: upload/models.py:1366 upload/models.py:1417 upload/models.py:1663
-msgid "Decision"
-msgstr "Besluit"
-
-#: upload/models.py:1367 upload/models.py:1418
+#: upload/models.py:326
 msgid "Article"
 msgstr "Artikel"
 
-#: upload/models.py:1376 upload/models.py:1377 upload/wagtail_hooks.py:203
+#: upload/models.py:340
+msgid "Issue"
+msgstr "Uitgawe"
+
+#: upload/models.py:347
+#: upload/templates/upload/documents/inspect/history.html:67
+#: upload/templates/upload/documents/inspect/overview.html:22
+msgid "Assignee"
+msgstr "Toegewys aan"
+
+#: upload/models.py:352
+msgid "Expiration date"
+msgstr "Vervaldatum"
+
+#: upload/models.py:361
+msgid "Error percentual"
+msgstr "Foutpersentasie"
+
+#: upload/models.py:365 upload/models.py:372 upload/models.py:379
+#: upload/models.py:386 upload/models.py:2694 upload/models.py:2701
+#: upload/models.py:2708
+msgid "0 to 100"
+msgstr "0 tot 100"
+
+#: upload/models.py:368
+msgid "Warning percentual"
+msgstr "Waarskuwingpersentasie"
+
+#: upload/models.py:375
+msgid "Contested XML errors (%)"
+msgstr "Betwiste XML-foute (%)"
+
+#: upload/models.py:382
+msgid "XML errors impossible to fix (%)"
+msgstr "XML-foute wat onmoontlik is om reg te stel (%)"
+
+#: upload/models.py:389
+msgid "Order"
+msgstr "Volgorde"
+
+#: upload/models.py:394
+#: upload/templates/upload/documents/inspect/files.html:89
+msgid "Linked packages"
+msgstr "Gekoppelde pakkette"
+
+#: upload/models.py:395
+msgid "Linked packages which will be published only if all are approved"
+msgstr ""
+"Gekoppelde pakkette wat slegs gepubliseer sal word as almal goedgekeur is"
+
+#: upload/models.py:402
+msgid "Article change requests"
+msgstr "Artikelwysigingsversoeke"
+
+#: upload/models.py:407
+msgid "Change package role"
+msgstr "Rol van die wysigingspakket"
+
+#: upload/models.py:415
+msgid "QA publication status"
+msgstr "QA-publikasiestatus"
+
+#: upload/models.py:423
+msgid "QA publication date"
+msgstr "QA-publikasiedatum"
+
+#: upload/models.py:426
+msgid "Production publication status"
+msgstr "Publikasiestatus in Produksie"
+
+#: upload/models.py:434
+msgid "Production publication date"
+msgstr "Publikasiedatum in Produksie"
+
+#: upload/models.py:452 upload/models.py:453
+msgid "Package admin"
+msgstr "Pakket-admin"
+
+#: upload/models.py:455
+msgid "Can finish deposit"
+msgstr "Kan deposito voltooi"
+
+#: upload/models.py:458
+msgid "Can access packages from all users within authorized scope"
+msgstr "Kan pakkette van alle gebruikers binne die gemagtigde omvang sien"
+
+#: upload/models.py:460
+msgid "Can assign package"
+msgstr "Kan pakket toewys"
+
+#: upload/models.py:461
+msgid "Can request document corrections"
+msgstr "Kan dokumentregstellings versoek"
+
+#: upload/models.py:462
+msgid "Can publish package"
+msgstr "Kan pakket publiseer"
+
+#: upload/models.py:463
+msgid "Can republish package"
+msgstr "Kan pakket herpubliseer"
+
+#: upload/models.py:688
+#, python-format
+msgid "Original updated via %(category)s"
+msgstr "Oorspronklike opgedateer via %(category)s"
+
+#: upload/models.py:693
+msgid "Erratum notice"
+msgstr "Erratumkennisgewing"
+
+#: upload/models.py:694
+msgid "Addendum notice"
+msgstr "Addendumkennisgewing"
+
+#: upload/models.py:695
+msgid "Retraction notice"
+msgstr "Terugtrekkingskennisgewing"
+
+#: upload/models.py:696
+msgid "Partial retraction notice"
+msgstr "Kennisgewing van gedeeltelike terugtrekking"
+
+#: upload/models.py:703
+#, python-format
+msgid "Original amended via %(category)s"
+msgstr "Oorspronklike gewysig via %(category)s"
+
+#: upload/models.py:970
+msgid "The error review has been completed"
+msgstr "Die fouthersiening is voltooi"
+
+#: upload/models.py:973
+msgid "The error review is in progress"
+msgstr "Die fouthersiening is aan die gang"
+
+#: upload/models.py:976 upload/models.py:995
+msgid "The XML package needs to be fixed and sent again"
+msgstr "Die XML-pakket moet reggemaak word en weer gestuur word"
+
+#: upload/models.py:983
+msgid "It was concluded that {} are not errors"
+msgstr "Daar is bevind dat {} nie foute is nie"
+
+#: upload/models.py:989
+msgid "It was concluded that {} are impossible to fix"
+msgstr "Daar is bevind dat {} onmoontlik is om reg te maak"
+
+#: upload/models.py:998
+msgid "Finish the deposit"
+msgstr "Voltooi die deposito"
+
+#: upload/models.py:1001
+msgid "Review and comment the errors"
+msgstr "Hersien en lewer kommentaar op die foute"
+
+#: upload/models.py:1121
+msgid "Republish the latest public submission, not a previous version."
+msgstr ""
+"Herpubliseer die jongste publieke indiening, nie 'n vorige weergawe nie."
+
+#: upload/models.py:1127
+msgid "Publication requires the current, received article change request."
+msgstr "Publikasie vereis die huidige, ontvangde artikelwysigingsversoek."
+
+#: upload/models.py:1131 upload/tests/test_editorial_changes.py:261
+msgid ""
+"Approve the notice and all updated originals before publication in "
+"Production."
+msgstr ""
+"Keur die kennisgewing en alle opgedateerde oorspronklikes goed voordat dit "
+"in Produksie gepubliseer word."
+
+#: upload/models.py:1179
+msgid "Choose an active reviewer eligible for this document."
+msgstr "Kies 'n aktiewe hersiener wat vir hierdie dokument in aanmerking kom."
+
+#: upload/models.py:1426
+msgid "QA decision report"
+msgstr "QA-besluitverslag"
+
+#: upload/models.py:1613
+msgid "SPS Package was not created"
+msgstr "SPS-pakket is nie geskep nie"
+
+#: upload/models.py:1616
+msgid "Article was not created"
+msgstr "Artikel is nie geskep nie"
+
+#: upload/models.py:1629
+msgid "{} is not published on MinIO"
+msgstr "{} is nie op MinIO gepubliseer nie"
+
+#: upload/models.py:1633
+msgid "Total of XML, PDF, HTML do not match {}"
+msgstr "Totaal van XML, PDF, HTML stem nie ooreen met {} nie"
+
+#: upload/models.py:1648
+msgid "SPS package requires PID provider registration"
+msgstr "SPS-pakket vereis PID-verskaffer-registrasie"
+
+#: upload/models.py:1901 upload/models.py:1902
 msgid "Quality control admin"
 msgstr "Kwaliteitsbeheer-admin"
 
-#: upload/models.py:1419
-msgid "Publication Status"
-msgstr "Publikasiestatus"
-
-#: upload/models.py:1429 upload/models.py:1430 upload/wagtail_hooks.py:286
+#: upload/models.py:1917 upload/models.py:1918
 msgid "Publication admin"
 msgstr "Publikasie-admin"
 
-#: upload/models.py:1436
+#: upload/models.py:1924
 msgid "Subject"
 msgstr "Onderwerp"
 
-#: upload/models.py:1440
+#: upload/models.py:1928
 msgid "Item being analyzed"
 msgstr "Item wat ontleed word"
 
-#: upload/models.py:1443
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:22
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:22
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:25
-#: upload/templates/modeladmin/upload/package/validation_report/individual_content.html:23
+#: upload/models.py:1931
 msgid "Message"
 msgstr "Boodskap"
 
-#: upload/models.py:1445 upload/models.py:1883
+#: upload/models.py:1933 upload/models.py:2496
+#: upload/templates/upload/documents/inspect/validations.html:14
+#: upload/templates/upload/documents/inspect/validations.html:30
+#: upload/templates/upload/documents/inspect/validations.html:48
+#: upload/templates/upload/documents/inspect/validations.html:65
+#: upload/templates/upload/reports/detail.html:46
+#: upload/templates/upload/reports/result.html:2
 msgid "Result"
 msgstr "Resultaat"
 
-#: upload/models.py:1477
+#: upload/models.py:1965
 msgid "Validation result"
 msgstr "Validering-resultaat"
 
-#: upload/models.py:1478
+#: upload/models.py:1966
 msgid "Validation results"
 msgstr "Validering-resultate"
 
-#: upload/models.py:1566
+#: upload/models.py:2052
 msgid "Sub-item being analyzed"
 msgstr "Sub-item wat ontleed word"
 
-#: upload/models.py:1569
+#: upload/models.py:2055
 msgid "Focus on"
 msgstr "Fokus op"
 
-#: upload/models.py:1572
+#: upload/models.py:2058
 msgid "Validation type"
 msgstr "Valideringstipe"
 
-#: upload/models.py:1601
+#: upload/models.py:2064
+msgid "XML element"
+msgstr "XML-element"
+
+#: upload/models.py:2066 upload/templates/upload/reports/result.html:33
+#: upload/templates/upload/reports/result.html:76
+msgid "XML element identifier"
+msgstr "XML-elementidentifiseerder"
+
+#: upload/models.py:2087
 msgid "XML validation result"
 msgstr "XML-validering-resultaat"
 
-#: upload/models.py:1602
+#: upload/models.py:2088
 msgid "XML validation results"
 msgstr "XML-validering-resultate"
 
-#: upload/models.py:1633 upload/wagtail_hooks.py:468
+#: upload/models.py:2120
 msgid "XML info"
 msgstr "XML-inligting"
 
-#: upload/models.py:1634
+#: upload/models.py:2121
 msgid "XML infos"
 msgstr "XML-inligtingrekords"
 
-#: upload/models.py:1648
+#: upload/models.py:2136 upload/templates/upload/reports/result.html:63
 msgid "Expected value"
 msgstr "Verwagte waarde"
 
-#: upload/models.py:1652
+#: upload/models.py:2140
 msgid "Got value"
 msgstr "Ontvangde waarde"
 
-#: upload/models.py:1653
+#: upload/models.py:2141 upload/templates/upload/reports/result.html:56
 msgid "Advice"
 msgstr "Advies"
 
-#: upload/models.py:1655
+#: upload/models.py:2143
 msgid "Reaction"
 msgstr "Reaksie"
 
-#: upload/models.py:1678 upload/models.py:1969
+#: upload/models.py:2151
+#: upload/templates/upload/documents/inspect/history.html:51
+msgid "Decision"
+msgstr "Besluit"
+
+#: upload/models.py:2168 upload/models.py:2584
 msgid "XML error"
 msgstr "XML-fout"
 
-#: upload/models.py:1679
-#: upload/templates/modeladmin/upload/package/inspect.html:204
-#: upload/templates/modeladmin/upload/package/inspect_.html:204
-#: upload/wagtail_hooks.py:389
+#: upload/models.py:2169
 msgid "XML errors"
 msgstr "XML-foute"
 
-#: upload/models.py:1732
-msgid "Validation category"
-msgstr "Validering-kategorie"
+#: upload/models.py:2223 upload/tests/test_report_titles.py:53
+msgid "Journal metadata"
+msgstr "Joernaalmetadata"
 
-#: upload/models.py:1739
-msgid "creation"
-msgstr "skepping"
+#: upload/models.py:2224
+msgid "Subjects"
+msgstr "Onderwerpe"
 
-#: upload/models.py:1759
-msgid "Validation Report"
-msgstr "Valideringverslag"
+#: upload/models.py:2225
+msgid "Tables"
+msgstr "Tabelle"
 
-#: upload/models.py:1760 upload/wagtail_hooks.py:512
-msgid "Validation Reports"
-msgstr "Valideringverslae"
+#: upload/models.py:2226
+msgid "Lists"
+msgstr "Lyste"
 
-#: upload/models.py:1902
-msgid "Report File"
-msgstr "Verslaglêer"
+#: upload/models.py:2227
+msgid "Document identifiers"
+msgstr "Dokumentidentifiseerders"
 
-#: upload/models.py:1958
-msgid "The error review is complete"
-msgstr "Die fouthersiening is voltooi"
+#: upload/models.py:2228
+msgid "Document dates"
+msgstr "Dokumentdatums"
 
-#: upload/models.py:1978 upload/validation/xml_data_checker.py:55
+#: upload/models.py:2229
+msgid "Editorial dates"
+msgstr "Redaksionele datums"
+
+#: upload/models.py:2230
+#: upload/templates/upload/documents/inspect/files.html:25
+msgid "Document type"
+msgstr "Dokumenttipe"
+
+#: upload/models.py:2231
+msgid "Contributors"
+msgstr "Bydraers"
+
+#: upload/models.py:2232
+msgid "Affiliations"
+msgstr "Affiliasies"
+
+#: upload/models.py:2233
+msgid "Author notes"
+msgstr "Outeursnotas"
+
+#: upload/models.py:2234
+msgid "Identifiers and cross-references"
+msgstr "Identifiseerders en kruisverwysings"
+
+#: upload/models.py:2235
+msgid "Figures"
+msgstr "Figure"
+
+#: upload/models.py:2236
+msgid "Display formulas"
+msgstr "Afsonderlike formules"
+
+#: upload/models.py:2237
+msgid "Inline formulas"
+msgstr "Inlynformules"
+
+#: upload/models.py:2238
+msgid "References"
+msgstr "Verwysings"
+
+#: upload/models.py:2239
+msgid "Accessibility"
+msgstr "Toeganklikheid"
+
+#: upload/models.py:2240
+msgid "Appendices"
+msgstr "Bylaes"
+
+#: upload/models.py:2241
+msgid "External links"
+msgstr "Eksterne skakels"
+
+#: upload/models.py:2242
+msgid "Images"
+msgstr "Beelde"
+
+#: upload/models.py:2247 upload/models.py:2632
+#: upload/tests/test_report_titles.py:51
+#: upload/validation/xml_data_checker.py:60
 msgid "XML Error Report"
 msgstr "XML-foutverslag"
 
-#: upload/models.py:1979 upload/wagtail_hooks.py:353
-msgid "XML Error Reports"
-msgstr "XML-foutverslae"
+#: upload/models.py:2248 upload/validation/xml_data_checker.py:51
+msgid "XML Info Report"
+msgstr "XML-inligtingsverslag"
 
-#: upload/models.py:2197
-msgid "Pid Reservation"
-msgstr "PID-reservering"
-
-#: upload/models.py:2198
-msgid "Pid Reservations"
-msgstr "PID-reserverings"
-
-#: upload/models.py:2253
-msgid "Setting package.pid_v2 from PidProviderXML"
-msgstr "Stel package.pid_v2 vanaf PidProviderXML"
-
-#: upload/models.py:2268
-msgid "Unable to set package.pid_v2 because issue ({}) is not registered"
-msgstr "Kan nie package.pid_v2 stel nie omdat uitgawe ({}) nie geregistreer is nie"
-
-#: upload/models.py:2299
-msgid "Unable to reserve pid_v2 {} for {}"
-msgstr "Kan nie pid_v2 {} vir {} reserveer nie"
-
-#: upload/models.py:2309
-msgid "Unable to update pid_provider ({}) with {}"
-msgstr "Kan nie pid_provider ({}) bywerk met {} nie"
-
-#: upload/models.py:2354
-msgid "Setting v2 ({}) from {}"
-msgstr "Stel v2 ({}) vanaf {}"
-
-#: upload/models.py:2385
-msgid "Setting v2 ({}) from random {}"
-msgstr "Stel v2 ({}) vanaf ewekansige {}"
-
-#: upload/tasks.py:172
+#: upload/models.py:2249 upload/tasks.py:191
+#: upload/tests/test_report_titles.py:24
 msgid "Assets Report"
 msgstr "Batesverslag (Assets Report)"
 
-#: upload/tasks.py:191
-msgid "Package has all the expected asset files"
-msgstr "Pakket het al die verwagte batelêers"
-
-#: upload/tasks.py:193
-msgid "Assets"
-msgstr "Bates"
-
-#: upload/tasks.py:216
+#: upload/models.py:2250 upload/tasks.py:228
 msgid "Renditions Report"
 msgstr "Renditions-verslag"
 
-#: upload/tasks.py:229 upload/tasks.py:237
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:55
-msgid "Renditions"
-msgstr "Renditions"
-
-#: upload/tasks.py:235
-msgid "Package has all the expected rendition files"
-msgstr "Pakket het al die verwagte rendition-lêers"
-
-#: upload/tasks.py:259
+#: upload/models.py:2251
 msgid "Renditions content report"
 msgstr "Renditions-inhoudsverslag"
 
-#: upload/tasks.py:414
+#: upload/models.py:2252 upload/tasks.py:412
 msgid "DTD Report"
 msgstr "DTD-verslag"
+
+#: upload/models.py:2253 upload/tasks.py:448
+msgid "Style checker Report"
+msgstr "Styltoetser-verslag"
+
+#: upload/models.py:2254
+msgid "Web page Report"
+msgstr "Webbladsyverslag"
+
+#: upload/models.py:2261
+msgid "Validation category"
+msgstr "Validering-kategorie"
+
+#: upload/models.py:2288
+msgid "Validation Report"
+msgstr "Valideringverslag"
+
+#: upload/models.py:2289
+msgid "Validation Reports"
+msgstr "Valideringverslae"
+
+#: upload/models.py:2326
+#: upload/templates/upload/documents/inspect/validations.html:111
+#: upload/tests/test_report_interface.py:31
+msgid "Successful XML checks"
+msgstr "Geslaagde XML-kontroles"
+
+#: upload/models.py:2516
+msgid "Report File"
+msgstr "Verslaglêer"
+
+#: upload/models.py:2614
+msgid "Select a valid response."
+msgstr "Kies 'n geldige antwoord."
+
+#: upload/models.py:2633
+msgid "XML Error Reports"
+msgstr "XML-foutverslae"
+
+#: upload/models.py:2690
+msgid "Maximum XML warnings (%)"
+msgstr "Maksimum XML-waarskuwings (%)"
+
+#: upload/models.py:2697
+msgid "Maximum XML errors (%)"
+msgstr "Maksimum XML-foute (%)"
+
+#: upload/models.py:2704
+msgid "Maximum impossible-to-fix errors (%)"
+msgstr "Maksimum onherstelbare foute (%)"
+
+#: upload/models.py:2711
+msgid "Decision for critical errors"
+msgstr "Besluit oor kritieke foute"
+
+#: upload/models.py:2719
+msgid "Publication policy"
+msgstr "Publikasiebeleid"
+
+#: upload/models.py:2727
+msgid "Validation parameters"
+msgstr "Valideringsparameters"
+
+#: upload/models.py:2743 upload/models.py:2747 upload/models.py:2748
+#: upload/wagtail_hooks.py:478
+msgid "Validation rules"
+msgstr "Valideringsreëls"
+
+#: upload/models.py:2778
+msgid ""
+"The journal must have exactly one collection to select its validation rules."
+msgstr ""
+"Die joernaal moet presies een versameling hê om sy valideringsreëls te kies."
+
+#: upload/models.py:2880
+msgid "Archived document"
+msgstr "Geargiveerde dokument"
+
+#: upload/models.py:2881
+msgid "Archived documents"
+msgstr "Geargiveerde dokumente"
+
+#: upload/models.py:2891
+msgid "Pid Reservation"
+msgstr "PID-reservering"
+
+#: upload/models.py:2892
+msgid "Pid Reservations"
+msgstr "PID-reserverings"
+
+#: upload/models.py:2949
+msgid "Setting package.pid_v2 from PidProviderXML"
+msgstr "Stel package.pid_v2 vanaf PidProviderXML"
+
+#: upload/models.py:2966
+msgid "Unable to set package.pid_v2 because issue ({}) is not registered"
+msgstr ""
+"Kan nie package.pid_v2 stel nie omdat uitgawe ({}) nie geregistreer is nie"
+
+#: upload/models.py:2994
+msgid "Unable to reserve pid_v2 {} for {}"
+msgstr "Kan nie pid_v2 {} vir {} reserveer nie"
+
+#: upload/models.py:3004
+msgid "Unable to update pid_provider ({}) with {}"
+msgstr "Kan nie pid_provider ({}) bywerk met {} nie"
+
+#: upload/models.py:3046
+msgid "Setting v2 ({}) from {}"
+msgstr "Stel v2 ({}) vanaf {}"
+
+#: upload/models.py:3077
+msgid "Setting v2 ({}) from random {}"
+msgstr "Stel v2 ({}) vanaf ewekansige {}"
+
+#: upload/panels.py:20
+msgid "Download report"
+msgstr "Laai verslag af"
+
+#: upload/panels.py:49
+msgid "Publication options"
+msgstr "Publikasieopsies"
+
+#: upload/tasks.py:204
+msgid "file is mentioned in the XML but not present in the package."
+msgstr "die lêer word in die XML genoem maar is nie in die pakket nie."
+
+#: upload/tasks.py:212
+msgid "Package has all the expected asset files"
+msgstr "Pakket het al die verwagte batelêers"
+
+#: upload/tasks.py:214
+msgid "Assets"
+msgstr "Bates"
+
+#: upload/tasks.py:239
+msgid ""
+"language is mentioned in the XML but its PDF file not present in the "
+"package."
+msgstr ""
+"die taal word in die XML genoem maar die PDF-lêer is nie in die pakket nie."
+
+#: upload/tasks.py:241 upload/tasks.py:249
+msgid "Renditions"
+msgstr "Renditions"
+
+#: upload/tasks.py:247
+msgid "Package has all the expected rendition files"
+msgstr "Pakket het al die verwagte rendition-lêers"
 
 #: upload/tasks.py:425 upload/tasks.py:432 upload/tasks.py:440
 msgid "XML Structure"
@@ -2930,459 +4802,853 @@ msgstr "XML-struktuur"
 msgid "No error found"
 msgstr "Geen fout gevind nie"
 
-#: upload/tasks.py:448
-msgid "Style checker Report"
-msgstr "Styltoetser-verslag"
-
 #: upload/tasks.py:463 upload/tasks.py:470 upload/tasks.py:478
 msgid "XML Style"
 msgstr "XML-styl"
 
-#: upload/tasks.py:556
-msgid "Web page Report"
-msgstr "Webbladsyverslag"
+#: upload/templates/upload/admin/package/confirm_action.html:26
+#: upload/templates/upload/admin/package/republish_selected.html:56
+#: upload/templates/upload/bulk_actions/confirm_bulk_republish.html:48
+#: upload/templates/upload/changes/request.html:18
+#: upload/templates/upload/decisions/delegate.html:18
+msgid "Cancel"
+msgstr "Kanselleer"
 
-#: upload/templates/modeladmin/upload/package/create.html:23
-msgid "Saving…"
-msgstr "Stoor tans…"
+#: upload/templates/upload/admin/package/republish_selected.html:6
+#: upload/templates/upload/admin/package/republish_selected.html:15
+msgid "Republish Selected Packages"
+msgstr "Herpubliseer gekose pakkette"
 
-#: upload/templates/modeladmin/upload/package/create.html:24
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:12
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:12
-msgid "Save"
-msgstr "Stoor"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:15
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:15
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:15
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:15
-#: upload/templates/modeladmin/upload/package/validation_report/individual_content.html:15
-msgid "Back to package inspection"
-msgstr "Terug na pakket-inspeksie"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:24
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:24
-msgid "Resolution action"
-msgstr "Oplossingsaksie"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:25
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:25
-msgid "Resolution rationale"
-msgstr "Oplossingsrasionaal"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:26
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:4
-msgid "Opinion"
-msgstr "Opinie"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:47
-msgid "Add validation error"
-msgstr "Voeg valideringsfout by"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/analyse.html:52
-msgid "Send opinions"
-msgstr "Stuur opinies"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:26
-msgid "Quality analyst opinion"
-msgstr "Kwaliteitsontleder-opinie"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/report.html:27
-msgid "Quality analyst guidance"
-msgstr "Kwaliteitsontleder-leiding"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:19
-msgid "If you don\\"
-msgstr "As u nie..."
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:19
-msgid "Google Groups"
-msgstr "Google Groups"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:27
-msgid "Resolution"
-msgstr "Oplossing"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/index/start.html:48
-msgid "Send resolutions"
-msgstr "Stuur oplossings"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:6
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:6
-msgid "Choose an option"
-msgstr "Kies 'n opsie"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:7
-msgid "I will fix this error"
-msgstr "Ek sal hierdie fout regmaak"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:8
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:7
-msgid "This is not an error"
-msgstr "Hierdie is nie 'n fout nie"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution.html:10
-msgid "Rationale"
-msgstr "Rasionaal"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:8
-msgid "This error has to be fixed"
-msgstr "Hierdie fout moet reggemaak word"
-
-#: upload/templates/modeladmin/upload/package/error_resolution/item_resolution_opinion.html:10
-msgid "Guidance"
-msgstr "Leiding"
-
-#: upload/templates/modeladmin/upload/package/inspect.html:12
-#: upload/templates/modeladmin/upload/package/inspect_.html:12
+#: upload/templates/upload/admin/package/republish_selected.html:19
 #, python-format
-msgid "Back to %(pkg_zip_name)s list"
-msgstr "Terug na %(pkg_zip_name)s lys"
+msgid ""
+"Schedule batch republication for the %(count)s selected package. Choose the "
+"target website to proceed."
+msgid_plural ""
+"Schedule batch republication for the %(count)s selected packages. Choose the"
+" target website to proceed."
+msgstr[0] ""
+"Skeduleer herpublikasie vir die %(count)s gekose pakket. Kies die "
+"bestemmingswebwerf om voort te gaan."
+msgstr[1] ""
+"Skeduleer bondelherpublikasie vir die %(count)s gekose pakkette. Kies die "
+"bestemmingswebwerf om voort te gaan."
 
-#: upload/templates/modeladmin/upload/package/inspect.html:19
-#: upload/templates/modeladmin/upload/package/inspect_.html:19
+#: upload/templates/upload/admin/package/republish_selected.html:34
+msgid "Target website"
+msgstr "Bestemmingswebwerf"
+
+#: upload/templates/upload/admin/package/republish_selected.html:52
+msgid "Schedule republication"
+msgstr "Skeduleer herpublikasie"
+
+#: upload/templates/upload/bulk_actions/confirm_bulk_republish.html:7
+#: upload/templates/upload/bulk_actions/confirm_bulk_republish.html:9
+#: upload/templates/upload/bulk_actions/confirm_bulk_republish.html:14
+msgid "Republish"
+msgstr "Herpubliseer"
+
+#: upload/templates/upload/bulk_actions/confirm_bulk_republish.html:21
 #, python-format
-msgid "Go to %(lk)s validation reports (%(st)s)"
-msgstr "Gaan na %(lk)s valideringverslae (%(st)s)"
+msgid ""
+"Are you sure you want to republish %(count)s %(snippet_type_name)s on "
+"<strong>%(kind)s</strong>?"
+msgstr ""
+"Wil jy sekerlik %(count)s %(snippet_type_name)s op <strong>%(kind)s</strong>"
+" herpubliseer?"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:57
-#: upload/templates/modeladmin/upload/package/inspect_.html:57
-#: upload/templates/modeladmin/upload/package/inspect_buttons.html:27
-msgid "XML"
-msgstr "XML"
+#: upload/templates/upload/bulk_actions/confirm_bulk_republish.html:41
+msgid "You don't have permission to republish some of the selected packages."
+msgstr ""
+"Jy het nie toestemming om sommige van die gekose pakkette te herpubliseer "
+"nie."
 
-#: upload/templates/modeladmin/upload/package/inspect.html:64
-#: upload/templates/modeladmin/upload/package/inspect_.html:64
-msgid "Package validations"
-msgstr "Pakketvaliderings"
+#: upload/templates/upload/bulk_actions/confirm_bulk_republish.html:47
+msgid "Yes, republish"
+msgstr "Ja, herpubliseer"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:69
-#: upload/templates/modeladmin/upload/package/inspect.html:115
-#: upload/templates/modeladmin/upload/package/inspect.html:165
-#: upload/templates/modeladmin/upload/package/inspect_.html:69
-#: upload/templates/modeladmin/upload/package/inspect_.html:115
-#: upload/templates/modeladmin/upload/package/inspect_.html:165
+#: upload/templates/upload/decisions/edit.html:14
+#: upload/templates/upload/validationresult/inspect.html:12
+msgid "Back to document"
+msgstr "Terug na dokument"
+
+#: upload/templates/upload/documents/action_label.html:6
+msgid "Decide"
+msgstr "Besluit"
+
+#: upload/templates/upload/documents/action_label.html:8
+msgid "Delegate"
+msgstr "Delegeer"
+
+#: upload/templates/upload/documents/actions_cell.html:2
+msgid "Open document"
+msgstr "Maak dokument oop"
+
+#: upload/templates/upload/documents/actions_cell.html:7
+msgid "Open"
+msgstr "Maak oop"
+
+#: upload/templates/upload/documents/change_request_entry.html:5
+msgid "Type of change"
+msgstr "Wysigingstipe"
+
+#: upload/templates/upload/documents/change_request_entry.html:9
+msgid "Request status"
+msgstr "Versoekstatus"
+
+#: upload/templates/upload/documents/change_request_entry.html:13
+msgid "Requested by"
+msgstr "Aangevra deur"
+
+#: upload/templates/upload/documents/change_request_entry.html:17
+msgid "Requested on"
+msgstr "Aangevra op"
+
+#: upload/templates/upload/documents/change_request_entry.html:22
+msgid "Reason for change"
+msgstr "Rede vir wysiging"
+
+#: upload/templates/upload/documents/change_requests.html:3
+#: upload/templates/upload/documents/change_requests.html:4
+msgid "Document change requests"
+msgstr "Dokumentwysigingsversoeke"
+
+#: upload/templates/upload/documents/change_requests.html:12
+msgid "Change request history"
+msgstr "Wysigingsversoekgeskiedenis"
+
+#: upload/templates/upload/documents/index.html:12
+msgid "Document queues"
+msgstr "Dokumenttoue"
+
+#: upload/templates/upload/documents/inspect/files.html:6
+msgid "The document ZIP is unavailable."
+msgstr "Die dokument-ZIP is nie beskikbaar nie."
+
+#: upload/templates/upload/documents/inspect/files.html:18
+msgid "View XML"
+msgstr "Bekyk XML"
+
+#: upload/templates/upload/documents/inspect/files.html:46
+#: upload/templates/upload/documents/inspect/overview.html:130
+msgid "Submitted package"
+msgstr "Ingediende pakket"
+
+#: upload/templates/upload/documents/inspect/files.html:53
+msgid "Document package"
+msgstr "Dokumentpakket"
+
+#: upload/templates/upload/documents/inspect/files.html:72
+msgid "Files list"
+msgstr "Lêerlys"
+
+#: upload/templates/upload/documents/inspect/history.html:5
+#: upload/templates/upload/documents/title_cell.html:8
+msgid "Document versions"
+msgstr "Dokumentweergawes"
+
+#: upload/templates/upload/documents/inspect/history.html:27
+msgid "Decisions"
+msgstr "Besluite"
+
+#: upload/templates/upload/documents/inspect/history.html:28
+msgid "Review assignments"
+msgstr "Hersieningstoewysings"
+
+#: upload/templates/upload/documents/inspect/history.html:29
+msgid "Processing events"
+msgstr "Verwerkingsgebeurtenisse"
+
+#: upload/templates/upload/documents/inspect/history.html:36
+msgid ""
+"Completion refers to each task. Publication availability is shown separately"
+" in the overview."
+msgstr ""
+"Voltooiing verwys na elke taak. Publikasiebeskikbaarheid word afsonderlik in"
+" die oorsig gewys."
+
+#: upload/templates/upload/documents/inspect/history.html:53
+msgid "Review assignment"
+msgstr "Hersieningstoewysing"
+
+#: upload/templates/upload/documents/inspect/history.html:63
+msgid "Previous assignee"
+msgstr "Vorige toegewysde persoon"
+
+#: upload/templates/upload/documents/inspect/history.html:76
+#: upload/templates/upload/documents/inspect/publication_diagnostic.html:11
+#: upload/templates/upload/reports/result.html:92
+msgid "Technical details"
+msgstr "Tegniese besonderhede"
+
+#: upload/templates/upload/documents/inspect/history.html:79
+msgid "Technical name"
+msgstr "Tegniese naam"
+
+#: upload/templates/upload/documents/inspect/history.html:86
+msgid "No events match this filter."
+msgstr "Geen gebeurtenisse pas by hierdie filter nie."
+
+#: upload/templates/upload/documents/inspect/overview.html:5
+msgid "Current situation"
+msgstr "Huidige situasie"
+
+#: upload/templates/upload/documents/inspect/overview.html:29
+#: upload/templates/upload/documents/publication_cell.html:12
+msgid "Open QA"
+msgstr "Maak QA oop"
+
+#: upload/templates/upload/documents/inspect/overview.html:41
+#: upload/templates/upload/documents/publication_cell.html:24
+msgid "Open in Production"
+msgstr "Maak in Produksie oop"
+
+#: upload/templates/upload/documents/inspect/overview.html:53
+msgid "Correction request"
+msgstr "Regstellingsversoek"
+
+#: upload/templates/upload/documents/inspect/overview.html:85
+#: upload/templates/upload/documents/inspect/overview.html:104
+msgid "View reports"
+msgstr "Bekyk verslae"
+
+#: upload/templates/upload/documents/inspect/overview.html:102
+msgid "Report review"
+msgstr "Verslaghersiening"
+
+#: upload/templates/upload/documents/inspect/overview.html:109
+msgid "Review will be available after report generation finishes."
+msgstr "Hersiening sal beskikbaar wees nadat die verslag klaar gegenereer is."
+
+#: upload/templates/upload/documents/inspect/overview.html:113
+#: upload/templates/upload/reports/detail.html:99
+msgid "Review pending"
+msgstr "Hersiening hangend"
+
+#: upload/templates/upload/documents/inspect/overview.html:117
+#: upload/templates/upload/reports/detail.html:99
+msgid "Review completed"
+msgstr "Hersiening voltooi"
+
+#: upload/templates/upload/documents/inspect/overview.html:123
+msgid ""
+"Open the validation reports to review the findings and record your "
+"responses."
+msgstr ""
+"Maak die valideringsverslae oop om die bevindings te hersien en jou "
+"antwoorde aan te teken."
+
+#: upload/templates/upload/documents/inspect/overview.html:139
+#: upload/templates/upload/reports/result.html:27
+#: upload/templates/upload/reports/result.html:75
+msgid "File"
+msgstr "Lêer"
+
+#: upload/templates/upload/documents/inspect/overview.html:145
 msgid "Date"
 msgstr "Datum"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:70
-#: upload/templates/modeladmin/upload/package/inspect_.html:70
-msgid "Blocking issues"
-msgstr "Blokkerende kwessies"
+#: upload/templates/upload/documents/inspect/overview.html:158
+msgid "Latest decision"
+msgstr "Jongste besluit"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:71
-#: upload/templates/modeladmin/upload/package/inspect.html:116
-#: upload/templates/modeladmin/upload/package/inspect.html:205
-#: upload/templates/modeladmin/upload/package/inspect_.html:71
-#: upload/templates/modeladmin/upload/package/inspect_.html:116
-#: upload/templates/modeladmin/upload/package/inspect_.html:205
-msgid "Critical issues"
-msgstr "Kritiese kwessies"
+#: upload/templates/upload/documents/inspect/overview.html:160
+msgid "View history"
+msgstr "Bekyk geskiedenis"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:72
-#: upload/templates/modeladmin/upload/package/inspect.html:117
-#: upload/templates/modeladmin/upload/package/inspect_.html:72
-#: upload/templates/modeladmin/upload/package/inspect_.html:117
-msgid "Errors"
-msgstr "Foute"
+#: upload/templates/upload/documents/inspect/overview.html:172
+msgid "No decisions recorded."
+msgstr "Geen besluite aangeteken nie."
 
-#: upload/templates/modeladmin/upload/package/inspect.html:73
-#: upload/templates/modeladmin/upload/package/inspect.html:118
-#: upload/templates/modeladmin/upload/package/inspect_.html:73
-#: upload/templates/modeladmin/upload/package/inspect_.html:118
-msgid "Warnings"
-msgstr "Waarskuwings"
+#: upload/templates/upload/documents/inspect/publication_diagnostic.html:5
+msgid "Publication details"
+msgstr "Publikasiebesonderhede"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:89
-#: upload/templates/modeladmin/upload/package/inspect_.html:89
-#: upload/templates/modeladmin/upload/package/inspect_.html:139
-msgid "Processing..."
-msgstr "Verwerk tans..."
+#: upload/templates/upload/documents/inspect/summary.html:3
+msgid "Validation summary"
+msgstr "Valideringsopsomming"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:93
-#: upload/templates/modeladmin/upload/package/inspect_.html:93
-msgid "Resolve errors"
-msgstr "Los foute op"
+#: upload/templates/upload/documents/inspect/summary.html:8
+#, python-format
+msgid "%(total)s result"
+msgid_plural "%(total)s results"
+msgstr[0] "%(total)s resultaat"
+msgstr[1] "%(total)s resultate"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:95
-#: upload/templates/modeladmin/upload/package/inspect.html:178
-#: upload/templates/modeladmin/upload/package/inspect_.html:95
-#: upload/templates/modeladmin/upload/package/inspect_.html:178
-msgid "View report"
-msgstr "Sien verslag"
+#: upload/templates/upload/documents/inspect/validations.html:8
+#: upload/wagtail_hooks.py:430
+msgid "Package validations"
+msgstr "Pakketvaliderings"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:104
-#: upload/templates/modeladmin/upload/package/inspect_.html:104
+#: upload/templates/upload/documents/inspect/validations.html:41
 msgid "XML Validations"
 msgstr "XML-validerings"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:108
-#: upload/templates/modeladmin/upload/package/inspect_.html:108
+#: upload/templates/upload/documents/inspect/validations.html:42
 msgid ""
-"By default the system sets all the XML errors were accepted by the XML "
-"producer and will be corrected. In case of disagreement, review the errors "
-"and set a different opinion"
-msgstr "By verstek stel die stelsel dat alle XML-foute deur die XML-produsent aanvaar is en reggemaak sal word. In geval van meningsverskil, hersien die foute en stel 'n ander opinie"
+"Review the findings and record your responses. Saving responses does not "
+"correct the XML or approve publication."
+msgstr ""
+"Hersien die bevindings en teken jou antwoorde aan. Die stoor van antwoorde "
+"stel nie die XML reg of keur publikasie goed nie."
 
-#: upload/templates/modeladmin/upload/package/inspect.html:119
-#: upload/templates/modeladmin/upload/package/inspect_.html:119
-msgid "Accepted to fix"
-msgstr "Aanvaar om reg te maak"
+#: upload/templates/upload/documents/inspect/validations.html:49
+#: upload/templates/upload/documents/inspect/validations.html:68
+msgid "Review"
+msgstr "Hersien"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:120
-#: upload/templates/modeladmin/upload/package/inspect_.html:120
-msgid "Contested issues"
-msgstr "Betwiste kwessies"
+#: upload/templates/upload/documents/inspect/validations.html:74
+msgid "Review report"
+msgstr "Hersien verslag"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:121
-#: upload/templates/modeladmin/upload/package/inspect_.html:121
-msgid "Declared impossible to fix"
-msgstr "Onmoontlik verklaar om reg te maak"
+#: upload/templates/upload/documents/inspect/validations.html:74
+msgid "View review"
+msgstr "Bekyk hersiening"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:139
-msgid "Processing... Reload page"
-msgstr "Verwerk tans... Herlaai bladsy"
+#: upload/templates/upload/documents/inspect/validations.html:76
+msgctxt "report review"
+msgid "Completed"
+msgstr "Voltooi"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:143
-#: upload/templates/modeladmin/upload/package/inspect_.html:143
-msgid "Error review completed"
-msgstr "Fouthersiening voltooi"
+#: upload/templates/upload/documents/inspect/validations.html:78
+msgctxt "report review"
+msgid "Pending"
+msgstr "Hangend"
 
-#: upload/templates/modeladmin/upload/package/inspect.html:146
-#: upload/templates/modeladmin/upload/package/inspect_.html:146
-msgid "Review the XML errors"
-msgstr "Hersien die XML-foute"
-
-#: upload/templates/modeladmin/upload/package/inspect.html:148
-#: upload/templates/modeladmin/upload/package/inspect_.html:148
-msgid "View the XML errors"
-msgstr "Sien die XML-foute"
-
-#: upload/templates/modeladmin/upload/package/inspect.html:153
-#: upload/templates/modeladmin/upload/package/inspect_.html:153
-msgid "Pending conclusion"
-msgstr "Hangende afhandeling"
-
-#: upload/templates/modeladmin/upload/package/inspect.html:166
-#: upload/templates/modeladmin/upload/package/inspect_.html:166
-#: upload/wagtail_hooks.py:548
-msgid "Validations"
-msgstr "Validerings"
-
-#: upload/templates/modeladmin/upload/package/inspect.html:190
-#: upload/templates/modeladmin/upload/package/inspect_.html:190
-msgid "Processing validations... Reload page. "
-msgstr "Verwerk validerings tans... Herlaai bladsy. "
-
-#: upload/templates/modeladmin/upload/package/inspect.html:195
-#: upload/templates/modeladmin/upload/package/inspect_.html:195
-msgid "Validations finished!"
-msgstr "Validerings voltooi!"
-
-#: upload/templates/modeladmin/upload/package/inspect.html:198
-#: upload/templates/modeladmin/upload/package/inspect_.html:198
-msgid "Summary"
-msgstr "Opsomming"
-
-#: upload/templates/modeladmin/upload/package/inspect.html:203
-#: upload/templates/modeladmin/upload/package/inspect_.html:203
-msgid "XML warnings"
-msgstr "XML-waarskuwings"
-
-#: upload/templates/modeladmin/upload/package/inspect.html:223
-#: upload/templates/modeladmin/upload/package/inspect_.html:223
-msgid "Download XML errors report"
-msgstr "Laai XML-foutverslag af"
-
-#: upload/templates/modeladmin/upload/package/inspect_buttons.html:4
-msgid "Preview (optimized package)"
-msgstr "Voorskou (geoptimaliseerde pakket)"
-
-#: upload/templates/modeladmin/upload/package/inspect_buttons.html:8
-msgid "HTML"
-msgstr "HTML"
-
-#: upload/templates/modeladmin/upload/package/inspect_buttons.html:18
-msgid "Preview HTML "
-msgstr "Voorskou HTML"
-
-#: upload/templates/modeladmin/upload/package/inspect_buttons.html:35
-msgid "View XML "
-msgstr "Sien XML"
-
-#: upload/templates/modeladmin/upload/package/inspect_buttons.html:43
-msgid "PDF"
-msgstr "PDF"
-
-#: upload/templates/modeladmin/upload/package/inspect_buttons.html:51
-msgid "Download PDF"
-msgstr "Laai PDF af"
-
-#: upload/templates/modeladmin/upload/package/inspect_buttons_download.html:4
-msgid "Download"
-msgstr "Laai af"
-
-#: upload/templates/modeladmin/upload/package/inspect_buttons_download.html:12
-msgid "Original package"
-msgstr "Oorspronklike pakket"
-
-#: upload/templates/modeladmin/upload/package/inspect_buttons_download.html:20
-msgid "Optimized package"
-msgstr "Geoptimaliseerde pakket"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:19
-msgid "Digital assets"
-msgstr "Digitale bates"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:26
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:62
-msgid "Is present in the package?"
-msgstr "Is teenwoordig in die pakket?"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:38
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:72
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:77
-msgid "Yes"
-msgstr "Ja"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:40
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:74
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:79
-msgid "No"
-msgstr "Nee"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:46
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:85
-msgid "File is missing"
-msgstr "Lêer ontbreek"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:60
-msgid "Expected filename"
-msgstr "Verwagte lêernaam"
-
-#: upload/templates/modeladmin/upload/package/validation_report/digital_assets_and_renditions.html:61
-msgid "Is the main Language"
-msgstr "Is die hooftaal"
-
-#: upload/templates/modeladmin/upload/package/validation_report/edit.html:15
-#: upload/templates/modeladmin/upload/validationreport/edit.html:15
-#: upload/templates/modeladmin/upload/xmlerrorreport/edit.html:15
-#: upload/templates/modeladmin/upload/xmlinforeport/edit.html:15
+#: upload/templates/upload/documents/inspect/validations.html:101
+#: upload/templates/upload/reports/detail.html:40
 #, python-format
-msgid "Got to %(model_name)s list"
-msgstr "Gaan na %(model_name)s lys"
+msgid "%(display_total)s check with result OK"
+msgid_plural "%(display_total)s checks with result OK"
+msgstr[0] "%(display_total)s kontrole met resultaat OK"
+msgstr[1] "%(display_total)s kontroles met resultaat OK"
 
-#: upload/templates/modeladmin/upload/validationreport/edit.html:9
-#: upload/templates/modeladmin/upload/xmlerrorreport/edit.html:9
-#: upload/templates/modeladmin/upload/xmlinforeport/edit.html:9
-msgid "Back to package validations"
-msgstr "Terug na pakketvaliderings"
+#: upload/templates/upload/documents/inspect/validations.html:114
+#: upload/templates/upload/reports/detail.html:41
+msgid ""
+"This report lists successful checks. Warnings and issues appear in the other"
+" reports."
+msgstr ""
+"Hierdie verslag lys geslaagde kontroles. Waarskuwings en probleme verskyn in"
+" die ander verslae."
 
-#: upload/templates/modeladmin/upload/validationresult/inspect.html:15
-msgid "Back to related package"
-msgstr "Terug na verwante pakket"
+#: upload/templates/upload/documents/publication_cell.html:7
+#: upload/templates/upload/documents/publication_cell.html:19
+msgid "View reason"
+msgstr "Bekyk rede"
 
-#: upload/templates/modeladmin/upload/validationresult/inspect.html:37
-msgid "Missing file"
-msgstr "Ontbrekende lêer"
+#: upload/templates/upload/documents/publication_cell.html:7
+#: upload/templates/upload/documents/publication_cell.html:19
+msgid "Failed"
+msgstr "Misluk"
 
-#: upload/templates/modeladmin/upload/validationresult/inspect.html:46
-msgid "Snippet"
-msgstr "Snipsel"
+#: upload/templates/upload/documents/sections.html:2
+msgid "Document sections"
+msgstr "Dokumentafdelings"
 
-#: upload/validation/html_validation.py:22
-msgid "Web page `{}` does not exist"
-msgstr "Webbladsy `{}` bestaan nie"
+#: upload/templates/upload/documents/title_cell.html:7
+msgid "Published version preserved; change in progress"
+msgstr "Gepubliseerde weergawe behou; wysiging aan die gang"
 
-#: upload/validation/html_validation.py:29
-#: upload/validation/rendition_validation.py:23
-msgid "It was expected to find `{}` in {} ({})"
-msgstr "Daar is verwag om `{}` te vind in {} ({})"
+#: upload/templates/upload/documents/toolbar.html:3
+msgid "Document actions"
+msgstr "Dokumenthandelinge"
 
-#: upload/validation/rendition_validation.py:30
-msgid "It was expected to find `{}` in XML ({})"
-msgstr "Daar is verwag om `{}` te vind in XML ({})"
+#: upload/templates/upload/documents/toolbar.html:12
+msgid "Refresh"
+msgstr "Verfris"
 
-#: upload/validation/xml_data_checker.py:46
-msgid "XML Info Report"
-msgstr "XML-inligtingsverslag"
+#: upload/templates/upload/reports/detail.html:34
+msgid "All validation reports"
+msgstr "Alle valideringsverslae"
 
-#: upload/views.py:30 upload/views.py:149 upload/views.py:213
+#: upload/templates/upload/reports/detail.html:57
+#: upload/templates/upload/reports/result.html:104
+msgid "Response"
+msgstr "Antwoord"
+
+#: upload/templates/upload/reports/detail.html:73
+#, python-format
+msgid "Showing %(first)s–%(last)s of %(total)s result"
+msgid_plural "Showing %(first)s–%(last)s of %(total)s results"
+msgstr[0] "Wys %(first)s–%(last)s van %(total)s resultaat"
+msgstr[1] "Wys %(first)s–%(last)s van %(total)s resultate"
+
+#: upload/templates/upload/reports/detail.html:91
+msgid "No results match these filters."
+msgstr "Geen resultate pas by hierdie filters nie."
+
+#: upload/templates/upload/reports/detail.html:93
+msgid "No results are available yet."
+msgstr "Geen resultate is nog beskikbaar nie."
+
+#: upload/templates/upload/reports/detail.html:106
+msgid "Save"
+msgstr "Stoor"
+
+#: upload/templates/upload/reports/detail.html:107
+msgid "Save and go to next"
+msgstr "Stoor en gaan na volgende"
+
+#: upload/templates/upload/reports/result.html:12
+msgid "Reference"
+msgstr "Verwysing"
+
+#: upload/templates/upload/reports/result.html:20
+#: upload/tests/test_report_presentation.py:42
+#, python-format
+msgid "Approximate line: %(line)s"
+msgstr "Benaderde reël: %(line)s"
+
+#: upload/templates/upload/reports/result.html:40
+msgid "XML file"
+msgstr "XML-lêer"
+
+#: upload/templates/upload/reports/result.html:49
+msgid "Validation message"
+msgstr "Valideringsboodskap"
+
+#: upload/templates/upload/reports/result.html:62
+msgid "Found value"
+msgstr "Waarde gevind"
+
+#: upload/templates/upload/reports/state.html:9
+#: upload/tests/test_report_presentation.py:78
+msgid "Issues found"
+msgstr "Probleme gevind"
+
+#: upload/templates/upload/reports/state.html:12
+#: upload/tests/test_report_presentation.py:79
+msgid "Warnings found"
+msgstr "Waarskuwings gevind"
+
+#: upload/templates/upload/reports/state.html:15
+#: upload/tests/test_report_presentation.py:80
+msgid "No issues found"
+msgstr "Geen probleme gevind nie"
+
+#: upload/templates/upload/reports/state.html:21
+msgid "Needs review"
+msgstr "Hersiening nodig"
+
+#: upload/templates/upload/reports/state.html:24
+msgid "No results available"
+msgstr "Geen resultate beskikbaar nie"
+
+#: upload/templates/upload/submissions/actions_cell.html:2
+#: upload/views/submissions.py:51
+msgid "View documents"
+msgstr "Bekyk dokumente"
+
+#: upload/templates/upload/submissions/actions_cell.html:3
+msgid "Download ZIP"
+msgstr "Laai ZIP af"
+
+#: upload/templates/upload/submissions/actions_cell.html:6
+#: upload/views/reports.py:96 upload/wagtail_hooks.py:213
+msgid "Documents"
+msgstr "Dokumente"
+
+#: upload/templates/upload/submissions/create.html:10
+msgid "Uploading…"
+msgstr "Word opgelaai…"
+
+#: upload/templates/upload/submissions/create.html:13
+#: upload/wagtail_hooks.py:182 upload/wagtail_hooks.py:186
+msgid "Upload package"
+msgstr "Laai pakket op"
+
+#: upload/templatetags/upload_tags.py:17
+#: upload/tests/test_report_presentation.py:129
+msgid "Not provided"
+msgstr "Nie verskaf nie"
+
+#: upload/templatetags/upload_tags.py:20
+#: upload/tests/test_report_presentation.py:130
+msgid "Empty value"
+msgstr "Leë waarde"
+
+#: upload/validation/article_changes.py:49
+msgid "An article XML is required."
+msgstr "'n Artikel-XML word vereis."
+
+#: upload/validation/article_changes.py:62
+msgid "Missing article metadata."
+msgstr "Artikelmetadata ontbreek."
+
+#: upload/validation/article_changes.py:70
+msgid "Unsupported change type."
+msgstr "Wysigingstipe word nie ondersteun nie."
+
+#: upload/validation/article_changes.py:86
+msgid "A document DOI is required."
+msgstr "'n Dokument-DOI word vereis."
+
+#: upload/validation/article_changes.py:89
+msgid "Original and notice must have distinct DOIs."
+msgstr "Die oorspronklike en kennisgewing moet verskillende DOI's hê."
+
+#: upload/validation/article_changes.py:92
+msgid "Incorrect notice article-type."
+msgstr "Verkeerde article-type vir die kennisgewing."
+
+#: upload/validation/article_changes.py:117
+#, python-format
+msgid "Missing direct DOI relationship: %s."
+msgstr "Direkte DOI-verband ontbreek: %s."
+
+#: upload/validation/article_changes.py:123
+msgid "The notice must cover all original languages."
+msgstr "Die kennisgewing moet alle oorspronklike tale dek."
+
+#: upload/validation/article_changes.py:131
+#: upload/validation/article_changes.py:144
+msgid "Unsafe package path."
+msgstr "Onveilige pakketpad."
+
+#: upload/validation/article_changes.py:169
+msgid "A translation needs a language for its PDF."
+msgstr "'n Vertaling vereis 'n taal vir sy PDF."
+
+#: upload/validation/article_changes.py:179
+#, python-format
+msgid "Missing document PDF: %s."
+msgstr "Dokument-PDF ontbreek: %s."
+
+#: upload/views/changes.py:53 upload/views/decisions.py:49
+msgid "Saving…"
+msgstr "Stoor tans…"
+
+#: upload/views/changes.py:83
+msgid "Document change requested."
+msgstr "Dokumentwysiging aangevra."
+
+#: upload/views/decisions.py:48
+msgid "Save assignment"
+msgstr "Stoor toewysing"
+
+#: upload/views/decisions.py:66
+msgid "Review assignment saved."
+msgstr "Hersieningstoewysing gestoor."
+
+#: upload/views/decisions.py:71
+msgid "Decision recorded successfully"
+msgstr "Besluit suksesvol aangeteken"
+
+#: upload/views/decisions.py:72
+msgid "Unable to complete the operation. Check the form and try again."
+msgstr "Kan nie die handeling voltooi nie. Gaan die vorm na en probeer weer."
+
+#: upload/views/decisions.py:73 upload/views/publication.py:26
+#: upload/views/publication.py:109 upload/views/reports.py:330
+#: upload/views/submissions.py:26
 msgid "Operation not available"
 msgstr "Operasie nie beskikbaar nie"
 
-#: upload/views.py:119
-msgid "Success ..."
-msgstr "Sukses ..."
+#: upload/views/decisions.py:116
+msgid "Package journal was not identified in the system or is not registered"
+msgstr ""
+"Die pakketjoernaal is nie in die stelsel geïdentifiseer of geregistreer nie"
 
-#: upload/views.py:147
-msgid "The decision was executed as planned"
-msgstr "Die besluit is soos beplan uitgevoer"
+#: upload/views/decisions.py:126
+msgid "Package issue was not identified in the system or is not registered"
+msgstr ""
+"Die pakketuitgawe is nie in die stelsel geïdentifiseer of geregistreer nie"
 
-#: upload/views.py:148
-msgid "There was an impediment to executing the decision."
-msgstr "Daar was 'n struikelblok om die besluit uit te voer."
-
-#: upload/views.py:204
-msgid "Article successfully published"
-msgstr "Artikel suksesvol gepubliseer"
-
-#: upload/views.py:205
-msgid "Failed to publish the article. Please try again."
-msgstr "Kon nie die artikel publiseer nie. Probeer asseblief weer."
-
-#: upload/views.py:231
-msgid "Package has been deposited"
-msgstr "Pakket is gedeponeer"
-
-#: upload/views.py:237
-msgid "The XML package needs review and comment"
-msgstr "Die XML-pakket benodig hersiening en kommentaar"
-
-#: upload/views.py:244
-msgid "Package deposit failed due to errors"
-msgstr "Pakket-deposito het misluk weens foute"
-
-#: upload/views.py:248
-msgid "Correct package based on report and resubmit"
-msgstr "Korrigeer pakket op grond van verslag en dien weer in"
-
-#: upload/views.py:320
+#: upload/views/decisions.py:149
 msgid "You do not have permission to assign packages."
 msgstr "U het nie toestemming om pakkette toe te wys nie."
 
-#: upload/views.py:341
+#: upload/views/decisions.py:153 upload/views/documents.py:524
+#: upload/views/reports.py:335
+msgid "Package not informed"
+msgstr "Pakket nie aangedui nie"
+
+#: upload/views/documents.py:56
+msgid "Publication task for QA"
+msgstr "Publikasietaak vir QA"
+
+#: upload/views/documents.py:57
+msgid "Publication task for Production"
+msgstr "Publikasietaak vir Produksie"
+
+#: upload/views/documents.py:58
+msgid "Send article page to storage"
+msgstr "Stuur artikelbladsy na berging"
+
+#: upload/views/documents.py:59
+msgid "Send XML to storage"
+msgstr "Stuur XML na berging"
+
+#: upload/views/documents.py:60
+msgid "Send package files to storage"
+msgstr "Stuur pakketlêers na berging"
+
+#: upload/views/documents.py:61
+msgid "Save package file"
+msgstr "Stoor pakketlêer"
+
+#: upload/views/documents.py:62
+msgid "Request document identifiers"
+msgstr "Versoek dokumentidentifiseerders"
+
+#: upload/views/documents.py:63
+msgid "Prepare publication"
+msgstr "Berei publikasie voor"
+
+#: upload/views/documents.py:64
+msgid "Register or update SPS package"
+msgstr "Registreer of werk SPS-pakket by"
+
+#: upload/views/documents.py:65
+msgid "Check XML changes"
+msgstr "Gaan XML-wysigings na"
+
+#: upload/views/documents.py:66
+msgid "Record workflow decision"
+msgstr "Teken werkvloeibesluit aan"
+
+#: upload/views/documents.py:67
+msgid "Register document in Upload"
+msgstr "Registreer dokument in Upload"
+
+#: upload/views/documents.py:68
+msgid "Register document in Core"
+msgstr "Registreer dokument in Core"
+
+#: upload/views/documents.py:146
+msgid ""
+"Documents from this ZIP are not available yet. Processing runs in the "
+"background. Refresh shortly."
+msgstr ""
+"Dokumente uit hierdie ZIP is nog nie beskikbaar nie. Verwerking loop in die "
+"agtergrond. Verfris binnekort."
+
+#: upload/views/documents.py:214
+msgid "Publish and check availability"
+msgstr "Publiseer en gaan beskikbaarheid na"
+
+#: upload/views/documents.py:219
+msgid "Task completed"
+msgstr "Taak voltooi"
+
+#: upload/views/documents.py:229
+msgid "Processing failed"
+msgstr "Verwerking het misluk"
+
+#: upload/views/documents.py:239
+msgid "Status unavailable"
+msgstr "Status nie beskikbaar nie"
+
+#: upload/views/documents.py:519
 msgid "You do not have permission to archive packages."
 msgstr "U het nie toestemming om pakkette te argiveer nie."
 
-#: upload/views.py:348
+#: upload/views/documents.py:537
+msgid "Archive package"
+msgstr "Argiveer pakket"
+
+#: upload/views/documents.py:538
+msgid "Confirm archiving package '{}'?"
+msgstr "Bevestig argivering van pakket '{}' ?"
+
+#: upload/views/documents.py:548
 msgid "Package was archived."
 msgstr "Pakket is geargiveer."
 
-#: upload/views.py:352
+#: upload/views/documents.py:552
 msgid "Unable to archive package which status = {}."
 msgstr "Kan nie pakket argiveer met status = {} nie."
 
-#: upload/wagtail_hooks.py:52
-msgid "Package upload"
-msgstr "Pakket-oplaai"
+#: upload/views/publication.py:50
+msgid "No failed publication attempt is available to retry."
+msgstr "Geen mislukte publikasiepoging is beskikbaar om weer te probeer nie."
 
-#: upload/wagtail_hooks.py:432
-msgid "XML Info Reports"
-msgstr "XML-inligtingsverslae"
+#: upload/views/publication.py:59
+msgid "Retry publication"
+msgstr "Probeer publikasie weer"
 
-#: upload/wagtail_hooks.py:581
-msgid "Upload Validator"
-msgstr "Oplaai-valideerder"
+#: upload/views/publication.py:62
+msgid ""
+"The previous request may have been received. Check the destination before "
+"confirming another publication."
+msgstr ""
+"Die vorige versoek is dalk ontvang. Gaan die bestemming na voordat jy nog 'n"
+" publikasie bevestig."
 
-#: upload/wagtail_hooks.py:617
-msgid "Archived Packages"
-msgstr "Gearchiveerde Pakkette"
+#: upload/views/publication.py:69
+msgid "Publish this document in Production?"
+msgstr "Publiseer hierdie dokument in Produksie?"
 
-#: upload/wagtail_hooks.py:693
-msgid "Error management"
-msgstr "Foutbestuur"
+#: upload/views/publication.py:71
+msgid "Publish this document in QA?"
+msgstr "Publiseer hierdie dokument in QA?"
 
-#: article/templates/article/report/data_availability.html:43
-msgid "Clear"
-msgstr "Maak skoon"
+#: upload/views/publication.py:73 upload/views/submissions.py:96
+msgid "Yes"
+msgstr "Ja"
+
+#: upload/views/publication.py:97
+msgid "Publication retry scheduled."
+msgstr "Herhaalde publikasiepoging geskeduleer."
+
+#: upload/views/publication.py:120 upload/views/publication.py:156
+msgid "No packages selected."
+msgstr "Geen pakkette gekies nie."
+
+#: upload/views/publication.py:129 upload/views/publication.py:165
+msgid "One or more packages are outside your scope."
+msgstr "Een of meer pakkette val buite jou omvang."
+
+#: upload/views/publication.py:141
+#, python-format
+msgid "Republication of %(count)d package scheduled for %(website)s website."
+msgid_plural ""
+"Republication of %(count)d packages scheduled for %(website)s website."
+msgstr[0] ""
+"Herpublikasie van %(count)d pakket vir die %(website)s-webwerf geskeduleer."
+msgstr[1] ""
+"Herpublikasie van %(count)d pakkette vir die %(website)s-webwerf "
+"geskeduleer."
+
+#: upload/views/publication.py:147
+msgid "all"
+msgstr "almal"
+
+#: upload/views/reports.py:273
+msgid "Review completed. The validation results have not been changed."
+msgstr "Hersiening voltooi. Die valideringsresultate is nie verander nie."
+
+#: upload/views/reports.py:275
+msgid "Responses saved. The validation results have not been changed."
+msgstr "Antwoorde gestoor. Die valideringsresultate is nie verander nie."
+
+#: upload/views/reports.py:297
+msgid "Success ..."
+msgstr "Sukses ..."
+
+#: upload/views/reports.py:350
+msgid ""
+"The ZIP has already been received. Submit the validation responses to "
+"determine whether the document needs corrections or can proceed with "
+"processing."
+msgstr ""
+"Die ZIP is reeds ontvang. Dien die valideringsantwoorde in om te bepaal of "
+"die dokument regstellings nodig het of met verwerking kan voortgaan."
+
+#: upload/views/reports.py:364
+msgid "Validation responses processed. Check the document status."
+msgstr "Valideringsantwoorde verwerk. Gaan die dokumentstatus na."
+
+#: upload/views/reports.py:371
+msgid "The XML package needs review and comment"
+msgstr "Die XML-pakket benodig hersiening en kommentaar"
+
+#: upload/views/reports.py:378
+msgid "Package deposit failed due to errors"
+msgstr "Pakket-deposito het misluk weens foute"
+
+#: upload/views/reports.py:382
+msgid "Correct package based on report and resubmit"
+msgstr "Korrigeer pakket op grond van verslag en dien weer in"
+
+#: upload/views/submissions.py:46
+msgid ""
+"Package received. Processing runs in the background. Follow its progress in "
+"Documents."
+msgstr ""
+"Pakket ontvang. Verwerking loop in die agtergrond. Volg die vordering onder "
+"Dokumente."
+
+#: upload/views/submissions.py:77
+msgid "No interrupted processing is available to retry."
+msgstr "Geen onderbroke verwerking is beskikbaar om weer te probeer nie."
+
+#: upload/views/submissions.py:94
+msgid "Process the existing ZIP again without creating a new submission?"
+msgstr "Verwerk die bestaande ZIP weer sonder om 'n nuwe indiening te skep?"
+
+#: upload/views/submissions.py:129
+msgid "Processing retry scheduled."
+msgstr "Herhaalde verwerkingspoging geskeduleer."
+
+#: upload/wagtail_hooks.py:155
+msgid "Packages"
+msgstr "Pakkette"
+
+#: upload/wagtail_hooks.py:170 upload/wagtail_hooks.py:232
+msgid "Actions"
+msgstr "Handelinge"
+
+#: upload/wagtail_hooks.py:231
+msgid "Updated"
+msgstr "Opgedateer"
+
+#: upload/wagtail_hooks.py:350
+msgid "XML issues"
+msgstr "XML-probleme"
+
+#: upload/wagtail_hooks.py:374
+msgid "XML results"
+msgstr "XML-resultate"
+
+#: upload/wagtail_hooks.py:407
+msgid "XML OK"
+msgstr "XML OK"
+
+#: upload/wagtail_hooks.py:456
+msgid "Package results"
+msgstr "Pakketresultate"
+
+#: upload/wagtail_hooks.py:514
+msgid "Workflow"
+msgstr "Werkvloei"
+
+#: upload/wagtail_hooks.py:535
+msgid "Technical lookup"
+msgstr "Tegniese soektog"
+
+msgid "Findings"
+msgstr "Bevindings"
+
+msgid "Will fix"
+msgstr "Sal regmaak"
+
+msgid "Disagrees"
+msgstr "Stem nie saam nie"
+
+msgid "Impossible to fix"
+msgstr "Onmoontlik om reg te maak"
+
+msgid "Unanswered"
+msgstr "Sonder antwoord"
+
+msgid "Other results"
+msgstr "Ander resultate"
+
+msgid "Working"
+msgstr "Besig"
+
+msgid "Awaiting new package"
+msgstr "Wag op ’n nuwe pakket"
+
+msgid "No pending work"
+msgstr "Geen hangende werk nie"
+
+msgid "Depublished"
+msgstr "Ontpubliseer"
+
+msgid "Send a new package after making the corrections you indicated."
+msgstr "Dien ’n nuwe pakket in nadat jy die aangeduide regstellings aangebring het."
+
+msgid "Awaiting publication decision"
+msgstr "Wag op ’n publikasiebesluit"
+
+msgid "Response waived"
+msgstr "Antwoord nie nodig nie"
+
+msgid "This report no longer requires a response for this version. The document awaits a new package."
+msgstr "Hierdie verslag benodig nie meer 'n antwoord vir hierdie weergawe nie. Die dokument wag op 'n nuwe pakket."
+
+msgid "Reports still pending will not require a response for this version."
+msgstr "Verslae wat nog oop is, hoef nie vir hierdie weergawe beantwoord te word nie."

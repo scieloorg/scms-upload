@@ -96,8 +96,9 @@ class DocumentFilterSet(WagtailFilterSet):
     )
 
     status = ChoiceFilter(
+        field_name="document_work_status",
         label=_("Work status"),
-        choices=choices.WORK_STATUS_CHOICES,
+        choices=choices.DOCUMENT_WORK_STATUS_CHOICES,
         empty_label=_("All"),
     )
     qa_ws_status = ChoiceFilter(
