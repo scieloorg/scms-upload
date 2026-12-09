@@ -75,6 +75,7 @@ def test_completed_review_summary_preserves_reaction_totals(legacy_numbers):
         package=package,
         creator=user,
         category=choices.VAL_CAT_XML_CONTENT,
+        creation=choices.REPORT_CREATION_DONE,
         xml_producer_ack=True,
     )
     for reaction in (

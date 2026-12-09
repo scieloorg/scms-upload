@@ -78,6 +78,7 @@ from upload.querysets import (
     get_scoped_package_queryset,
     review_assignee_queryset,
     with_document_work_status,
+    xml_review_findings,
 )
 from upload.utils import file_utils
 from upload.utils.zip_pkg import PkgZip
@@ -1188,8 +1189,12 @@ class Package(CommonControlField, ClusterableModel):
 
     @property
     def is_error_review_finished(self):
-        if self.xml_error_report.count():
-            return not self.xml_error_report.filter(xml_producer_ack=False).exists()
+        if not self.pk:
+            return False
+        findings = xml_review_findings(self.pk)
+        return findings.exists() and not flow_checks.pending_xml_review_findings(
+            findings
+        ).exists()
 
     @property
     def summary(self):
@@ -3319,10 +3324,11 @@ class UploadValidator(CommonControlField):
         if package.blocking_errors:
             return False
 
+        review_finished = package.is_error_review_finished
         logging.info(
-            f"UploadValidator.is_acceptable_package - review finished: {package.is_error_review_finished}"
+            f"UploadValidator.is_acceptable_package - review finished: {review_finished}"
         )
-        if package.is_error_review_finished:
+        if review_finished:
             # avalia os números de erros, deduzindo os falsos positivos
             if not self.check_impossible_to_fix_percentage(
                 package.declared_impossible_to_fix_percentage
