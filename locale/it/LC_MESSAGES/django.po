@@ -5637,3 +5637,21 @@ msgstr "Senza risposta"
 
 msgid "Other results"
 msgstr "Altri risultati"
+
+msgid "Working"
+msgstr "In lavorazione"
+
+msgid "Awaiting new package"
+msgstr "In attesa di un nuovo pacchetto"
+
+msgid "No pending work"
+msgstr "Nessuna attività in sospeso"
+
+msgid "Depublished"
+msgstr "Ritirato dalla pubblicazione"
+
+msgid "Send a new package after making the corrections you indicated."
+msgstr "Invia un nuovo pacchetto dopo aver apportato le correzioni che hai indicato."
+
+msgid "Awaiting publication decision"
+msgstr "In attesa della decisione di pubblicazione"

@@ -5625,3 +5625,21 @@ msgstr "Sonder antwoord"
 
 msgid "Other results"
 msgstr "Ander resultate"
+
+msgid "Working"
+msgstr "Besig"
+
+msgid "Awaiting new package"
+msgstr "Wag op ’n nuwe pakket"
+
+msgid "No pending work"
+msgstr "Geen hangende werk nie"
+
+msgid "Depublished"
+msgstr "Ontpubliseer"
+
+msgid "Send a new package after making the corrections you indicated."
+msgstr "Dien ’n nuwe pakket in nadat jy die aangeduide regstellings aangebring het."
+
+msgid "Awaiting publication decision"
+msgstr "Wag op ’n publikasiebesluit"

@@ -5619,3 +5619,21 @@ msgstr "Sem resposta"
 
 msgid "Other results"
 msgstr "Outros resultados"
+
+msgid "Working"
+msgstr "Em trabalho"
+
+msgid "Awaiting new package"
+msgstr "A aguardar um novo pacote"
+
+msgid "No pending work"
+msgstr "Sem trabalho pendente"
+
+msgid "Depublished"
+msgstr "Despublicado"
+
+msgid "Send a new package after making the corrections you indicated."
+msgstr "Envie um novo pacote depois de fazer as correções que indicou."
+
+msgid "Awaiting publication decision"
+msgstr "A aguardar decisão de publicação"

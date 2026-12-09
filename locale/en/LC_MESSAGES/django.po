@@ -5590,3 +5590,21 @@ msgstr "Unanswered"
 
 msgid "Other results"
 msgstr "Other results"
+
+msgid "Working"
+msgstr "Working"
+
+msgid "Awaiting new package"
+msgstr "Awaiting new package"
+
+msgid "No pending work"
+msgstr "No pending work"
+
+msgid "Depublished"
+msgstr "Depublished"
+
+msgid "Send a new package after making the corrections you indicated."
+msgstr "Send a new package after making the corrections you indicated."
+
+msgid "Awaiting publication decision"
+msgstr "Awaiting publication decision"

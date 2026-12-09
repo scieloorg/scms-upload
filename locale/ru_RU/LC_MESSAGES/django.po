@@ -5610,3 +5610,21 @@ msgstr "Без ответа"
 
 msgid "Other results"
 msgstr "Другие результаты"
+
+msgid "Working"
+msgstr "В работе"
+
+msgid "Awaiting new package"
+msgstr "Ожидается новый пакет"
+
+msgid "No pending work"
+msgstr "Нет ожидающих действий"
+
+msgid "Depublished"
+msgstr "Снято с публикации"
+
+msgid "Send a new package after making the corrections you indicated."
+msgstr "Отправьте новый пакет после внесения указанных вами исправлений."
+
+msgid "Awaiting publication decision"
+msgstr "Ожидается решение о публикации"
