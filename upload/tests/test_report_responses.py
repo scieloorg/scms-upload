@@ -169,6 +169,10 @@ def test_last_report_completion_determines_document_work(
         {first_finding.pk: choices.ER_REACTION_NOT_TO_FIX}, producer, complete_review=True
     )
     assert package.work_status == choices.DOCUMENT_WORK_STATUS_WORKING
+    listing = reverse("wagtailsnippets_upload_package:list")
+    client.force_login(report_scope.analyst_user)
+    assert package in client.get(listing, {"queue": "all"}).context["object_list"]
+    assert package not in client.get(listing, {"queue": "review"}).context["object_list"]
 
     client.force_login(producer)
     response = client.post(
@@ -179,3 +183,7 @@ def test_last_report_completion_determines_document_work(
     assert response.status_code == 302
     package.refresh_from_db()
     assert (package.work_status, package.qa_ws_status) == (expected, choices.PUBLISHED)
+
+    client.force_login(report_scope.analyst_user)
+    review = client.get(listing, {"queue": "review"}).context["object_list"]
+    assert (package in review) is (expected == choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS)

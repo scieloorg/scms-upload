@@ -192,8 +192,29 @@ def review_assignee_queryset(package):
     ).distinct()
 
 
-def document_queue_filter(queue, user, status=None):
-    if queue == "archived" or (queue == "all" and status in choices.ARCHIVED_STATUSES):
+def documents_for_queue(queryset, user, params, *, queue=None):
+    if queue is None:
+        queue = params.get("queue", "all")
+
+    requested_work_status = params.get("status")
+    queryset = with_document_work_status(queryset)
+    package_zip_id = params.get("pkg_zip_id", "")
+    if package_zip_id.isdecimal():
+        queryset = queryset.filter(pkg_zip_id=package_zip_id)
+    elif (
+        queue != "archived"
+        and requested_work_status not in choices.DOCUMENT_ARCHIVED_WORK_STATUSES
+    ):
+        queryset = queryset.model.active_document_attempts(queryset)
+
+    return queryset.filter(_document_queue_filter(queue, user, requested_work_status))
+
+
+def _document_queue_filter(queue, user, requested_work_status):
+    if queue == "archived" or (
+        queue == "all"
+        and requested_work_status in choices.DOCUMENT_ARCHIVED_WORK_STATUSES
+    ):
         return Q(status__in=choices.ARCHIVED_STATUSES)
 
     active = ~Q(status__in=choices.ARCHIVED_STATUSES)
@@ -201,13 +222,26 @@ def document_queue_filter(queue, user, status=None):
     if queue == "mine":
         return active & Q(
             assignee=user,
-            status__in=(*choices.REVIEW_STATUSES, choices.PS_PENDING_CORRECTION),
+            document_work_status__in=(
+                choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS,
+                choices.DOCUMENT_WORK_STATUS_AWAITING_PUBLICATION_DECISION,
+                choices.DOCUMENT_WORK_STATUS_WORKING,
+                choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE,
+                choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION,
+            ),
         )
 
     if queue == "review":
-        return active & Q(status__in=choices.REVIEW_STATUSES)
+        return active & Q(
+            document_work_status=choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS
+        )
 
     if queue == "corrections":
-        return active & Q(status=choices.PS_PENDING_CORRECTION)
+        return active & Q(
+            document_work_status__in=(
+                choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION,
+                choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE,
+            )
+        )
 
     return active

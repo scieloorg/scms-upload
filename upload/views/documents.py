@@ -39,9 +39,8 @@ from upload.models import (
 from upload.permission_policies import UploadModelPermissionPolicy
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
 from upload.querysets import (
-    document_queue_filter,
+    documents_for_queue,
     get_scoped_package_queryset,
-    scope_package_queryset,
     with_document_work_status,
 )
 from upload.utils.package_utils import render_html
@@ -84,19 +83,6 @@ QUEUE_ICONS = {
 }
 
 
-def document_listing_attempts(queryset, params, *, queue=None):
-    queryset = with_document_work_status(queryset)
-    package_id = params.get("pkg_zip_id", "")
-    if package_id.isdecimal():
-        return queryset.filter(pkg_zip_id=package_id)
-    if queue is None:
-        queue = params.get("queue", "all")
-    if queue == "archived" or params.get("status") in choices.ARCHIVED_STATUSES:
-        return queryset
-
-    return Package.active_document_attempts(queryset)
-
-
 class PackageIndexView(SnippetIndexView):
     def get_list_more_buttons(self, instance):
         buttons = super().get_list_more_buttons(instance)
@@ -112,14 +98,18 @@ class PackageIndexView(SnippetIndexView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        base = scope_package_queryset(Package.objects.all(), self.request.user)
+        base = get_scoped_package_queryset(self.request.user)
         params = self.request.GET.copy()
         params.pop("p", None)
-        params.pop("queue", None)
-        selected = self.request.GET.get("queue", "all")
+        selected_queue = self.request.GET.get("queue", "all")
+        if selected_queue not in dict(choices.QUEUE_LABELS):
+            selected_queue = "all"
+
         context["document_queues"] = []
         for key, label in choices.QUEUE_LABELS:
-            queue_base = document_listing_attempts(base, self.request.GET, queue=key)
+            queue_base = documents_for_queue(
+                base, self.request.user, self.request.GET, queue=key
+            )
             queue_base = DocumentFilterSet(
                 self.request.GET, queryset=queue_base, request=self.request
             ).qs
@@ -129,15 +119,8 @@ class PackageIndexView(SnippetIndexView):
                     "label": label,
                     "icon": QUEUE_ICONS[key],
                     "url": "?" + params.urlencode(),
-                    "selected": key == selected
-                    or (key == "all" and selected not in dict(choices.QUEUE_LABELS)),
-                    "count": queue_base.filter(
-                        document_queue_filter(
-                            key,
-                            self.request.user,
-                            status=self.request.GET.get("status"),
-                        )
-                    ).count(),
+                    "selected": key == selected_queue,
+                    "count": queue_base.count(),
                 }
             )
 

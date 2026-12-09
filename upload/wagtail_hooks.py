@@ -53,9 +53,10 @@ from upload.permission_policies import (
 from upload.permissions import ACCESS_PACKAGES
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
 from upload.querysets import (
-    document_queue_filter,
+    documents_for_queue,
     get_scoped_package_queryset,
     scope_package_queryset,
+    with_document_work_status,
 )
 from upload.tables import (
     DocumentActionsColumn,
@@ -66,11 +67,7 @@ from upload.tables import (
     SubmissionTitleColumn,
 )
 from upload.views.decisions import PackageDecisionEditView
-from upload.views.documents import (
-    PackageAdminInspectView,
-    PackageIndexView,
-    document_listing_attempts,
-)
+from upload.views.documents import PackageAdminInspectView, PackageIndexView
 from upload.views.reports import (
     ValidationReportEditView,
     XMLErrorReportEditView,
@@ -274,18 +271,11 @@ class PackageViewSet(BaseUploadViewSet):
         qs = scope_package_queryset(qs, request.user)
         match = getattr(request, "resolver_match", None)
         if not match or match.url_name in ("list", "list_results"):
-            qs = document_listing_attempts(qs, request.GET)
-            qs = qs.filter(
-                document_queue_filter(
-                    request.GET.get("queue", "all"),
-                    request.user,
-                    status=request.GET.get("status"),
-                )
-            )
-        else:
-            package_id = request.GET.get("pkg_zip_id", "")
-            if package_id.isdecimal():
-                qs = qs.filter(pkg_zip_id=package_id)
+            return documents_for_queue(qs, request.user, request.GET)
+
+        package_zip_id = request.GET.get("pkg_zip_id", "")
+        if package_zip_id.isdecimal():
+            qs = qs.filter(pkg_zip_id=package_zip_id)
 
         return qs
 
@@ -301,14 +291,9 @@ class QualityAnalysisPackageViewSet(BaseUploadViewSet):
     inspect_template_name = "modeladmin/upload/package/inspect.html"
 
     def get_queryset(self, request):
-        status = [
-            choices.PS_VALIDATED_WITH_ERRORS,
-            choices.PS_PENDING_QA_DECISION,
-        ]
-        params = {
-            "blocking_errors": 0,
-        }
-        qs = super().get_queryset(request).filter(status__in=status, **params)
+        qs = with_document_work_status(super().get_queryset(request)).filter(
+            document_work_status=choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS
+        )
         if not request.user.is_superuser:
             qs = qs.filter(
                 Q(assignee__isnull=True) | Q(assignee=request.user),
