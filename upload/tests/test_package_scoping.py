@@ -1,5 +1,5 @@
 import json
-from unittest.mock import PropertyMock, patch
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -168,14 +168,6 @@ class PackageScopingTest(TestCase):
             viewset.delete_view(request, pk=str(self.package_1.pk))
 
     def test_package_inspect_renders_actions_for_administrator_and_analyst(self):
-        summary = {
-            "is_validation_finished": True,
-            "conclusion": "",
-            "total_xml_warnings": 0,
-            "total_xml_errors": 0,
-            "total_validations": 0,
-            "critical_errors": 0,
-        }
         decisions_url = reverse(
             "wagtailsnippets_upload_readytopublishpackage:edit",
             args=[self.package_1.pk],
@@ -184,22 +176,16 @@ class PackageScopingTest(TestCase):
             reverse("upload:finish_deposit") + f"?package_id={self.package_1.pk}"
         )
 
-        with patch.object(
-            Package,
-            "summary",
-            new_callable=PropertyMock,
-            return_value=summary,
-        ):
-            for user in (self.superuser, self.analyst_user):
-                with self.subTest(user=user.username):
-                    self.client.force_login(user)
-                    response = self.client.get(
-                        f"/admin/upload/documents/inspect/{self.package_1.pk}/"
-                    )
+        for user in (self.superuser, self.analyst_user):
+            with self.subTest(user=user.username):
+                self.client.force_login(user)
+                response = self.client.get(
+                    f"/admin/upload/documents/inspect/{self.package_1.pk}/"
+                )
 
-                    self.assertEqual(response.status_code, 200)
-                    self.assertContains(response, decisions_url)
-                    self.assertContains(response, finish_url)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, decisions_url)
+                self.assertContains(response, finish_url)
 
     def test_decision_navigation_returns_to_documents(self):
         self.client.force_login(self.superuser)
@@ -219,7 +205,7 @@ class PackageScopingTest(TestCase):
 
     def test_archive_navigation_opens_archived_document_queue(self):
         self.client.force_login(self.superuser)
-        self.package_1.status = choices.PS_ARCHIVED
+        self.package_1.status = choices.PACKAGE_STATUS_ARCHIVED
         self.package_1.save()
         response = self.client.get(
             reverse("wagtailsnippets_upload_package:list"), {"queue": "archived"}
@@ -260,7 +246,7 @@ class PackageScopingTest(TestCase):
         finish_deposit.assert_called_once()
 
     def test_archive_package_requires_post_confirmation(self):
-        self.package_1.status = choices.PS_UNEXPECTED
+        self.package_1.status = choices.PACKAGE_STATUS_UNEXPECTED
         self.package_1.save(update_fields=["status"])
         self.client.force_login(self.superuser)
         url = reverse("upload:archive_package")
@@ -269,13 +255,13 @@ class PackageScopingTest(TestCase):
         self.package_1.refresh_from_db()
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(self.package_1.status, choices.PS_UNEXPECTED)
+        self.assertEqual(self.package_1.status, choices.PACKAGE_STATUS_UNEXPECTED)
 
         response = self.client.post(url, {"package_id": self.package_1.pk})
         self.package_1.refresh_from_db()
 
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(self.package_1.status, choices.PS_ARCHIVED)
+        self.assertEqual(self.package_1.status, choices.PACKAGE_STATUS_ARCHIVED)
 
     @patch("upload.views.publication.task_republish_articles.delay")
     def test_republish_rejects_entire_selection_with_out_of_scope_package(self, delay):
@@ -457,7 +443,7 @@ class PackageScopingTest(TestCase):
             )
 
     def correction_form(
-        self, user, responsible, decision=choices.PS_PENDING_CORRECTION
+        self, user, responsible, decision=choices.PACKAGE_STATUS_PENDING_CORRECTION
     ):
         return ReadyToPublishPackageViewSet().get_form_class()(
             data={
@@ -495,7 +481,7 @@ class PackageScopingTest(TestCase):
             creator=self.superuser,
         )
         self.package_2.creator = colleague
-        self.package_2.status = choices.PS_PREVIEW
+        self.package_2.status = choices.PACKAGE_STATUS_PREVIEW
         self.package_2.save()
 
         return colleague
@@ -505,7 +491,7 @@ class PackageScopingTest(TestCase):
         other_company_package = Package.objects.create(
             journal=self.journal_2,
             creator=self.unrelated_user,
-            status=choices.PS_PREVIEW,
+            status=choices.PACKAGE_STATUS_PREVIEW,
         )
 
         scoped = get_scoped_package_queryset(self.analyst_user)
@@ -562,7 +548,9 @@ class PackageScopingTest(TestCase):
         ):
             with self.subTest(field=field):
                 form = self.correction_form(
-                    self.analyst_user, self.analyst_user, choices.PS_READY_TO_PUBLISH
+                    self.analyst_user,
+                    self.analyst_user,
+                    choices.PACKAGE_STATUS_READY_TO_PUBLISH,
                 )
                 form.data[field] = value
 
@@ -598,7 +586,7 @@ class PackageScopingTest(TestCase):
         self, republish, retry
     ):
         self.add_company_scope_outside_collection()
-        self.package_2.status = choices.PS_READY_TO_PUBLISH
+        self.package_2.status = choices.PACKAGE_STATUS_READY_TO_PUBLISH
         self.package_2.save()
         attempt = UploadProcResult.create(
             self.analyst_user,
@@ -703,7 +691,7 @@ class PackageScopingTest(TestCase):
 
         self.assertEqual(package.assignee, colleague)
         self.assertEqual(package.analyst.user, self.analyst_user)
-        self.assertEqual(package.status, choices.PS_PENDING_CORRECTION)
+        self.assertEqual(package.status, choices.PACKAGE_STATUS_PENDING_CORRECTION)
         request = self.factory.get("/")
         request.user = colleague
 
@@ -740,7 +728,7 @@ class PackageScopingTest(TestCase):
                 )
 
         package.refresh_from_db()
-        self.assertEqual(package.status, choices.PS_VALIDATED_WITH_ERRORS)
+        self.assertEqual(package.status, choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS)
         self.assertIsNone(package.qa_decision)
 
     def test_correction_rejects_recipient_outside_company_and_missing_reason(self):
@@ -802,7 +790,7 @@ class PackageScopingTest(TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_document_queues_count_only_visible_documents(self):
-        self.package_1.status = choices.PS_PENDING_CORRECTION
+        self.package_1.status = choices.PACKAGE_STATUS_PENDING_CORRECTION
         self.package_1.assignee = self.company_user
         self.package_1.save()
         self.client.force_login(self.company_user)
@@ -816,7 +804,19 @@ class PackageScopingTest(TestCase):
         }
 
         self.assertEqual(max(counts.values()), 1)
-        self.package_1.status = choices.PS_ARCHIVED
+
+        filtered = self.client.get(
+            "/admin/upload/documents/results/",
+            {"queue": "mine", "status": choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK},
+        )
+
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(list(filtered.context["object_list"]), [])
+        self.assertContains(filtered, 'class="document-queues"')
+        self.assertEqual(
+            {item["count"] for item in filtered.context["document_queues"]}, {0}
+        )
+        self.package_1.status = choices.PACKAGE_STATUS_ARCHIVED
         self.package_1.save()
         response = self.client.get("/admin/upload/documents/")
 
@@ -834,7 +834,7 @@ class PackageScopingTest(TestCase):
             is_active_member=True,
         )
 
-        self.package_1.status = choices.PS_PENDING_QA_DECISION
+        self.package_1.status = choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
         self.package_1.save(update_fields=["status"])
 
         saved = Package.delegate_review(
@@ -843,7 +843,7 @@ class PackageScopingTest(TestCase):
         saved.refresh_from_db()
 
         self.assertEqual(saved.assignee, reviewer)
-        self.assertEqual(saved.status, choices.PS_PENDING_QA_DECISION)
+        self.assertEqual(saved.status, choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS)
         self.assertFalse(reviewer.has_perm("upload.publish_package"))
         self.assertIn(saved, get_scoped_package_queryset(reviewer))
 
@@ -854,24 +854,25 @@ class PackageScopingTest(TestCase):
 
     def test_document_status_filter_matches_display_and_includes_archived(self):
         self.client.force_login(self.company_user)
-        self.package_1.status = choices.PS_PREVIEW
+        self.package_1.status = choices.PACKAGE_STATUS_PREVIEW
         self.package_1.qa_ws_status = choices.PUBLISHED
         self.package_1.public_ws_status = choices.UNRELEASED
         self.package_1.save()
         url = reverse("wagtailsnippets_upload_package:list")
 
-        response = self.client.get(url, {"status": choices.PS_PREVIEW})
+        status = choices.DOCUMENT_WORK_STATUS_AWAITING_PUBLICATION_DECISION
+        response = self.client.get(url, {"status": status})
 
         self.assertEqual(list(response.context["object_list"]), [self.package_1])
         status_field = DocumentFilterSet().form.fields["status"]
 
         self.assertEqual(
-            str(dict(status_field.choices)[choices.PS_PREVIEW]),
-            str(self.package_1.work_situation()),
+            str(dict(status_field.choices)[status]),
+            str(self.package_1.work_status_label()),
         )
         self.assertEqual(
             str(status_field.label),
-            str(Package.work_situation.short_description),
+            str(Package.work_status_label.short_description),
         )
         response = self.client.get(
             url,
@@ -886,9 +887,11 @@ class PackageScopingTest(TestCase):
 
         self.assertEqual(list(response.context["object_list"]), [])
 
-        self.package_1.status = choices.PS_ARCHIVED
+        self.package_1.status = choices.PACKAGE_STATUS_ARCHIVED
         self.package_1.save()
-        response = self.client.get(url, {"status": choices.PS_ARCHIVED})
+        response = self.client.get(
+            url, {"status": choices.DOCUMENT_WORK_STATUS_ARCHIVED}
+        )
 
         self.assertEqual(list(response.context["object_list"]), [self.package_1])
         self.assertNotIn(self.package_2, response.context["object_list"])

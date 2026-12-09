@@ -210,12 +210,12 @@ def reject_change_packages(user, packages, error):
             subject=gettext_noop("Article change package"),
         )
         report.finish_validations()
-        package.status = choices.PS_UNEXPECTED
+        package.status = choices.PACKAGE_STATUS_UNEXPECTED
         package.calculate_validation_numbers()
     return {
         "error_message": message,
         "error_level": choices.VALIDATION_RESULT_BLOCKING,
-        "package_status": choices.PS_UNEXPECTED,
+        "package_status": choices.PACKAGE_STATUS_UNEXPECTED,
     }
 
 
@@ -225,7 +225,9 @@ def record_reception_failure(user, packages, error):
         event = UploadProcResult.create(user, package, "Package reception failed")
         event.finish(user, completed=False, exception=error)
         if package.public_ws_status != choices.PUBLISHED:
-            Package.objects.filter(pk=package.pk).update(status=choices.PS_UNEXPECTED)
+            Package.objects.filter(pk=package.pk).update(
+                status=choices.PACKAGE_STATUS_UNEXPECTED
+            )
 
 
 @transaction.atomic
@@ -282,7 +284,7 @@ def prepare_package_reception(user, packages, task, retry_package_id=None):
                 ),
             }
             attempt.save(update_fields=["detail"])
-        package.status = choices.PS_ENQUEUED_FOR_VALIDATION
+        package.status = choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION
         package.updated_by = user
         package.save(update_fields=["status", "updated_by", "updated"])
         transaction.on_commit(
@@ -475,15 +477,15 @@ def _check_article_and_journal(package, xml_with_pre, user):
 
         _identify_collections(response)
         logging.info(f"_identify_collections: {response}")
-        response["package_status"] = choices.PS_ENQUEUED_FOR_VALIDATION
+        response["package_status"] = choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION
 
         return response
     except Exception as error:
         response.update(
             package_status=(
-                choices.PS_UNEXPECTED
+                choices.PACKAGE_STATUS_UNEXPECTED
                 if isinstance(error, (UnexpectedPackageError, ValidationError))
-                else choices.PS_PENDING_CORRECTION
+                else choices.PACKAGE_STATUS_PENDING_CORRECTION
             ),
             error_message=str(error),
             error_level=choices.VALIDATION_RESULT_BLOCKING,
@@ -534,7 +536,7 @@ def _check_package_is_expected(response, package, sps_pkg_name, article, user=No
         package.other_document_attempts(
             article=article, name=sps_pkg_name, journal=response.get("journal")
         )
-        .exclude(status=choices.PS_ARCHIVED)
+        .exclude(status=choices.PACKAGE_STATUS_ARCHIVED)
         .order_by("-created", "-pk")
         .first()
     )

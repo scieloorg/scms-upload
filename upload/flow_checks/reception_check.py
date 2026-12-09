@@ -8,7 +8,7 @@ from upload import choices
 
 def is_waiting_for_reception(package):
     """Pacote submetido, ainda não enfileirado para a validação"""
-    return package.status == choices.PS_SUBMITTED
+    return package.status == choices.PACKAGE_STATUS_SUBMITTED
 
 
 def has_submitted_file(package):

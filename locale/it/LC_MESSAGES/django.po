@@ -3358,10 +3358,10 @@ msgstr "Delega revisione"
 msgid "Record decision"
 msgstr "Registra decisione"
 
-#: upload/admin_buttons.py:195 upload/views/reports.py:348
+#: upload/admin_buttons.py:196 upload/views/reports.py:348
 #: upload/views/reports.py:354
-msgid "Submit validation responses"
-msgstr "Invia risposte alla convalida"
+msgid "Submit responses"
+msgstr "Invia risposte"
 
 #: upload/admin_buttons.py:207 upload/views/documents.py:539
 msgid "Archive"
@@ -5637,3 +5637,30 @@ msgstr "Senza risposta"
 
 msgid "Other results"
 msgstr "Altri risultati"
+
+msgid "Working"
+msgstr "In lavorazione"
+
+msgid "Awaiting new package"
+msgstr "In attesa di un nuovo pacchetto"
+
+msgid "No pending work"
+msgstr "Nessuna attività in sospeso"
+
+msgid "Depublished"
+msgstr "Ritirato dalla pubblicazione"
+
+msgid "Send a new package after making the corrections you indicated."
+msgstr "Invia un nuovo pacchetto dopo aver apportato le correzioni che hai indicato."
+
+msgid "Awaiting publication decision"
+msgstr "In attesa della decisione di pubblicazione"
+
+msgid "Response waived"
+msgstr "Risposta non richiesta"
+
+msgid "This report no longer requires a response for this version. The document awaits a new package."
+msgstr "Per questa versione non è più necessario rispondere a questo rapporto. Il documento è in attesa di un nuovo pacchetto."
+
+msgid "Reports still pending will not require a response for this version."
+msgstr "Per questa versione non sarà necessario rispondere ai rapporti ancora in sospeso."

@@ -26,8 +26,8 @@ from upload.views.publication import retry_publication
 @pytest.mark.parametrize(
     "status, purpose, expected_state",
     [
-        (choices.PS_READY_TO_PUBLISH, "PUBLIC", "blocked"),
-        (choices.PS_PENDING_CORRECTION, "QA", "failed"),
+        (choices.PACKAGE_STATUS_READY_TO_PUBLISH, "PUBLIC", "blocked"),
+        (choices.PACKAGE_STATUS_PENDING_CORRECTION, "QA", "failed"),
     ],
 )
 def test_publication_failure_and_retry_keep_authorization(

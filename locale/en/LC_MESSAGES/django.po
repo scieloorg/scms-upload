@@ -3347,10 +3347,10 @@ msgstr "Delegate review"
 msgid "Record decision"
 msgstr "Record decision"
 
-#: upload/admin_buttons.py:195 upload/views/reports.py:348
+#: upload/admin_buttons.py:196 upload/views/reports.py:348
 #: upload/views/reports.py:354
-msgid "Submit validation responses"
-msgstr "Submit validation responses"
+msgid "Submit responses"
+msgstr "Submit responses"
 
 #: upload/admin_buttons.py:207 upload/views/documents.py:539
 msgid "Archive"
@@ -5590,3 +5590,30 @@ msgstr "Unanswered"
 
 msgid "Other results"
 msgstr "Other results"
+
+msgid "Working"
+msgstr "Working"
+
+msgid "Awaiting new package"
+msgstr "Awaiting new package"
+
+msgid "No pending work"
+msgstr "No pending work"
+
+msgid "Depublished"
+msgstr "Depublished"
+
+msgid "Send a new package after making the corrections you indicated."
+msgstr "Send a new package after making the corrections you indicated."
+
+msgid "Awaiting publication decision"
+msgstr "Awaiting publication decision"
+
+msgid "Response waived"
+msgstr "Response waived"
+
+msgid "This report no longer requires a response for this version. The document awaits a new package."
+msgstr "This report no longer requires a response for this version. The document awaits a new package."
+
+msgid "Reports still pending will not require a response for this version."
+msgstr "Reports still pending will not require a response for this version."

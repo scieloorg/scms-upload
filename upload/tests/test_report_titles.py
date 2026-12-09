@@ -40,7 +40,7 @@ def test_xml_report_group_and_decision_snapshot_remain_unchanged():
     report = XMLErrorReport(title="XML Error Report: journal-meta")
     event = UploadProcResult(
         detail={
-            "decision": choices.PS_PENDING_CORRECTION,
+            "decision": choices.PACKAGE_STATUS_PENDING_CORRECTION,
             "decision_label": "Solicitar correção",
             "comment": "Texto original do editor",
         }

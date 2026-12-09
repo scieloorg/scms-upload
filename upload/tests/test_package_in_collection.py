@@ -112,7 +112,7 @@ def _ready(acron, registered_in_core=True):
 
 class PackageAnalyzeSPSPackageTest(SimpleTestCase):
     def _analyze(self, items, errors=(), public_collections=None, public=True):
-        package = Package(status=choices.PS_READY_TO_PREVIEW)
+        package = Package(status=choices.PACKAGE_STATUS_READY_TO_PREVIEW)
         with patch("upload.models.PkgValidationResult.objects.filter") as results:
             results.return_value.iterator.return_value = []
             return package.analyze_sps_package(
@@ -134,7 +134,9 @@ class PackageAnalyzeSPSPackageTest(SimpleTestCase):
 
         self.assertEqual(response["collections"], {"scl": ["QA", "PUBLIC"]})
         self.assertEqual(response["websites"], ["QA", "PUBLIC"])
-        self.assertEqual(response["new_status"], choices.PS_READY_TO_PUBLISH)
+        self.assertEqual(
+            response["new_status"], choices.PACKAGE_STATUS_READY_TO_PUBLISH
+        )
         self.assertEqual(
             response["result"]["errors"],
             ["mex has no PID", "SPS Package was not created for arg"],
@@ -156,7 +158,9 @@ class PackageAnalyzeSPSPackageTest(SimpleTestCase):
 
         self.assertEqual(response["collections"], {"psi": ["QA"], "scl": ["QA"]})
         self.assertEqual(response["websites"], ["QA"])
-        self.assertEqual(response["new_status"], choices.PS_READY_TO_PREVIEW)
+        self.assertEqual(
+            response["new_status"], choices.PACKAGE_STATUS_READY_TO_PREVIEW
+        )
 
     def test_collection_not_registered_in_core_is_not_published(self):
         response = self._analyze([_ready("psi", registered_in_core=False), _ready("scl")])
@@ -172,5 +176,7 @@ class PackageAnalyzeSPSPackageTest(SimpleTestCase):
 
         self.assertEqual(response["websites"], [])
         self.assertEqual(response["collections"], {})
-        self.assertEqual(response["new_status"], choices.PS_PENDING_CORRECTION)
+        self.assertEqual(
+            response["new_status"], choices.PACKAGE_STATUS_PENDING_CORRECTION
+        )
         self.assertIn("scl has no PID", response["result"]["blocking_errors"])

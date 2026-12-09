@@ -36,15 +36,15 @@ def test_get_publication_operation_name():
 def test_publication_stage_checks():
     assert publication_check.keeps_public_approval_after_qa(
         package_double(
-            qa_decision=choices.PS_READY_TO_PUBLISH,
-            status=choices.PS_READY_TO_PUBLISH,
+            qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+            status=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
             change_role=choices.CPR_ORIGINAL,
         )
     )
     assert not publication_check.keeps_public_approval_after_qa(
         package_double(
-            qa_decision=choices.PS_READY_TO_PUBLISH,
-            status=choices.PS_READY_TO_PUBLISH,
+            qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+            status=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
         )
     )
     assert publication_check.updates_article_status_on_qa(package_double())

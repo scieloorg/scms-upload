@@ -96,7 +96,7 @@ def test_reception_still_checks_the_pdf_declared_in_the_xml(report_scope, pdf_pr
 def test_validation_exception_interrupts_reception(django_user_model, validation):
     user = django_user_model.objects.create_user(username="depositor")
     package = Package.objects.create(
-        creator=user, status=choices.PS_ENQUEUED_FOR_VALIDATION
+        creator=user, status=choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION
     )
     if validation == "content":
         task, validator = tasks.task_validate_xml_content, "XMLDataChecker"

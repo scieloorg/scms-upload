@@ -48,63 +48,55 @@ PUBLICATION_FAILURE_GUIDANCE = {
     "qa_required": _("Review the QA result before trying to publish in Production."),
 }
 
-PS_SUBMITTED = "submitted"
-PS_ENQUEUED_FOR_VALIDATION = "enqueued-for-validation"
-PS_VALIDATED_WITH_ERRORS = "validated-with-errors"
-PS_PENDING_CORRECTION = "pending-correction"
-PS_PENDING_QA_DECISION = "pending-qa-decision"
-PS_UNEXPECTED = "unexpected"
-PS_READY_TO_PREVIEW = "ready-to-preview"
-PS_PREVIEW = "preview"
-PS_READY_TO_PUBLISH = "ready-to-publish"
-PS_PUBLISHED = "published"
-PS_REQUIRED_ERRATUM = "required-erratum"
-PS_REQUIRED_UPDATE = "required-update"
-PS_DEPUBLISHED = "depublished"
-PS_ARCHIVED = "archived"
+PACKAGE_STATUS_SUBMITTED = "submitted"
+PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION = "enqueued-for-validation"
+PACKAGE_STATUS_VALIDATED_WITH_ERRORS = "validated-with-errors"
+PACKAGE_STATUS_PENDING_CORRECTION = "pending-correction"
+PACKAGE_STATUS_UNEXPECTED = "unexpected"
+PACKAGE_STATUS_READY_TO_PREVIEW = "ready-to-preview"
+PACKAGE_STATUS_PREVIEW = "preview"
+PACKAGE_STATUS_READY_TO_PUBLISH = "ready-to-publish"
+PACKAGE_STATUS_PUBLISHED = "published"
+PACKAGE_STATUS_DEPUBLISHED = "depublished"
+PACKAGE_STATUS_ARCHIVED = "archived"
 
-PS_WIP = (
-    PS_SUBMITTED,
-    PS_ENQUEUED_FOR_VALIDATION,
-    PS_VALIDATED_WITH_ERRORS,
-    PS_PENDING_QA_DECISION,
-    PS_READY_TO_PREVIEW,
-    PS_PREVIEW,
-    PS_READY_TO_PUBLISH,
+PACKAGE_IN_PROGRESS_STATUSES = (
+    PACKAGE_STATUS_SUBMITTED,
+    PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
+    PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
+    PACKAGE_STATUS_READY_TO_PREVIEW,
+    PACKAGE_STATUS_PREVIEW,
+    PACKAGE_STATUS_READY_TO_PUBLISH,
 )
 
-PACKAGE_STATUS = (
-    (PS_REQUIRED_ERRATUM, _("Erratum required")),
-    (PS_REQUIRED_UPDATE, _("Update required")),
-    (PS_SUBMITTED, _("Submitted")),
-    (PS_ENQUEUED_FOR_VALIDATION, _("Processing")),
-    (PS_VALIDATED_WITH_ERRORS, _("Validation issues found")),
-    (PS_PENDING_QA_DECISION, _("Awaiting quality review")),
-    (PS_PENDING_CORRECTION, _("Awaiting corrections")),
-    (PS_UNEXPECTED, _("Unexpected submission")),
-    (PS_READY_TO_PREVIEW, _("Publication on QA website authorized")),
-    (PS_PREVIEW, _("Published in QA")),
-    (PS_READY_TO_PUBLISH, _("Publication in Production authorized")),
-    (PS_PUBLISHED, _("Published in Production")),
-    (PS_ARCHIVED, _("Archived")),
+PACKAGE_STATUS_CHOICES = (
+    (PACKAGE_STATUS_SUBMITTED, _("Submitted")),
+    (PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION, _("Processing")),
+    (PACKAGE_STATUS_VALIDATED_WITH_ERRORS, _("Validation issues found")),
+    (PACKAGE_STATUS_PENDING_CORRECTION, _("Awaiting corrections")),
+    (PACKAGE_STATUS_UNEXPECTED, _("Unexpected submission")),
+    (PACKAGE_STATUS_READY_TO_PREVIEW, _("Publication on QA website authorized")),
+    (PACKAGE_STATUS_PREVIEW, _("Published in QA")),
+    (PACKAGE_STATUS_READY_TO_PUBLISH, _("Publication in Production authorized")),
+    (PACKAGE_STATUS_PUBLISHED, _("Published in Production")),
+    (PACKAGE_STATUS_ARCHIVED, _("Archived")),
 )
 
 EDITORIAL_PENDING_STATUSES = (
-    PS_PENDING_CORRECTION,
-    PS_VALIDATED_WITH_ERRORS,
+    PACKAGE_STATUS_PENDING_CORRECTION,
+    PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
 )
 PUBLICATION_RETRY_STATUSES = (
-    PS_READY_TO_PREVIEW,
-    PS_READY_TO_PUBLISH,
+    PACKAGE_STATUS_READY_TO_PREVIEW,
+    PACKAGE_STATUS_READY_TO_PUBLISH,
     *EDITORIAL_PENDING_STATUSES,
 )
 
 REVIEW_STATUSES = (
-    PS_VALIDATED_WITH_ERRORS,
-    PS_PENDING_QA_DECISION,
-    PS_PREVIEW,
+    PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
+    PACKAGE_STATUS_PREVIEW,
 )
-ARCHIVED_STATUSES = (PS_ARCHIVED, PS_DEPUBLISHED)
+PACKAGE_ARCHIVED_STATUSES = (PACKAGE_STATUS_ARCHIVED, PACKAGE_STATUS_DEPUBLISHED)
 QUEUE_LABELS = (
     ("all", _("All")),
     ("mine", _("My pending tasks")),
@@ -113,23 +105,50 @@ QUEUE_LABELS = (
     ("archived", _("Archived")),
 )
 
-WORK_STATUS_CHOICES = tuple(
-    (value, _("Awaiting analysis") if value == PS_PREVIEW else label)
-    for value, label in PACKAGE_STATUS
+DOCUMENT_WORK_STATUS_SUBMITTED = "submitted"
+DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION = "enqueued-for-validation"
+DOCUMENT_WORK_STATUS_PENDING_CORRECTION = "pending-correction"
+DOCUMENT_WORK_STATUS_UNEXPECTED = "unexpected"
+DOCUMENT_WORK_STATUS_ARCHIVED = "archived"
+DOCUMENT_WORK_STATUS_DEPUBLISHED = "depublished"
+DOCUMENT_WORK_STATUS_WORKING = "working"
+DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE = "awaiting-new-package"
+DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS = "awaiting-analysis"
+DOCUMENT_WORK_STATUS_AWAITING_PUBLICATION_DECISION = "awaiting-publication-decision"
+DOCUMENT_WORK_STATUS_NO_PENDING_WORK = "no-pending-work"
+
+DOCUMENT_WORK_STATUS_CHOICES = (
+    (DOCUMENT_WORK_STATUS_SUBMITTED, _("Submitted")),
+    (DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION, _("Processing")),
+    (DOCUMENT_WORK_STATUS_WORKING, _("Working")),
+    (DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE, _("Awaiting new package")),
+    (DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS, _("Awaiting analysis")),
+    (
+        DOCUMENT_WORK_STATUS_AWAITING_PUBLICATION_DECISION,
+        _("Awaiting publication decision"),
+    ),
+    (DOCUMENT_WORK_STATUS_PENDING_CORRECTION, _("Awaiting corrections")),
+    (DOCUMENT_WORK_STATUS_UNEXPECTED, _("Unexpected submission")),
+    (DOCUMENT_WORK_STATUS_NO_PENDING_WORK, _("No pending work")),
+    (DOCUMENT_WORK_STATUS_ARCHIVED, _("Archived")),
+    (DOCUMENT_WORK_STATUS_DEPUBLISHED, _("Depublished")),
 )
-WORK_STATUS_LABELS = dict(WORK_STATUS_CHOICES)
+DOCUMENT_WORK_STATUS_LABELS = dict(DOCUMENT_WORK_STATUS_CHOICES)
+DOCUMENT_ARCHIVED_WORK_STATUSES = (
+    DOCUMENT_WORK_STATUS_ARCHIVED,
+    DOCUMENT_WORK_STATUS_DEPUBLISHED,
+)
 
 CRITICAL_ERROR_DECISION = (
-    (PS_PENDING_CORRECTION, _("Awaiting corrections")),
-    (PS_VALIDATED_WITH_ERRORS, _("Validation issues found")),
+    (PACKAGE_STATUS_PENDING_CORRECTION, _("Awaiting corrections")),
+    (PACKAGE_STATUS_VALIDATED_WITH_ERRORS, _("Validation issues found")),
 )
 
 QA_DECISION = (
-    (PS_DEPUBLISHED, _("Depublish")),
-    (PS_PENDING_CORRECTION, _("Request correction")),
-    (PS_PENDING_QA_DECISION, _("Assign quality review")),
-    (PS_READY_TO_PREVIEW, _("Publish on QA website")),
-    (PS_READY_TO_PUBLISH, _("Publish in Production")),
+    (PACKAGE_STATUS_DEPUBLISHED, _("Depublish")),
+    (PACKAGE_STATUS_PENDING_CORRECTION, _("Request correction")),
+    (PACKAGE_STATUS_READY_TO_PREVIEW, _("Publish on QA website")),
+    (PACKAGE_STATUS_READY_TO_PUBLISH, _("Publish in Production")),
 )
 
 # Model Package, Field category

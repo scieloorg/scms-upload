@@ -1746,7 +1746,10 @@ class RequestArticleChange(CommonControlField):
         ):
             if change_request.packages.filter(
                 pkg_zip_id=change_request.submission_id,
-                status__in=(*upload_choices.PS_WIP, upload_choices.PS_PUBLISHED),
+                status__in=(
+                    *upload_choices.PACKAGE_IN_PROGRESS_STATUSES,
+                    upload_choices.PACKAGE_STATUS_PUBLISHED,
+                ),
             ).exists():
                 raise ValidationError(
                     _("This change request already has a submission in progress.")

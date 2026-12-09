@@ -27,13 +27,13 @@ def test_resubmission_selects_previous_record_and_archives_only_that_attempt(
         name="document",
         creator=user,
         journal=report_scope.package_1.journal,
-        status=choices.PS_PENDING_CORRECTION,
+        status=choices.PACKAGE_STATUS_PENDING_CORRECTION,
     )
     previous = Package.objects.create(
         name="document",
         creator=user,
         journal=report_scope.package_1.journal,
-        status=choices.PS_PENDING_CORRECTION,
+        status=choices.PACKAGE_STATUS_PENDING_CORRECTION,
     )
     current = Package.objects.create(
         name="document", creator=user, journal=report_scope.package_1.journal
@@ -51,9 +51,9 @@ def test_resubmission_selects_previous_record_and_archives_only_that_attempt(
     assert current.previous_package_id == previous.pk
     assert current.document_root_id == previous.pk
     assert previous.document_root_id == previous.pk
-    assert previous.status == choices.PS_ARCHIVED
-    assert older.status == choices.PS_PENDING_CORRECTION
-    assert current.status == choices.PS_ENQUEUED_FOR_VALIDATION
+    assert previous.status == choices.PACKAGE_STATUS_ARCHIVED
+    assert older.status == choices.PACKAGE_STATUS_PENDING_CORRECTION
+    assert current.status == choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION
 
 
 @pytest.mark.django_db
@@ -78,8 +78,8 @@ def test_accepted_versions_keep_the_first_submission_as_their_root(report_scope)
     assert first.previous_package_id is None
     assert second.previous_package_id == first.pk
     assert third.previous_package_id == second.pk
-    assert first.status == second.status == choices.PS_ARCHIVED
-    assert third.status != choices.PS_ARCHIVED
+    assert first.status == second.status == choices.PACKAGE_STATUS_ARCHIVED
+    assert third.status != choices.PACKAGE_STATUS_ARCHIVED
     assert first.has_newer_accepted_attempt()
     assert not third.has_newer_accepted_attempt()
 
@@ -147,7 +147,9 @@ def test_received_replacement_keeps_identity_history_and_publication(
         choices.PUBLISHED if previous_state == "public" else choices.UNRELEASED
     )
     old.status = (
-        choices.PS_UNEXPECTED if previous_state == "failed" else choices.PS_PREVIEW
+        choices.PACKAGE_STATUS_UNEXPECTED
+        if previous_state == "failed"
+        else choices.PACKAGE_STATUS_PREVIEW
     )
     old.document_root = old
     old.save()
@@ -216,7 +218,7 @@ def test_received_replacement_keeps_identity_history_and_publication(
             "v2": article.pid_v2,
             "journal": journal,
             "issue": issue,
-            "package_status": choices.PS_ENQUEUED_FOR_VALIDATION,
+            "package_status": choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
         }
         _check_package_is_expected(response, package, "original", article, user)
         return response
@@ -230,7 +232,7 @@ def test_received_replacement_keeps_identity_history_and_publication(
             with pytest.raises(ValidationError):
                 prepare_change_requests(user, packages)
             old.refresh_from_db()
-            assert old.status == choices.PS_PREVIEW
+            assert old.status == choices.PACKAGE_STATUS_PREVIEW
             RequestArticleChange.objects.create(
                 creator=user, article=article, change_type=article_choices.RCT_ERRATUM
             )
@@ -253,7 +255,7 @@ def test_received_replacement_keeps_identity_history_and_publication(
     assert response["article"] == article
     assert current.previous_package_id == old.pk
     assert current.document_root_id == old.pk
-    assert old.status == choices.PS_ARCHIVED
+    assert old.status == choices.PACKAGE_STATUS_ARCHIVED
     assert old.public_ws_status == (
         choices.PUBLISHED if previous_state == "public" else choices.UNRELEASED
     )

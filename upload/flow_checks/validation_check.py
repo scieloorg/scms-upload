@@ -14,9 +14,9 @@ AUTOMATIC_PUBLICATION_RULES = (
 # status após a validação, do mais favorável ao menos favorável à
 # continuidade do fluxo
 POS_VALIDATION_STATUS_ORDER = (
-    choices.PS_READY_TO_PREVIEW,
-    choices.PS_VALIDATED_WITH_ERRORS,
-    choices.PS_PENDING_CORRECTION,
+    choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+    choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
+    choices.PACKAGE_STATUS_PENDING_CORRECTION,
 )
 
 
@@ -26,6 +26,15 @@ def has_validation_results(package):
 
 def has_blocking_errors(package):
     return bool(package.blocking_errors)
+
+
+def pending_xml_review_findings(findings):
+    return findings.exclude(report__xml_producer_ack=True)
+
+
+def findings_marked_for_correction(findings):
+    # "Will fix" is also the initial value before the response is saved.
+    return findings.filter(reaction=choices.ER_REACTION_FIX, updated_by__isnull=False)
 
 
 def is_editorial_pending(status):
@@ -42,13 +51,14 @@ def is_strict_publication_rule(publication_rule):
 
 def requires_correction(status):
     """O status decidido pela regra da coleção exige a correção do pacote"""
-    return status == choices.PS_PENDING_CORRECTION
+    return status == choices.PACKAGE_STATUS_PENDING_CORRECTION
 
 
 def requires_correction_for_critical_errors(validator, package):
     """Há erros críticos e a regra da coleção exige a correção deles"""
     return bool(package.critical_errors) and (
-        validator.decision_for_critical_errors == choices.PS_PENDING_CORRECTION
+        validator.decision_for_critical_errors
+        == choices.PACKAGE_STATUS_PENDING_CORRECTION
     )
 
 
@@ -82,7 +92,7 @@ def is_ready_for_system_decision(package, task_upload_workflow_publish_article):
     if not task_upload_workflow_publish_article:
         return False
     if package.status not in (
-        choices.PS_READY_TO_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PREVIEW,
         *choices.EDITORIAL_PENDING_STATUSES,
     ):
         return False
@@ -93,27 +103,15 @@ def is_ready_for_system_decision(package, task_upload_workflow_publish_article):
     )
 
 
-def producer_agreed_to_fix_errors(metrics):
-    """O produtor de XML aceitou corrigir pelo menos um erro"""
-    return bool((metrics or {}).get("reaction_to_fix"))
-
-
-def is_decision_to_keep_in_review(qa_decision):
-    return qa_decision in (
-        choices.PS_PENDING_QA_DECISION,
-        choices.PS_PENDING_CORRECTION,
-    )
-
-
 def is_decision_to_publish(qa_decision):
     return qa_decision in (
-        choices.PS_READY_TO_PREVIEW,
-        choices.PS_READY_TO_PUBLISH,
+        choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PUBLISH,
     )
 
 
 def is_decision_to_depublish(qa_decision):
-    return qa_decision == choices.PS_DEPUBLISHED
+    return qa_decision == choices.PACKAGE_STATUS_DEPUBLISHED
 
 
 def requires_joint_publication_decision(package):

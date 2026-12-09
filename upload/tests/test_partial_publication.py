@@ -14,7 +14,7 @@ from article.models import Article, RequestArticleChange
 from collection.models import Collection
 from journal.models import Journal, JournalCollection
 from upload import choices, flow_checks
-from upload.models import Package, UploadProcResult
+from upload.models import Package, UploadProcResult, XMLError, XMLErrorReport
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
     destination_result,
@@ -43,8 +43,8 @@ def package(admin_user, collections):
     package = Package.objects.create(
         creator=admin_user,
         journal=journal,
-        status=choices.PS_READY_TO_PUBLISH,
-        qa_decision=choices.PS_READY_TO_PUBLISH,
+        status=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+        qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
     )
     package.receive_collections(admin_user, list(collections.values()))
     return package
@@ -102,13 +102,13 @@ def test_update_is_completed_only_when_all_the_collections_confirm(
     with patch.object(RequestArticleChange, "complete_if_published") as complete:
         _confirm(package, collections["psi"])
 
-        assert package.status == choices.PS_READY_TO_PUBLISH
+        assert package.status == choices.PACKAGE_STATUS_READY_TO_PUBLISH
         assert package.public_ws_status == choices.UNRELEASED
         complete.assert_not_called()
 
         _confirm(package, collections["scl"])
 
-        assert package.status == choices.PS_PUBLISHED
+        assert package.status == choices.PACKAGE_STATUS_PUBLISHED
         assert package.public_ws_status == choices.PUBLISHED
         complete.assert_called_once()
 
@@ -128,7 +128,7 @@ def test_retry_reaches_only_the_collection_that_failed(package, collections):
 
     _confirm(package, collections["scl"])
 
-    assert package.status == choices.PS_PUBLISHED
+    assert package.status == choices.PACKAGE_STATUS_PUBLISHED
     assert package.get_pending_publication_collections(PUBLIC) == set()
 
 
@@ -148,7 +148,7 @@ def test_publication_without_dispatch_keeps_the_previous_behavior(
     _confirm(package, collections["psi"])
 
     assert package.get_pending_publication_collections(PUBLIC) is None
-    assert package.status == choices.PS_PUBLISHED
+    assert package.status == choices.PACKAGE_STATUS_PUBLISHED
 
 
 def test_failure_of_a_collection_is_not_hidden_by_the_other(package, collections):
@@ -159,6 +159,30 @@ def test_failure_of_a_collection_is_not_hidden_by_the_other(package, collections
 
     assert situation["state"] == "failed"
     assert situation["attempt"].detail["collection_id"] == collections["scl"].id
+
+
+def test_pending_review_is_separate_from_partial_publication(package, collections):
+    report = XMLErrorReport.objects.create(
+        creator=package.creator,
+        package=package,
+        creation=choices.REPORT_CREATION_DONE,
+    )
+    finding = XMLError.objects.create(creator=package.creator, report=report)
+    _attempt(package, collections["scl"], published=False)
+    _attempt(package, collections["psi"], published=True)
+
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_WORKING
+
+    report.save_responses(
+        {finding.pk: choices.ER_REACTION_FIX}, package.creator, complete_review=True
+    )
+
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_WORKING
+    assert package.can_finish_deposit
+    assert package.finish_deposit(task_upload_workflow_publish_article=None)
+    assert package.status == choices.PACKAGE_STATUS_READY_TO_PUBLISH
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+    assert package.publication_situation(PUBLIC)["state"] == "failed"
 
 
 def test_publication_is_published_when_the_last_attempt_of_each_collection_is(

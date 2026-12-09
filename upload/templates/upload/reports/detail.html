@@ -94,6 +94,11 @@
             {% endif %}
         {% endfor %}
 
+        {% if report.review_is_waived %}
+            <p><strong>{% trans "Response waived" %}</strong></p>
+            <p>{% trans "This report no longer requires a response for this version. The document awaits a new package." %}</p>
+        {% endif %}
+
         {% if can_respond %}
                 <div class="report-review-confirmation">
                     <p>{% if report.xml_producer_ack %}{% trans "Review completed" %}{% else %}{% trans "Review pending" %}{% endif %}</p>

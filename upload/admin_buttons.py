@@ -116,7 +116,12 @@ def get_package_action_buttons(
             get_scoped_package_queryset(user)
             .filter(name=package.name)
             .exclude(pk=package.pk)
-            .exclude(status__in=(choices.PS_UNEXPECTED, choices.PS_ARCHIVED))
+            .exclude(
+                status__in=(
+                    choices.PACKAGE_STATUS_UNEXPECTED,
+                    choices.PACKAGE_STATUS_ARCHIVED,
+                )
+            )
         )
         if package.article_id:
             originals = originals.filter(article_id=package.article_id)
@@ -158,13 +163,12 @@ def get_package_action_buttons(
 
     query = f"?package_id={package.pk}"
     if package.status in (
-        choices.PS_PENDING_CORRECTION,
-        choices.PS_PENDING_QA_DECISION,
-        choices.PS_VALIDATED_WITH_ERRORS,
-        choices.PS_PREVIEW,
-        choices.PS_READY_TO_PREVIEW,
-        choices.PS_READY_TO_PUBLISH,
-        choices.PS_PUBLISHED,
+        choices.PACKAGE_STATUS_PENDING_CORRECTION,
+        choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
+        choices.PACKAGE_STATUS_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+        choices.PACKAGE_STATUS_PUBLISHED,
     ) and user_can_decide_package(user, package):
         buttons.append(
             button_class(
@@ -180,19 +184,19 @@ def get_package_action_buttons(
 
     if (
         include_finish_deposit
-        and package.status == choices.PS_VALIDATED_WITH_ERRORS
         and user_can_act_on_package(user, FINISH_DEPOSIT, package)
+        and package.can_finish_deposit
     ):
         buttons.append(
             button_class(
-                _("Submit validation responses"),
+                _("Submit responses"),
                 icon_name="check",
                 url=reverse("upload:finish_deposit") + query,
                 priority=40,
             )
         )
 
-    if package.status == choices.PS_UNEXPECTED and user.has_perm(
+    if package.status == choices.PACKAGE_STATUS_UNEXPECTED and user.has_perm(
         "upload.change_package"
     ):
         buttons.append(

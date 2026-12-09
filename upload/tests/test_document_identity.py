@@ -87,7 +87,7 @@ def test_reception_keeps_the_registered_article_for_both_identity_sources(
     assert response["article"] == article
     assert response["v3"] == article.pid_v3
     assert response["package_category"] == choices.PC_UPDATE
-    assert response["package_status"] == choices.PS_ENQUEUED_FOR_VALIDATION
+    assert response["package_status"] == choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION
     assert provider.call_count == (0 if identity_source == "xml" else 1)
 
 

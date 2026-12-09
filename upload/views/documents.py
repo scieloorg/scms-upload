@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.admin.utils import quote
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -39,9 +39,9 @@ from upload.models import (
 from upload.permission_policies import UploadModelPermissionPolicy
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
 from upload.querysets import (
-    document_queue_filter,
+    documents_for_queue,
     get_scoped_package_queryset,
-    scope_package_queryset,
+    with_document_work_status,
 )
 from upload.utils.package_utils import render_html
 
@@ -83,18 +83,6 @@ QUEUE_ICONS = {
 }
 
 
-def document_listing_attempts(queryset, params, *, queue=None):
-    package_id = params.get("pkg_zip_id", "")
-    if package_id.isdecimal():
-        return queryset.filter(pkg_zip_id=package_id)
-    if queue is None:
-        queue = params.get("queue", "all")
-    if queue == "archived" or params.get("status") in choices.ARCHIVED_STATUSES:
-        return queryset
-
-    return Package.active_document_attempts(queryset)
-
-
 class PackageIndexView(SnippetIndexView):
     def get_list_more_buttons(self, instance):
         buttons = super().get_list_more_buttons(instance)
@@ -110,14 +98,18 @@ class PackageIndexView(SnippetIndexView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        base = scope_package_queryset(Package.objects.all(), self.request.user)
+        base = get_scoped_package_queryset(self.request.user)
         params = self.request.GET.copy()
         params.pop("p", None)
-        params.pop("queue", None)
-        selected = self.request.GET.get("queue", "all")
+        selected_queue = self.request.GET.get("queue", "all")
+        if selected_queue not in dict(choices.QUEUE_LABELS):
+            selected_queue = "all"
+
         context["document_queues"] = []
         for key, label in choices.QUEUE_LABELS:
-            queue_base = document_listing_attempts(base, self.request.GET, queue=key)
+            queue_base = documents_for_queue(
+                base, self.request.user, self.request.GET, queue=key
+            )
             queue_base = DocumentFilterSet(
                 self.request.GET, queryset=queue_base, request=self.request
             ).qs
@@ -127,15 +119,8 @@ class PackageIndexView(SnippetIndexView):
                     "label": label,
                     "icon": QUEUE_ICONS[key],
                     "url": "?" + params.urlencode(),
-                    "selected": key == selected
-                    or (key == "all" and selected not in dict(choices.QUEUE_LABELS)),
-                    "count": queue_base.filter(
-                        document_queue_filter(
-                            key,
-                            self.request.user,
-                            status=self.request.GET.get("status"),
-                        )
-                    ).count(),
+                    "selected": key == selected_queue,
+                    "count": queue_base.count(),
                 }
             )
 
@@ -179,6 +164,9 @@ class PackageIndexView(SnippetIndexView):
 
 class PackageAdminInspectView(TeamScopedInspectView):
     page_title = _("Document")
+
+    def get_queryset(self):
+        return with_document_work_status(super().get_queryset())
 
     def get_fields(self):
         if self.request.GET.get("tab") != "files":
@@ -241,15 +229,22 @@ class PackageAdminInspectView(TeamScopedInspectView):
         }
 
     def get_overview_context(self, decisions):
-        reports = self.object.xml_error_report.filter(
-            creation=choices.REPORT_CREATION_DONE
+        review_counts = self.object.xml_error_report.filter(
+            creation=choices.REPORT_CREATION_DONE, xml_error__isnull=False
+        ).aggregate(
+            pending_review_count=Count(
+                "pk", filter=~Q(xml_producer_ack=True), distinct=True
+            ),
+            completed_review_count=Count(
+                "pk", filter=Q(xml_producer_ack=True), distinct=True
+            ),
         )
-        completed_review_count = reports.filter(xml_producer_ack=True).count()
-        pending_review_count = reports.exclude(xml_producer_ack=True).count()
+        if self.object.xml_review_closed_for_resubmission:
+            review_counts["waived_review_count"] = review_counts["pending_review_count"]
+            review_counts["pending_review_count"] = 0
 
         return {
-            "pending_review_count": pending_review_count,
-            "completed_review_count": completed_review_count,
+            **review_counts,
             "latest_activity": decisions.first(),
             "submitted_package_filename": (
                 os.path.basename(self.object.pkg_zip.file.name)
@@ -347,8 +342,10 @@ class PackageAdminInspectView(TeamScopedInspectView):
         )
 
         return {
-            "document_versions": Package.document_versions(
-                get_scoped_package_queryset(self.request.user), self.object
+            "document_versions": with_document_work_status(
+                Package.document_versions(
+                    get_scoped_package_queryset(self.request.user), self.object
+                )
             ),
             "history_filter": history_filter,
             "timeline_events": [
@@ -397,32 +394,38 @@ class PackageAdminInspectView(TeamScopedInspectView):
         }
 
     def get_document_context(self, active_tab, decisions):
-        summary = self.object.summary
         validation_in_progress = (
             self.object.status
             in (
-                choices.PS_SUBMITTED,
-                choices.PS_ENQUEUED_FOR_VALIDATION,
+                choices.PACKAGE_STATUS_SUBMITTED,
+                choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
             )
-            or not summary["is_validation_finished"]
+            or not self.object.is_validation_finished
         )
+        work_status = self.object.work_status
         data = {
             "document_identity": self.object.document_identity,
             "article_change_requests": self.object.article_change_requests,
             "validation_in_progress": validation_in_progress,
             "active_tab": active_tab,
             "document_sections": get_document_sections(self.object.pk, active_tab),
-            "work_situation": self.object.work_situation(),
+            "awaiting_new_package": (
+                work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+            ),
+            "show_correction_details": (
+                work_status == choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION
+                and self.object.status == choices.PACKAGE_STATUS_PENDING_CORRECTION
+            ),
+            "work_status_label": self.object.work_status_label(),
             "qa_publication": self.object.publication_situation("QA"),
             "public_publication": self.object.publication_situation("PUBLIC"),
             "latest_decision": decisions.filter(
-                detail__decision=choices.PS_PENDING_CORRECTION
+                detail__decision=choices.PACKAGE_STATUS_PENDING_CORRECTION
             ).first(),
             "linked": self.object.linked.all(),
             "package_id": self.object.pk,
             "category": self.object.category,
             "pkg_zip_name": self.object.pkg_zip.name if self.object.pkg_zip_id else "",
-            "summary": summary,
             "blocking_errors": list(
                 PkgValidationResult.objects.filter(
                     report__package=self.object,
@@ -607,8 +610,8 @@ def archive_package(request):
             },
         )
 
-    if package.status == choices.PS_UNEXPECTED:
-        package.status = choices.PS_ARCHIVED
+    if package.status == choices.PACKAGE_STATUS_UNEXPECTED:
+        package.status = choices.PACKAGE_STATUS_ARCHIVED
         package.save()
         messages.success(request, _("Package was archived."))
     else:

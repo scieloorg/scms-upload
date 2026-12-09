@@ -143,7 +143,7 @@ class UploadJournalAuthorizationTest(TestCase):
             name="1516-1439-mr-29-e20250709",
             pkg_zip=self.package_zip,
             creator=self.bn_editor,
-            status=choices.PS_SUBMITTED,
+            status=choices.PACKAGE_STATUS_SUBMITTED,
         )
 
     def _make_xml_with_pre_mock(self, journal_obj):
@@ -183,7 +183,9 @@ class UploadJournalAuthorizationTest(TestCase):
 
         # Comportamento observável
 
-        self.assertEqual(response.get("package_status"), choices.PS_UNEXPECTED)
+        self.assertEqual(
+            response.get("package_status"), choices.PACKAGE_STATUS_UNEXPECTED
+        )
         self.assertEqual(response.get("error_level"), choices.VALIDATION_RESULT_BLOCKING)
         self.assertEqual(
             response.get("error_message"),
@@ -219,7 +221,9 @@ class UploadJournalAuthorizationTest(TestCase):
             self.package, mock_xml_with_pre, None
         )
 
-        self.assertEqual(resp_none.get("package_status"), choices.PS_UNEXPECTED)
+        self.assertEqual(
+            resp_none.get("package_status"), choices.PACKAGE_STATUS_UNEXPECTED
+        )
         self.assertEqual(resp_none.get("error_level"), choices.VALIDATION_RESULT_BLOCKING)
 
         # user = AnonymousUser()
@@ -227,7 +231,9 @@ class UploadJournalAuthorizationTest(TestCase):
             self.package, mock_xml_with_pre, AnonymousUser()
         )
 
-        self.assertEqual(resp_anon.get("package_status"), choices.PS_UNEXPECTED)
+        self.assertEqual(
+            resp_anon.get("package_status"), choices.PACKAGE_STATUS_UNEXPECTED
+        )
         self.assertEqual(resp_anon.get("error_level"), choices.VALIDATION_RESULT_BLOCKING)
 
         mock_is_registered_xml.assert_not_called()
@@ -267,21 +273,30 @@ class UploadJournalAuthorizationTest(TestCase):
             self.package, mock_xml_with_pre, self.mr_editor
         )
 
-        self.assertEqual(resp_mr.get("package_status"), choices.PS_ENQUEUED_FOR_VALIDATION)
+        self.assertEqual(
+            resp_mr.get("package_status"),
+            choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
+        )
 
         # 2. qa_analyst submetendo mr -> Autorizado pela colecao
         resp_qa = _check_article_and_journal(
             self.package, mock_xml_with_pre, self.qa_analyst
         )
 
-        self.assertEqual(resp_qa.get("package_status"), choices.PS_ENQUEUED_FOR_VALIDATION)
+        self.assertEqual(
+            resp_qa.get("package_status"),
+            choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
+        )
 
         # 3. superuser submetendo mr -> Autorizado
         resp_su = _check_article_and_journal(
             self.package, mock_xml_with_pre, self.superuser
         )
 
-        self.assertEqual(resp_su.get("package_status"), choices.PS_ENQUEUED_FOR_VALIDATION)
+        self.assertEqual(
+            resp_su.get("package_status"),
+            choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
+        )
 
     # as coleções do pacote são testadas em test_reception_collections
     @patch("upload.controller._identify_collections")
@@ -316,7 +331,10 @@ class UploadJournalAuthorizationTest(TestCase):
             self.package, mock_xml_with_pre, self.company_user
         )
 
-        self.assertEqual(resp_comp.get("package_status"), choices.PS_ENQUEUED_FOR_VALIDATION)
+        self.assertEqual(
+            resp_comp.get("package_status"),
+            choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
+        )
 
 
 class RejectedPackageVisibilityTest(TestCase):
@@ -371,7 +389,7 @@ class RejectedPackageVisibilityTest(TestCase):
             name="mr-regular-pkg",
             journal=self.journal_mr,
             creator=self.mr_editor,
-            status=choices.PS_PREVIEW,
+            status=choices.PACKAGE_STATUS_PREVIEW,
         )
 
         # Pacote rejeitado de MR criado indevidamente por bn_editor
@@ -379,7 +397,7 @@ class RejectedPackageVisibilityTest(TestCase):
             name="mr-rejected-pkg",
             journal=self.journal_mr,
             creator=self.bn_editor,
-            status=choices.PS_UNEXPECTED,
+            status=choices.PACKAGE_STATUS_UNEXPECTED,
             blocking_errors=1,
         )
 

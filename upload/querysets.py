@@ -1,6 +1,6 @@
 from django.apps import apps
 from django.contrib.auth import get_user_model
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Case, Exists, OuterRef, Q, Value, When
 from django.db.models.functions import Coalesce
 
 from team.authorization import get_user_permission_journal_ids
@@ -11,8 +11,16 @@ from team.models import (
     active_contract_queryset,
     get_user_membership_ids,
 )
-from upload import choices
+from upload import choices, flow_checks
 from upload.permissions import ACCESS_PACKAGES
+
+DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS = {
+    choices.PACKAGE_STATUS_SUBMITTED: choices.DOCUMENT_WORK_STATUS_SUBMITTED,
+    choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION: choices.DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION,
+    choices.PACKAGE_STATUS_UNEXPECTED: choices.DOCUMENT_WORK_STATUS_UNEXPECTED,
+    choices.PACKAGE_STATUS_ARCHIVED: choices.DOCUMENT_WORK_STATUS_ARCHIVED,
+    choices.PACKAGE_STATUS_DEPUBLISHED: choices.DOCUMENT_WORK_STATUS_DEPUBLISHED,
+}
 
 
 def package_journal_filter(journal_ids):
@@ -40,7 +48,7 @@ def scope_package_queryset(qs, user, permission=None):
 
     own_unexpected_q = Q(
         creator=user,
-        status=choices.PS_UNEXPECTED,
+        status=choices.PACKAGE_STATUS_UNEXPECTED,
     )
 
     membership = get_user_membership_ids(user)
@@ -55,7 +63,7 @@ def scope_package_queryset(qs, user, permission=None):
     )
 
     own_q = Q(creator=user) & (
-        Q(journal__isnull=True) | scope_q | Q(status=choices.PS_UNEXPECTED)
+        Q(journal__isnull=True) | scope_q | Q(status=choices.PACKAGE_STATUS_UNEXPECTED)
     )
     responsible_q = own_q | (Q(assignee=user) & scope_q)
     if membership["company_list_ids"]:
@@ -82,6 +90,59 @@ def get_scoped_package_queryset(user, permission=None):
     Package = apps.get_model("upload", "Package")
 
     return scope_package_queryset(Package.objects.all(), user, permission=permission)
+
+
+def xml_review_findings(package_id):
+    XMLError = apps.get_model("upload", "XMLError")
+    return XMLError.objects.filter(
+        report__package_id=package_id, report__creation=choices.REPORT_CREATION_DONE
+    )
+
+
+def with_document_work_status(queryset):
+    findings = xml_review_findings(OuterRef("pk"))
+    pending = flow_checks.pending_xml_review_findings(findings)
+    corrections = flow_checks.findings_marked_for_correction(findings)
+    return queryset.annotate(
+        document_work_status=Case(
+            *(
+                When(status=package_status, then=Value(work_status))
+                for package_status, work_status in DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS.items()
+            ),
+            When(
+                xml_review_closed_for_resubmission=True,
+                then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE),
+            ),
+            When(
+                Q(qa_decision=choices.PACKAGE_STATUS_PENDING_CORRECTION)
+                | Q(blocking_errors__gt=0),
+                then=Value(choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION),
+            ),
+            When(
+                Q(Exists(pending)) | Q(Exists(corrections)),
+                then=Value(choices.DOCUMENT_WORK_STATUS_WORKING),
+            ),
+            When(
+                (
+                    Q(status=choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS)
+                    | Q(Exists(findings))
+                )
+                & ~Q(qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH),
+                then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS),
+            ),
+            When(
+                status=choices.PACKAGE_STATUS_PENDING_CORRECTION,
+                then=Value(choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION),
+            ),
+            When(
+                Q(status=choices.PACKAGE_STATUS_PREVIEW)
+                & ~Q(public_ws_status=choices.PUBLISHED)
+                & ~Q(qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH),
+                then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_PUBLICATION_DECISION),
+            ),
+            default=Value(choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK),
+        )
+    )
 
 
 def correction_assignee_queryset(package):
@@ -135,22 +196,56 @@ def review_assignee_queryset(package):
     ).distinct()
 
 
-def document_queue_filter(queue, user, status=None):
-    if queue == "archived" or (queue == "all" and status in choices.ARCHIVED_STATUSES):
-        return Q(status__in=choices.ARCHIVED_STATUSES)
+def documents_for_queue(queryset, user, params, *, queue=None):
+    if queue is None:
+        queue = params.get("queue", "all")
 
-    active = ~Q(status__in=choices.ARCHIVED_STATUSES)
+    requested_work_status = params.get("status")
+    queryset = with_document_work_status(queryset)
+    package_zip_id = params.get("pkg_zip_id", "")
+    if package_zip_id.isdecimal():
+        queryset = queryset.filter(pkg_zip_id=package_zip_id)
+    elif (
+        queue != "archived"
+        and requested_work_status not in choices.DOCUMENT_ARCHIVED_WORK_STATUSES
+    ):
+        queryset = queryset.model.active_document_attempts(queryset)
+
+    return queryset.filter(_document_queue_filter(queue, user, requested_work_status))
+
+
+def _document_queue_filter(queue, user, requested_work_status):
+    if queue == "archived" or (
+        queue == "all"
+        and requested_work_status in choices.DOCUMENT_ARCHIVED_WORK_STATUSES
+    ):
+        return Q(status__in=choices.PACKAGE_ARCHIVED_STATUSES)
+
+    active = ~Q(status__in=choices.PACKAGE_ARCHIVED_STATUSES)
 
     if queue == "mine":
         return active & Q(
             assignee=user,
-            status__in=(*choices.REVIEW_STATUSES, choices.PS_PENDING_CORRECTION),
+            document_work_status__in=(
+                choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS,
+                choices.DOCUMENT_WORK_STATUS_AWAITING_PUBLICATION_DECISION,
+                choices.DOCUMENT_WORK_STATUS_WORKING,
+                choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE,
+                choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION,
+            ),
         )
 
     if queue == "review":
-        return active & Q(status__in=choices.REVIEW_STATUSES)
+        return active & Q(
+            document_work_status=choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS
+        )
 
     if queue == "corrections":
-        return active & Q(status=choices.PS_PENDING_CORRECTION)
+        return active & Q(
+            document_work_status__in=(
+                choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION,
+                choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE,
+            )
+        )
 
     return active

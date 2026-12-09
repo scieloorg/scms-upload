@@ -3358,10 +3358,10 @@ msgstr "Delegar análise"
 msgid "Record decision"
 msgstr "Registrar decisão"
 
-#: upload/admin_buttons.py:195 upload/views/reports.py:348
+#: upload/admin_buttons.py:196 upload/views/reports.py:348
 #: upload/views/reports.py:354
-msgid "Submit validation responses"
-msgstr "Enviar respostas à validação"
+msgid "Submit responses"
+msgstr "Enviar respostas"
 
 #: upload/admin_buttons.py:207 upload/views/documents.py:539
 msgid "Archive"
@@ -5619,3 +5619,30 @@ msgstr "Sem resposta"
 
 msgid "Other results"
 msgstr "Outros resultados"
+
+msgid "Working"
+msgstr "Em trabalho"
+
+msgid "Awaiting new package"
+msgstr "A aguardar um novo pacote"
+
+msgid "No pending work"
+msgstr "Sem trabalho pendente"
+
+msgid "Depublished"
+msgstr "Despublicado"
+
+msgid "Send a new package after making the corrections you indicated."
+msgstr "Envie um novo pacote depois de fazer as correções que indicou."
+
+msgid "Awaiting publication decision"
+msgstr "A aguardar decisão de publicação"
+
+msgid "Response waived"
+msgstr "Resposta dispensada"
+
+msgid "This report no longer requires a response for this version. The document awaits a new package."
+msgstr "Já não é necessário responder a este relatório nesta versão. O documento aguarda um novo pacote."
+
+msgid "Reports still pending will not require a response for this version."
+msgstr "Não será necessário responder aos relatórios ainda pendentes nesta versão."
