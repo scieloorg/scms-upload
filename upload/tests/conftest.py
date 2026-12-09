@@ -96,7 +96,7 @@ def editorial_pair(report_scope):
         choices.PUBLISHED,
     )
     old.document_root = old
-    old.status = choices.PS_ARCHIVED
+    old.status = choices.PACKAGE_STATUS_ARCHIVED
     old.save()
     submission = PackageZip.objects.create(creator=user, file=scope.pkg_zip_1.file.name)
     original, notice = [

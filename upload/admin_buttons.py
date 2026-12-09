@@ -119,7 +119,7 @@ def get_package_action_buttons(
             .exclude(
                 status__in=(
                     choices.PACKAGE_STATUS_UNEXPECTED,
-                    choices.PS_ARCHIVED,
+                    choices.PACKAGE_STATUS_ARCHIVED,
                 )
             )
         )
@@ -163,7 +163,7 @@ def get_package_action_buttons(
 
     query = f"?package_id={package.pk}"
     if package.status in (
-        choices.PS_PENDING_CORRECTION,
+        choices.PACKAGE_STATUS_PENDING_CORRECTION,
         choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
         choices.PS_PREVIEW,
         choices.PS_READY_TO_PREVIEW,

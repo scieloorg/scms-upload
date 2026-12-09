@@ -86,7 +86,7 @@ def test_assignment_preserves_workflow_and_history(quality_review_context, statu
     package = ctx["package"]
 
     package.status = status
-    package.qa_decision = choices.PS_PENDING_CORRECTION
+    package.qa_decision = choices.PACKAGE_STATUS_PENDING_CORRECTION
     package.qa_comment = "Existing correction instructions"
     package.qa_ws_status = package.public_ws_status = choices.PUBLISHED
     package.save()
@@ -139,11 +139,11 @@ def test_assignment_preserves_workflow_and_history(quality_review_context, statu
         "validation_pending",
         "revoked",
         "inactive",
-        choices.PS_PENDING_CORRECTION,
+        choices.PACKAGE_STATUS_PENDING_CORRECTION,
         choices.PS_READY_TO_PREVIEW,
         choices.PS_READY_TO_PUBLISH,
         choices.PS_PUBLISHED,
-        choices.PS_ARCHIVED,
+        choices.PACKAGE_STATUS_ARCHIVED,
         choices.PACKAGE_STATUS_SUBMITTED,
     ],
 )

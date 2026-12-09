@@ -18,7 +18,7 @@ DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS = {
     choices.PACKAGE_STATUS_SUBMITTED: choices.DOCUMENT_WORK_STATUS_SUBMITTED,
     choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION: choices.DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION,
     choices.PACKAGE_STATUS_UNEXPECTED: choices.DOCUMENT_WORK_STATUS_UNEXPECTED,
-    choices.PS_ARCHIVED: choices.DOCUMENT_WORK_STATUS_ARCHIVED,
+    choices.PACKAGE_STATUS_ARCHIVED: choices.DOCUMENT_WORK_STATUS_ARCHIVED,
     choices.PS_DEPUBLISHED: choices.DOCUMENT_WORK_STATUS_DEPUBLISHED,
 }
 
@@ -114,7 +114,7 @@ def with_document_work_status(queryset):
                 then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE),
             ),
             When(
-                Q(qa_decision=choices.PS_PENDING_CORRECTION)
+                Q(qa_decision=choices.PACKAGE_STATUS_PENDING_CORRECTION)
                 | Q(blocking_errors__gt=0),
                 then=Value(choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION),
             ),
@@ -131,7 +131,7 @@ def with_document_work_status(queryset):
                 then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS),
             ),
             When(
-                status=choices.PS_PENDING_CORRECTION,
+                status=choices.PACKAGE_STATUS_PENDING_CORRECTION,
                 then=Value(choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION),
             ),
             When(
@@ -219,9 +219,9 @@ def _document_queue_filter(queue, user, requested_work_status):
         queue == "all"
         and requested_work_status in choices.DOCUMENT_ARCHIVED_WORK_STATUSES
     ):
-        return Q(status__in=choices.ARCHIVED_STATUSES)
+        return Q(status__in=choices.PACKAGE_ARCHIVED_STATUSES)
 
-    active = ~Q(status__in=choices.ARCHIVED_STATUSES)
+    active = ~Q(status__in=choices.PACKAGE_ARCHIVED_STATUSES)
 
     if queue == "mine":
         return active & Q(

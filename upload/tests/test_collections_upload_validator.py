@@ -52,7 +52,7 @@ def test_status_is_the_most_favorable_among_the_collections():
 
     assert (
         psi.get_pos_validation_status(package)
-        == choices.PS_PENDING_CORRECTION
+        == choices.PACKAGE_STATUS_PENDING_CORRECTION
     )
     assert (
         scl.get_pos_validation_status(package)
@@ -70,7 +70,7 @@ def test_blocking_errors_block_all_the_collections():
 
     assert (
         rules.get_pos_validation_status(package)
-        == choices.PS_PENDING_CORRECTION
+        == choices.PACKAGE_STATUS_PENDING_CORRECTION
     )
     assert (
         rules.get_pos_validation_status(
@@ -115,7 +115,7 @@ def test_decisions_of_each_collection():
 
     assert decisions["scl"]["status"] == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
     assert decisions["scl"]["automatic_publication"] is True
-    assert decisions["psi"]["status"] == choices.PS_PENDING_CORRECTION
+    assert decisions["psi"]["status"] == choices.PACKAGE_STATUS_PENDING_CORRECTION
     assert decisions["psi"]["automatic_publication"] is False
     assert decisions["arg"]["publication_rule"] == choices.MANUAL_PUBLICATION
     assert decisions["arg"]["automatic_publication"] is False
@@ -154,7 +154,7 @@ def test_critical_errors_follow_the_decision_of_each_collection():
     scl = _rule(
         "scl",
         choices.FLEXIBLE_AUTO_PUBLICATION,
-        decision_for_critical_errors=choices.PS_PENDING_CORRECTION,
+        decision_for_critical_errors=choices.PACKAGE_STATUS_PENDING_CORRECTION,
     )
     arg = _rule("arg", choices.MANUAL_PUBLICATION)
     rules = CollectionsUploadValidator([arg, scl])

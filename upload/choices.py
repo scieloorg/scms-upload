@@ -51,14 +51,14 @@ PUBLICATION_FAILURE_GUIDANCE = {
 PACKAGE_STATUS_SUBMITTED = "submitted"
 PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION = "enqueued-for-validation"
 PACKAGE_STATUS_VALIDATED_WITH_ERRORS = "validated-with-errors"
-PS_PENDING_CORRECTION = "pending-correction"
+PACKAGE_STATUS_PENDING_CORRECTION = "pending-correction"
 PACKAGE_STATUS_UNEXPECTED = "unexpected"
 PS_READY_TO_PREVIEW = "ready-to-preview"
 PS_PREVIEW = "preview"
 PS_READY_TO_PUBLISH = "ready-to-publish"
 PS_PUBLISHED = "published"
 PS_DEPUBLISHED = "depublished"
-PS_ARCHIVED = "archived"
+PACKAGE_STATUS_ARCHIVED = "archived"
 
 PS_WIP = (
     PACKAGE_STATUS_SUBMITTED,
@@ -73,17 +73,17 @@ PACKAGE_STATUS = (
     (PACKAGE_STATUS_SUBMITTED, _("Submitted")),
     (PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION, _("Processing")),
     (PACKAGE_STATUS_VALIDATED_WITH_ERRORS, _("Validation issues found")),
-    (PS_PENDING_CORRECTION, _("Awaiting corrections")),
+    (PACKAGE_STATUS_PENDING_CORRECTION, _("Awaiting corrections")),
     (PACKAGE_STATUS_UNEXPECTED, _("Unexpected submission")),
     (PS_READY_TO_PREVIEW, _("Publication on QA website authorized")),
     (PS_PREVIEW, _("Published in QA")),
     (PS_READY_TO_PUBLISH, _("Publication in Production authorized")),
     (PS_PUBLISHED, _("Published in Production")),
-    (PS_ARCHIVED, _("Archived")),
+    (PACKAGE_STATUS_ARCHIVED, _("Archived")),
 )
 
 EDITORIAL_PENDING_STATUSES = (
-    PS_PENDING_CORRECTION,
+    PACKAGE_STATUS_PENDING_CORRECTION,
     PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
 )
 PUBLICATION_RETRY_STATUSES = (
@@ -96,7 +96,7 @@ REVIEW_STATUSES = (
     PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
     PS_PREVIEW,
 )
-ARCHIVED_STATUSES = (PS_ARCHIVED, PS_DEPUBLISHED)
+PACKAGE_ARCHIVED_STATUSES = (PACKAGE_STATUS_ARCHIVED, PS_DEPUBLISHED)
 QUEUE_LABELS = (
     ("all", _("All")),
     ("mine", _("My pending tasks")),
@@ -140,13 +140,13 @@ DOCUMENT_ARCHIVED_WORK_STATUSES = (
 )
 
 CRITICAL_ERROR_DECISION = (
-    (PS_PENDING_CORRECTION, _("Awaiting corrections")),
+    (PACKAGE_STATUS_PENDING_CORRECTION, _("Awaiting corrections")),
     (PACKAGE_STATUS_VALIDATED_WITH_ERRORS, _("Validation issues found")),
 )
 
 QA_DECISION = (
     (PS_DEPUBLISHED, _("Depublish")),
-    (PS_PENDING_CORRECTION, _("Request correction")),
+    (PACKAGE_STATUS_PENDING_CORRECTION, _("Request correction")),
     (PS_READY_TO_PREVIEW, _("Publish on QA website")),
     (PS_READY_TO_PUBLISH, _("Publish in Production")),
 )

@@ -126,7 +126,7 @@ def test_reception_routes_by_destination(
     validator = UploadValidator(
         collection=collection,
         publication_rule=choices.STRICT_AUTO_PUBLICATION,
-        decision_for_critical_errors=choices.PS_PENDING_CORRECTION,
+        decision_for_critical_errors=choices.PACKAGE_STATUS_PENDING_CORRECTION,
     )
     with (
         patch.object(

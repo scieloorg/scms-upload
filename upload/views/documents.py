@@ -414,13 +414,13 @@ class PackageAdminInspectView(TeamScopedInspectView):
             ),
             "show_correction_details": (
                 work_status == choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION
-                and self.object.status == choices.PS_PENDING_CORRECTION
+                and self.object.status == choices.PACKAGE_STATUS_PENDING_CORRECTION
             ),
             "work_status_label": self.object.work_status_label(),
             "qa_publication": self.object.publication_situation("QA"),
             "public_publication": self.object.publication_situation("PUBLIC"),
             "latest_decision": decisions.filter(
-                detail__decision=choices.PS_PENDING_CORRECTION
+                detail__decision=choices.PACKAGE_STATUS_PENDING_CORRECTION
             ).first(),
             "linked": self.object.linked.all(),
             "package_id": self.object.pk,
@@ -611,7 +611,7 @@ def archive_package(request):
         )
 
     if package.status == choices.PACKAGE_STATUS_UNEXPECTED:
-        package.status = choices.PS_ARCHIVED
+        package.status = choices.PACKAGE_STATUS_ARCHIVED
         package.save()
         messages.success(request, _("Package was archived."))
     else:

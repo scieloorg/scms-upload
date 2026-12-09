@@ -102,7 +102,7 @@ class PackageDecisionEditView(TeamScopedEditView):
 
     def form_valid(self, form):
         decision = form.cleaned_data.get("qa_decision")
-        if decision == choices.PS_PENDING_CORRECTION:
+        if decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
             permission = REQUEST_CORRECTION
         else:
             permission = PUBLISH_PACKAGE

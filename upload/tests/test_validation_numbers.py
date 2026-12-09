@@ -26,22 +26,22 @@ from upload.wagtail_hooks import UploadValidatorViewSet
         (
             [choices.VALIDATION_RESULT_SUCCESS, choices.VALIDATION_RESULT_FAILURE],
             1,
-            choices.PS_PENDING_CORRECTION,
+            choices.PACKAGE_STATUS_PENDING_CORRECTION,
         ),
         (
             [choices.VALIDATION_RESULT_SUCCESS, choices.VALIDATION_RESULT_WARNING],
             1,
-            choices.PS_PENDING_CORRECTION,
+            choices.PACKAGE_STATUS_PENDING_CORRECTION,
         ),
         (
             [choices.VALIDATION_RESULT_SUCCESS, choices.VALIDATION_RESULT_UNKNOWN],
             1,
-            choices.PS_PENDING_CORRECTION,
+            choices.PACKAGE_STATUS_PENDING_CORRECTION,
         ),
         (
             [choices.VALIDATION_RESULT_SUCCESS, choices.VALIDATION_RESULT_BLOCKING],
             1,
-            choices.PS_PENDING_CORRECTION,
+            choices.PACKAGE_STATUS_PENDING_CORRECTION,
         ),
         ([], 0, choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION),
     ],

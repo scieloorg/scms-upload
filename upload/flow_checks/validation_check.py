@@ -16,7 +16,7 @@ AUTOMATIC_PUBLICATION_RULES = (
 POS_VALIDATION_STATUS_ORDER = (
     choices.PS_READY_TO_PREVIEW,
     choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
-    choices.PS_PENDING_CORRECTION,
+    choices.PACKAGE_STATUS_PENDING_CORRECTION,
 )
 
 
@@ -51,14 +51,14 @@ def is_strict_publication_rule(publication_rule):
 
 def requires_correction(status):
     """O status decidido pela regra da coleção exige a correção do pacote"""
-    return status == choices.PS_PENDING_CORRECTION
+    return status == choices.PACKAGE_STATUS_PENDING_CORRECTION
 
 
 def requires_correction_for_critical_errors(validator, package):
     """Há erros críticos e a regra da coleção exige a correção deles"""
     return bool(package.critical_errors) and (
         validator.decision_for_critical_errors
-        == choices.PS_PENDING_CORRECTION
+        == choices.PACKAGE_STATUS_PENDING_CORRECTION
     )
 
 

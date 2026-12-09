@@ -485,7 +485,7 @@ def _check_article_and_journal(package, xml_with_pre, user):
             package_status=(
                 choices.PACKAGE_STATUS_UNEXPECTED
                 if isinstance(error, (UnexpectedPackageError, ValidationError))
-                else choices.PS_PENDING_CORRECTION
+                else choices.PACKAGE_STATUS_PENDING_CORRECTION
             ),
             error_message=str(error),
             error_level=choices.VALIDATION_RESULT_BLOCKING,
@@ -536,7 +536,7 @@ def _check_package_is_expected(response, package, sps_pkg_name, article, user=No
         package.other_document_attempts(
             article=article, name=sps_pkg_name, journal=response.get("journal")
         )
-        .exclude(status=choices.PS_ARCHIVED)
+        .exclude(status=choices.PACKAGE_STATUS_ARCHIVED)
         .order_by("-created", "-pk")
         .first()
     )

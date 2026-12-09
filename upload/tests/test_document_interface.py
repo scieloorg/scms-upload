@@ -31,7 +31,7 @@ def test_overview_review_counts_and_shared_navigation(
         name="process_qa_decision",
         completed=True,
         detail={
-            "decision": choices.PS_PENDING_CORRECTION,
+            "decision": choices.PACKAGE_STATUS_PENDING_CORRECTION,
             "comment": "Correct references",
         },
     )
@@ -81,7 +81,7 @@ def test_history_filters_pagination_and_old_unfinished_events(client, report_sco
         creator=report_scope.superuser,
         name="process_qa_decision",
         completed=True,
-        detail={"decision": choices.PS_PENDING_CORRECTION},
+        detail={"decision": choices.PACKAGE_STATUS_PENDING_CORRECTION},
     )
     url = document_url(package, "history")
     response = client.get(url + "&event_type=processing")

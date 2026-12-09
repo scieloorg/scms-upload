@@ -280,7 +280,7 @@ def test_manual_finalization_waives_pending_reviews_after_declaring_correction(
 
     assert response.status_code == 302
     package.refresh_from_db()
-    assert package.status == choices.PS_PENDING_CORRECTION
+    assert package.status == choices.PACKAGE_STATUS_PENDING_CORRECTION
     assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
     assert not package.is_error_review_finished
 

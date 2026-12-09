@@ -205,7 +205,7 @@ class PackageScopingTest(TestCase):
 
     def test_archive_navigation_opens_archived_document_queue(self):
         self.client.force_login(self.superuser)
-        self.package_1.status = choices.PS_ARCHIVED
+        self.package_1.status = choices.PACKAGE_STATUS_ARCHIVED
         self.package_1.save()
         response = self.client.get(
             reverse("wagtailsnippets_upload_package:list"), {"queue": "archived"}
@@ -261,7 +261,7 @@ class PackageScopingTest(TestCase):
         self.package_1.refresh_from_db()
 
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(self.package_1.status, choices.PS_ARCHIVED)
+        self.assertEqual(self.package_1.status, choices.PACKAGE_STATUS_ARCHIVED)
 
     @patch("upload.views.publication.task_republish_articles.delay")
     def test_republish_rejects_entire_selection_with_out_of_scope_package(self, delay):
@@ -443,7 +443,7 @@ class PackageScopingTest(TestCase):
             )
 
     def correction_form(
-        self, user, responsible, decision=choices.PS_PENDING_CORRECTION
+        self, user, responsible, decision=choices.PACKAGE_STATUS_PENDING_CORRECTION
     ):
         return ReadyToPublishPackageViewSet().get_form_class()(
             data={
@@ -691,7 +691,7 @@ class PackageScopingTest(TestCase):
 
         self.assertEqual(package.assignee, colleague)
         self.assertEqual(package.analyst.user, self.analyst_user)
-        self.assertEqual(package.status, choices.PS_PENDING_CORRECTION)
+        self.assertEqual(package.status, choices.PACKAGE_STATUS_PENDING_CORRECTION)
         request = self.factory.get("/")
         request.user = colleague
 
@@ -790,7 +790,7 @@ class PackageScopingTest(TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_document_queues_count_only_visible_documents(self):
-        self.package_1.status = choices.PS_PENDING_CORRECTION
+        self.package_1.status = choices.PACKAGE_STATUS_PENDING_CORRECTION
         self.package_1.assignee = self.company_user
         self.package_1.save()
         self.client.force_login(self.company_user)
@@ -816,7 +816,7 @@ class PackageScopingTest(TestCase):
         self.assertEqual(
             {item["count"] for item in filtered.context["document_queues"]}, {0}
         )
-        self.package_1.status = choices.PS_ARCHIVED
+        self.package_1.status = choices.PACKAGE_STATUS_ARCHIVED
         self.package_1.save()
         response = self.client.get("/admin/upload/documents/")
 
@@ -887,7 +887,7 @@ class PackageScopingTest(TestCase):
 
         self.assertEqual(list(response.context["object_list"]), [])
 
-        self.package_1.status = choices.PS_ARCHIVED
+        self.package_1.status = choices.PACKAGE_STATUS_ARCHIVED
         self.package_1.save()
         response = self.client.get(
             url, {"status": choices.DOCUMENT_WORK_STATUS_ARCHIVED}

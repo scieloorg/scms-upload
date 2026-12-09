@@ -315,7 +315,7 @@ class ReadyToPublishPackageViewSet(BaseUploadViewSet):
 
     def get_queryset(self, request):
         status = [
-            choices.PS_PENDING_CORRECTION,
+            choices.PACKAGE_STATUS_PENDING_CORRECTION,
             choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
             choices.PS_READY_TO_PREVIEW,
             choices.PS_PREVIEW,

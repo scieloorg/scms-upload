@@ -621,7 +621,7 @@ class Package(CommonControlField, ClusterableModel):
             self.expiration_date = date.today() + timedelta(days=30)
 
         if (
-            self.status == choices.PS_PENDING_CORRECTION
+            self.status == choices.PACKAGE_STATUS_PENDING_CORRECTION
             and self.article
             and not self.change_role
         ):
@@ -784,7 +784,7 @@ class Package(CommonControlField, ClusterableModel):
         if status is not None:
             return status
 
-        if self.status == choices.PS_PENDING_CORRECTION:
+        if self.status == choices.PACKAGE_STATUS_PENDING_CORRECTION:
             return choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION
 
         return DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS.get(
@@ -843,7 +843,7 @@ class Package(CommonControlField, ClusterableModel):
         if self.status == choices.PACKAGE_STATUS_UNEXPECTED:
             return True
         return (
-            self.status == choices.PS_PENDING_CORRECTION
+            self.status == choices.PACKAGE_STATUS_PENDING_CORRECTION
             and not self.sps_pkg_id
             and not self.article_id
             and self.blocking_errors > 0
@@ -894,7 +894,7 @@ class Package(CommonControlField, ClusterableModel):
             .exclude(
                 status__in=(
                     choices.PACKAGE_STATUS_UNEXPECTED,
-                    choices.PS_ARCHIVED,
+                    choices.PACKAGE_STATUS_ARCHIVED,
                 )
             )
             .exists()
@@ -907,7 +907,7 @@ class Package(CommonControlField, ClusterableModel):
             document_root_id=OuterRef("document_root_id"),
             public_ws_status=choices.PUBLISHED,
         ).exclude(pk=OuterRef("pk"))
-        return queryset.exclude(status=choices.PS_ARCHIVED).annotate(
+        return queryset.exclude(status=choices.PACKAGE_STATUS_ARCHIVED).annotate(
             has_published_version=Exists(published)
         )
 
@@ -932,7 +932,7 @@ class Package(CommonControlField, ClusterableModel):
 
         if previous:
             Package.objects.filter(pk=previous.pk).update(
-                status=choices.PS_ARCHIVED
+                status=choices.PACKAGE_STATUS_ARCHIVED
             )
 
     def add_order(self, xml_order=None, xml_fpage=None):
@@ -955,7 +955,7 @@ class Package(CommonControlField, ClusterableModel):
         1. Verifica se as validações que executaram em paralelo, finalizaram
         2. Calcula os números de problemas do pacote
         3. Decide o próximo status:
-        - PS_PENDING_CORRECTION: produtor de XML tem que corrigir
+        - PACKAGE_STATUS_PENDING_CORRECTION: produtor de XML tem que corrigir
         - PACKAGE_STATUS_VALIDATED_WITH_ERRORS: analista pode reavaliar e solicitar correção ou aprovar para a próxima etapa
         - PS_READY_TO_PREVIEW: sem problemas no pacote, será avaliada a apresentação
 
@@ -1172,7 +1172,7 @@ class Package(CommonControlField, ClusterableModel):
         return metrics
 
     def get_conclusion(self):
-        if self.status == choices.PS_PENDING_CORRECTION:
+        if self.status == choices.PACKAGE_STATUS_PENDING_CORRECTION:
             return _("The XML package needs to be fixed and sent again")
 
         if self.is_error_review_finished:
@@ -1536,7 +1536,7 @@ class Package(CommonControlField, ClusterableModel):
             self.xml_review_closed_for_resubmission = True
             update_fields = ["xml_review_closed_for_resubmission", "updated"]
             if self.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS:
-                self.status = choices.PS_PENDING_CORRECTION
+                self.status = choices.PACKAGE_STATUS_PENDING_CORRECTION
                 update_fields.append("status")
             self.save(update_fields=update_fields)
             return True
@@ -1545,7 +1545,7 @@ class Package(CommonControlField, ClusterableModel):
             return False
 
         if (
-            self.qa_decision != choices.PS_PENDING_CORRECTION
+            self.qa_decision != choices.PACKAGE_STATUS_PENDING_CORRECTION
             and not flow_checks.has_blocking_errors(self)
         ):
             findings = xml_review_findings(self.pk)
@@ -1557,7 +1557,7 @@ class Package(CommonControlField, ClusterableModel):
             if not findings.exists():
                 return False
 
-        self.status = choices.PS_PENDING_CORRECTION
+        self.status = choices.PACKAGE_STATUS_PENDING_CORRECTION
         self.save(update_fields=["status", "updated"])
         return True
 
@@ -1630,7 +1630,7 @@ class Package(CommonControlField, ClusterableModel):
             }
             logging.info(f"process_qa_decision: {self.qa_decision}")
 
-            if self.qa_decision == choices.PS_PENDING_CORRECTION:
+            if self.qa_decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
                 self.update_status_and_add_comments(user, {}, self.qa_decision)
                 operation.finish(user, completed=True, detail=detail)
 
@@ -1979,7 +1979,7 @@ class Package(CommonControlField, ClusterableModel):
                 "websites": [],
                 "collections": {},
                 "result": {"blocking_errors": blocking_errors},
-                "new_status": choices.PS_PENDING_CORRECTION,
+                "new_status": choices.PACKAGE_STATUS_PENDING_CORRECTION,
             }
 
         result = {"blocking_errors": [], "errors": errors, "warnings": []}
@@ -3443,13 +3443,13 @@ class UploadValidator(CommonControlField):
             return choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION
 
         if flow_checks.has_blocking_errors(package):
-            return blocking_error_status or choices.PS_PENDING_CORRECTION
+            return blocking_error_status or choices.PACKAGE_STATUS_PENDING_CORRECTION
 
         if not package.has_errors:
             return choices.PS_READY_TO_PREVIEW
 
         if flow_checks.is_strict_publication_rule(self.publication_rule):
-            return choices.PS_PENDING_CORRECTION
+            return choices.PACKAGE_STATUS_PENDING_CORRECTION
 
         if package.critical_errors:
             return self.decision_for_critical_errors
