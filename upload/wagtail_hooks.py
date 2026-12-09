@@ -225,7 +225,7 @@ class PackageViewSet(BaseUploadViewSet):
             get_title_id=lambda instance: f"snippet_{instance.pk}_title",
             classname="document-title",
         ),
-        "work_situation",
+        "work_status_label",
         PublicationColumn("publication", label=_("Publication")),
         "assignee",
         DocumentUpdatedColumn("updated", label=_("Updated"), sort_key="updated"),

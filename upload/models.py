@@ -784,10 +784,10 @@ class Package(CommonControlField, ClusterableModel):
             self.status, choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK
         )
 
-    def work_situation(self):
-        return choices.WORK_STATUS_LABELS.get(self.status, self.get_status_display())
+    def work_status_label(self):
+        return choices.DOCUMENT_WORK_STATUS_LABELS.get(self.work_status, "")
 
-    work_situation.short_description = _("Work status")
+    work_status_label.short_description = _("Work status")
 
     @property
     def editorial_label(self):

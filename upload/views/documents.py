@@ -42,6 +42,7 @@ from upload.querysets import (
     document_queue_filter,
     get_scoped_package_queryset,
     scope_package_queryset,
+    with_document_work_status,
 )
 from upload.utils.package_utils import render_html
 
@@ -84,6 +85,7 @@ QUEUE_ICONS = {
 
 
 def document_listing_attempts(queryset, params, *, queue=None):
+    queryset = with_document_work_status(queryset)
     package_id = params.get("pkg_zip_id", "")
     if package_id.isdecimal():
         return queryset.filter(pkg_zip_id=package_id)
@@ -415,7 +417,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "validation_in_progress": validation_in_progress,
             "active_tab": active_tab,
             "document_sections": get_document_sections(self.object.pk, active_tab),
-            "work_situation": self.object.work_situation(),
+            "work_status_label": self.object.work_status_label(),
             "qa_publication": self.object.publication_situation("QA"),
             "public_publication": self.object.publication_situation("PUBLIC"),
             "latest_decision": decisions.filter(

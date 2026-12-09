@@ -860,18 +860,19 @@ class PackageScopingTest(TestCase):
         self.package_1.save()
         url = reverse("wagtailsnippets_upload_package:list")
 
-        response = self.client.get(url, {"status": choices.PS_PREVIEW})
+        status = choices.DOCUMENT_WORK_STATUS_AWAITING_PUBLICATION_DECISION
+        response = self.client.get(url, {"status": status})
 
         self.assertEqual(list(response.context["object_list"]), [self.package_1])
         status_field = DocumentFilterSet().form.fields["status"]
 
         self.assertEqual(
-            str(dict(status_field.choices)[choices.PS_PREVIEW]),
-            str(self.package_1.work_situation()),
+            str(dict(status_field.choices)[status]),
+            str(self.package_1.work_status_label()),
         )
         self.assertEqual(
             str(status_field.label),
-            str(Package.work_situation.short_description),
+            str(Package.work_status_label.short_description),
         )
         response = self.client.get(
             url,
@@ -888,7 +889,7 @@ class PackageScopingTest(TestCase):
 
         self.package_1.status = choices.PS_ARCHIVED
         self.package_1.save()
-        response = self.client.get(url, {"status": choices.PS_ARCHIVED})
+        response = self.client.get(url, {"status": choices.DOCUMENT_WORK_STATUS_ARCHIVED})
 
         self.assertEqual(list(response.context["object_list"]), [self.package_1])
         self.assertNotIn(self.package_2, response.context["object_list"])
