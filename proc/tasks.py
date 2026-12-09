@@ -75,6 +75,7 @@ from django.utils.translation import gettext_lazy as _
 
 from article.models import Article, ArticleCollection, ArticleWebPage
 from journal.models import Journal
+from issue import duplicates as issue_duplicates
 from issue.models import Issue
 from collection.choices import PUBLIC, QA
 from collection.models import Collection, WebSiteConfiguration
@@ -2542,9 +2543,10 @@ def task_remove_duplicate_issues(
     """
     Remove Issues duplicados de um periódico (ou de todos).
 
-    Para cada grupo de duplicatas mantém o registro mais recente e
-    redireciona os ``Article`` e ``IssueProc`` associados antes de
-    apagar os duplicados.
+    Duplicados: mesmos journal, volume, number e supplement. Para cada grupo
+    mantém o registro mais recente e redireciona tudo o que aponta para os
+    demais (Article, IssueProc, TOC, Package...) antes de apagá-los (ver
+    ``issue.duplicates``).
     """
     task_params = {
         "user_id": user_id,
@@ -2566,21 +2568,12 @@ def task_remove_duplicate_issues(
         task_exec.total_to_process = duplicates.count()
         for duplicated_issue_data in duplicates.iterator():
             try:
-                issues = list(
-                    Issue.objects.filter(**duplicated_issue_data).order_by(
-                        "-updated"
-                    )
-                )
+                issues = list(issue_duplicates.get_group(Issue, duplicated_issue_data))
                 keep = issues[0]
                 for issue in issues[1:]:
                     try:
-                        Article.objects.filter(issue=issue).update(
-                            issue=keep
-                        )
-                        IssueProc.objects.filter(issue=issue).update(
-                            issue=keep
-                        )
-                        issue.delete()
+                        # Article, IssueProc, TOC, Package... passam para keep
+                        issue_duplicates.merge_issue_into(Issue, keep, issue)
                     except Exception as e:
                         exc_type, exc_value, exc_traceback = sys.exc_info()
                         task_exec.add_exception(
