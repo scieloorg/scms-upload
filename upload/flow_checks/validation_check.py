@@ -28,6 +28,15 @@ def has_blocking_errors(package):
     return bool(package.blocking_errors)
 
 
+def pending_xml_review_findings(findings):
+    return findings.exclude(report__xml_producer_ack=True)
+
+
+def findings_marked_for_correction(findings):
+    # "Will fix" is also the initial value before the response is saved.
+    return findings.filter(reaction=choices.ER_REACTION_FIX, updated_by__isnull=False)
+
+
 def is_editorial_pending(status):
     return status in choices.EDITORIAL_PENDING_STATUSES
 
