@@ -66,14 +66,16 @@ def is_publication_completed(response):
     return bool((response or {}).get("result") == "OK")
 
 
-def get_publication_retry(package):
+def get_publication_retry(package, *, situations=None):
     if package.status not in choices.PUBLICATION_RETRY_STATUSES:
         return None
 
     purpose = (
         PUBLIC if package.status == choices.PACKAGE_STATUS_READY_TO_PUBLISH else QA
     )
-    situation = package.publication_situation(purpose)
+    situation = (
+        package.publication_situation(purpose) if situations is None else situations[purpose]
+    )
     if situation["state"] in (
         PUBLICATION_FAILED,
         PUBLICATION_BLOCKED,
