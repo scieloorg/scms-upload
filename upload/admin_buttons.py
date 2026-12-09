@@ -184,7 +184,7 @@ def get_package_action_buttons(
     ):
         buttons.append(
             button_class(
-                _("Submit validation responses"),
+                _("Submit responses"),
                 icon_name="check",
                 url=reverse("upload:finish_deposit") + query,
                 priority=40,

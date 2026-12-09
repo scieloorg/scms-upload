@@ -364,7 +364,7 @@ def finish_deposit(request):
             request,
             "upload/admin/package/confirm_action.html",
             {
-                "title": _("Submit validation responses"),
+                "title": _("Submit responses"),
                 "message": _(
                     "The ZIP has already been received. Submit the validation responses "
                     "to determine whether the document needs corrections or can proceed "
@@ -377,7 +377,7 @@ def finish_deposit(request):
                     if package.has_declared_xml_corrections
                     else None
                 ),
-                "submit_label": _("Submit validation responses"),
+                "submit_label": _("Submit responses"),
                 "package": package,
                 "cancel_url": reverse(
                     "wagtailsnippets_upload_package:inspect", args=[package_id]

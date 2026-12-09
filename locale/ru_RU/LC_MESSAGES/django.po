@@ -3356,10 +3356,10 @@ msgstr "Назначить проверку"
 msgid "Record decision"
 msgstr "Записать решение"
 
-#: upload/admin_buttons.py:195 upload/views/reports.py:348
+#: upload/admin_buttons.py:196 upload/views/reports.py:348
 #: upload/views/reports.py:354
-msgid "Submit validation responses"
-msgstr "Отправить ответы на проверку"
+msgid "Submit responses"
+msgstr "Отправить ответы"
 
 #: upload/admin_buttons.py:207 upload/views/documents.py:539
 msgid "Archive"
@@ -5628,3 +5628,12 @@ msgstr "Отправьте новый пакет после внесения у�
 
 msgid "Awaiting publication decision"
 msgstr "Ожидается решение о публикации"
+
+msgid "Response waived"
+msgstr "Ответ не требуется"
+
+msgid "This report no longer requires a response for this version. The document awaits a new package."
+msgstr "Для этой версии ответ на отчёт больше не требуется. Документ ожидает новый пакет."
+
+msgid "Reports still pending will not require a response for this version."
+msgstr "Для этой версии не нужно отвечать на оставшиеся отчёты."

@@ -3358,10 +3358,10 @@ msgstr "Delegeer hersiening"
 msgid "Record decision"
 msgstr "Teken besluit aan"
 
-#: upload/admin_buttons.py:195 upload/views/reports.py:348
+#: upload/admin_buttons.py:196 upload/views/reports.py:348
 #: upload/views/reports.py:354
-msgid "Submit validation responses"
-msgstr "Dien valideringsantwoorde in"
+msgid "Submit responses"
+msgstr "Dien antwoorde in"
 
 #: upload/admin_buttons.py:207 upload/views/documents.py:539
 msgid "Archive"
@@ -5643,3 +5643,12 @@ msgstr "Dien ’n nuwe pakket in nadat jy die aangeduide regstellings aangebring
 
 msgid "Awaiting publication decision"
 msgstr "Wag op ’n publikasiebesluit"
+
+msgid "Response waived"
+msgstr "Antwoord nie nodig nie"
+
+msgid "This report no longer requires a response for this version. The document awaits a new package."
+msgstr "Hierdie verslag benodig nie meer 'n antwoord vir hierdie weergawe nie. Die dokument wag op 'n nuwe pakket."
+
+msgid "Reports still pending will not require a response for this version."
+msgstr "Verslae wat nog oop is, hoef nie vir hierdie weergawe beantwoord te word nie."
