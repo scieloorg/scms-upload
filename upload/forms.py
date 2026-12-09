@@ -252,12 +252,6 @@ class PackageDecisionForm(CoreAdminModelForm):
         if not decision:
             self.add_error("qa_decision", _("Choose an action for this document"))
 
-        if (
-            self.data.get(self.add_prefix("qa_decision"))
-            == choices.PS_PENDING_QA_DECISION
-        ):
-            self.add_error(None, _("Use Delegate review to assign a reviewer."))
-
         if decision == choices.PS_PENDING_CORRECTION:
             if not (cleaned_data.get("qa_comment") or "").strip():
                 self.add_error(

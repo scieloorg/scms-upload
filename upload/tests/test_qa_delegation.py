@@ -78,7 +78,6 @@ pytestmark = pytest.mark.django_db
     "status",
     [
         choices.PS_PREVIEW,
-        choices.PS_PENDING_QA_DECISION,
         choices.PS_VALIDATED_WITH_ERRORS,
     ],
 )
@@ -287,7 +286,7 @@ def test_decision_form_protects_article_and_events(quality_review_context, forge
 def test_decision_post_rejects_delegation(client, quality_review_context, model):
     ctx = quality_review_context
     package = ctx["package"]
-    package.status = choices.PS_PENDING_QA_DECISION
+    package.status = choices.PS_VALIDATED_WITH_ERRORS
     package.save(update_fields=["status"])
     client.force_login(ctx["ana"])
 
@@ -310,16 +309,18 @@ def test_decision_post_rejects_delegation(client, quality_review_context, model)
     response = client.post(
         edit_url,
         {
-            "qa_decision": choices.PS_PENDING_QA_DECISION,
+            "qa_decision": "pending-qa-decision",
             "reviewer": ctx["bruno"].pk,
             "order": 0,
         },
     )
 
-    assert response.status_code == 200 and response.context["form"].errors
+    assert response.status_code == 200
+    assert "qa_decision" in response.context["form"].errors
 
     package.refresh_from_db()
 
+    assert package.qa_decision is None
     assert package.assignee == ctx["ana"] and not package.upload_proc_result.exists()
 
 

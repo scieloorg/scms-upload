@@ -820,7 +820,7 @@ class PackageScopingTest(TestCase):
             is_active_member=True,
         )
 
-        self.package_1.status = choices.PS_PENDING_QA_DECISION
+        self.package_1.status = choices.PS_VALIDATED_WITH_ERRORS
         self.package_1.save(update_fields=["status"])
 
         saved = Package.delegate_review(
@@ -829,7 +829,7 @@ class PackageScopingTest(TestCase):
         saved.refresh_from_db()
 
         self.assertEqual(saved.assignee, reviewer)
-        self.assertEqual(saved.status, choices.PS_PENDING_QA_DECISION)
+        self.assertEqual(saved.status, choices.PS_VALIDATED_WITH_ERRORS)
         self.assertFalse(reviewer.has_perm("upload.publish_package"))
         self.assertIn(saved, get_scoped_package_queryset(reviewer))
 

@@ -52,7 +52,6 @@ PS_SUBMITTED = "submitted"
 PS_ENQUEUED_FOR_VALIDATION = "enqueued-for-validation"
 PS_VALIDATED_WITH_ERRORS = "validated-with-errors"
 PS_PENDING_CORRECTION = "pending-correction"
-PS_PENDING_QA_DECISION = "pending-qa-decision"
 PS_UNEXPECTED = "unexpected"
 PS_READY_TO_PREVIEW = "ready-to-preview"
 PS_PREVIEW = "preview"
@@ -65,7 +64,6 @@ PS_WIP = (
     PS_SUBMITTED,
     PS_ENQUEUED_FOR_VALIDATION,
     PS_VALIDATED_WITH_ERRORS,
-    PS_PENDING_QA_DECISION,
     PS_READY_TO_PREVIEW,
     PS_PREVIEW,
     PS_READY_TO_PUBLISH,
@@ -75,7 +73,6 @@ PACKAGE_STATUS = (
     (PS_SUBMITTED, _("Submitted")),
     (PS_ENQUEUED_FOR_VALIDATION, _("Processing")),
     (PS_VALIDATED_WITH_ERRORS, _("Validation issues found")),
-    (PS_PENDING_QA_DECISION, _("Awaiting quality review")),
     (PS_PENDING_CORRECTION, _("Awaiting corrections")),
     (PS_UNEXPECTED, _("Unexpected submission")),
     (PS_READY_TO_PREVIEW, _("Publication on QA website authorized")),
@@ -97,7 +94,6 @@ PUBLICATION_RETRY_STATUSES = (
 
 REVIEW_STATUSES = (
     PS_VALIDATED_WITH_ERRORS,
-    PS_PENDING_QA_DECISION,
     PS_PREVIEW,
 )
 ARCHIVED_STATUSES = (PS_ARCHIVED, PS_DEPUBLISHED)
@@ -151,7 +147,6 @@ CRITICAL_ERROR_DECISION = (
 QA_DECISION = (
     (PS_DEPUBLISHED, _("Depublish")),
     (PS_PENDING_CORRECTION, _("Request correction")),
-    (PS_PENDING_QA_DECISION, _("Assign quality review")),
     (PS_READY_TO_PREVIEW, _("Publish on QA website")),
     (PS_READY_TO_PUBLISH, _("Publish in Production")),
 )

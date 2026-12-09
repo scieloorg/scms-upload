@@ -159,7 +159,6 @@ def get_package_action_buttons(
     query = f"?package_id={package.pk}"
     if package.status in (
         choices.PS_PENDING_CORRECTION,
-        choices.PS_PENDING_QA_DECISION,
         choices.PS_VALIDATED_WITH_ERRORS,
         choices.PS_PREVIEW,
         choices.PS_READY_TO_PREVIEW,

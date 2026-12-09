@@ -107,13 +107,6 @@ def producer_agreed_to_fix_errors(metrics):
     return bool((metrics or {}).get("reaction_to_fix"))
 
 
-def is_decision_to_keep_in_review(qa_decision):
-    return qa_decision in (
-        choices.PS_PENDING_QA_DECISION,
-        choices.PS_PENDING_CORRECTION,
-    )
-
-
 def is_decision_to_publish(qa_decision):
     return qa_decision in (
         choices.PS_READY_TO_PREVIEW,

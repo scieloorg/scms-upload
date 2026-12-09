@@ -40,7 +40,6 @@ from upload.flow_checks.validation_check import (  # noqa: F401
     most_favorable_status,
     is_ready_for_system_decision,
     producer_agreed_to_fix_errors,
-    is_decision_to_keep_in_review,
     is_decision_to_publish,
     is_decision_to_depublish,
     requires_joint_publication_decision,

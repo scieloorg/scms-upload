@@ -373,9 +373,6 @@ class Package(CommonControlField, ClusterableModel):
         choices=choices.QA_DECISION,
         null=True,
         blank=True,
-        help_text=_(
-            "Make a decision about the package or choose the analyst who will decide it"
-        ),
     )
     qa_comment = models.TextField(
         _("Quality analysis comment"),
@@ -1158,17 +1155,11 @@ class Package(CommonControlField, ClusterableModel):
         return metrics
 
     def get_conclusion(self):
-        if self.status == choices.PS_PENDING_QA_DECISION:
-            return _("The error review has been completed")
-
-        if self.status == choices.PS_VALIDATED_WITH_ERRORS:
-            return _("The error review is in progress")
-
         if self.status == choices.PS_PENDING_CORRECTION:
             return _("The XML package needs to be fixed and sent again")
 
-        metrics = self.metrics
         if self.is_error_review_finished:
+            metrics = self.metrics
             msgs = []
             if metrics["total_contested_xml_errors"]:
                 msgs.append(
@@ -1189,8 +1180,11 @@ class Package(CommonControlField, ClusterableModel):
             else:
                 msgs.append(_("Finish the deposit"))
             return ". ".join(str(message) for message in msgs)
-        else:
-            return _("Review and comment the errors")
+
+        if self.status == choices.PS_VALIDATED_WITH_ERRORS:
+            return _("The error review is in progress")
+
+        return _("Review and comment the errors")
 
     @property
     def is_error_review_finished(self):
@@ -1601,7 +1595,7 @@ class Package(CommonControlField, ClusterableModel):
             }
             logging.info(f"process_qa_decision: {self.qa_decision}")
 
-            if flow_checks.is_decision_to_keep_in_review(self.qa_decision):
+            if self.qa_decision == choices.PS_PENDING_CORRECTION:
                 self.update_status_and_add_comments(user, {}, self.qa_decision)
                 operation.finish(user, completed=True, detail=detail)
 
