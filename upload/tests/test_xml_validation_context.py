@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -62,7 +63,7 @@ def test_packtools_checks_issue_and_section_against_registered_journal(registere
     if not registered:
         xml.find(".//volume").text = "99"
         xml.find(".//subject").text = "Other"
-    package = SimpleNamespace(creator=None, xml_with_pre=SimpleNamespace(xmltree=xml))
+    package = SimpleNamespace(creator=None, xml_with_pre=Mock(xmltree=xml, xmlpre=""))
     checker = XMLDataChecker(package, journal, issue)
     params = get_default_rules()
     params.update(checker.params)
@@ -72,18 +73,18 @@ def test_packtools_checks_issue_and_section_against_registered_journal(registere
     checked = {
         item["title"]: item
         for item in results
-        if item and item["title"] in ("registered issue", "table of contents section")
+        if item and item["title"] in ("registered issue", "registered table of contents section")
     }
 
-    assert set(checked) == {"registered issue", "table of contents section"}
+    assert set(checked) == {"registered issue", "registered table of contents section"}
     assert all((item["response"] == "OK") == registered for item in checked.values())
     assert checker.params["journal_data"]["abbrev_journal_title"] == journal.short_title
     assert ("nlm_journal_title" in checker.params["journal_data"]) == registered
-    license_results = list(xml_validations.validate_open_science_actions(xml, params))
+    license_results = list(xml_validations.validate_permissions(xml, params))
 
     assert any(
         item
-        and item["title"] == "Article license code validation"
+        and item["title"] == "license code"
         and item["response"] == "OK"
         for item in license_results
     )

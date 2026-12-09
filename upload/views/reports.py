@@ -153,6 +153,7 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
         results = []
         for result in self.page.object_list:
             data = result.data if isinstance(result.data, dict) else {}
+            # "data" interno: resultados gravados com packtools < 4.19.0
             details = data.get("data")
             details = details if isinstance(details, dict) else {}
             location = [details.get("contrib_full_name"), data.get("parent_lang")]
@@ -165,6 +166,8 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
                     "result": result,
                     "response_field": form[f"reaction_{result.pk}"] if form else None,
                     "reference": details.get("ref_id"),
+                    # marca de abertura do elemento com problema (packtools >= 4.19.0)
+                    "element": data.get("xml"),
                     "location": " · ".join(str(value) for value in location if value),
                     "line": data.get("apparent_line"),
                     "asset": data if data.get("component_type") == "asset" else {},

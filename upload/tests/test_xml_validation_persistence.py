@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -31,7 +30,7 @@ def checker(db, monkeypatch, settings, tmp_path):
     package = Package.objects.create(creator=user, name="article")
     xml = etree.fromstring(b'<article xml:lang="en"><front/></article>')
     monkeypatch.setattr(
-        Package, "xml_with_pre", property(lambda self: SimpleNamespace(xmltree=xml))
+        Package, "xml_with_pre", property(lambda self: Mock(xmltree=xml, xmlpre=""))
     )
     return XMLDataChecker(package, None, None)
 
