@@ -2310,9 +2310,7 @@ class Package(CommonControlField, ClusterableModel):
             if website_kind == collection_choices.QA:
                 self.qa_ws_status = status
                 self.qa_ws_pubdate = datetime.utcnow()
-                if not flow_checks.keeps_public_approval_after_qa(
-                    self
-                ) and not flow_checks.is_editorial_pending(self.status):
+                if flow_checks.should_mark_as_preview_after_qa(self):
                     self.status = choices.PS_PREVIEW
                 self.save()
                 if flow_checks.updates_article_status_on_qa(self):

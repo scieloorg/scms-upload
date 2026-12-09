@@ -6,14 +6,10 @@ from article.choices import RCS_PENDING, RCS_RECEIVED
 from article.models import RequestArticleChange
 from upload import choices
 from upload.authorization import user_can_act_on_package, user_can_decide_package
+from upload.flow_checks import get_publication_retry
 from upload.models import Package
 from upload.permission_policies import UploadModelPermissionPolicy
 from upload.permissions import FINISH_DEPOSIT, PUBLISH_PACKAGE
-from upload.publication_results import (
-    PUBLICATION_BLOCKED,
-    PUBLICATION_FAILED,
-    PUBLICATION_UNCONFIRMED,
-)
 from upload.querysets import get_scoped_package_queryset
 
 DOCUMENT_SECTIONS = (
@@ -208,23 +204,17 @@ def get_package_action_buttons(
             )
         )
 
-    if package.status in choices.PUBLICATION_RETRY_STATUSES:
-        purpose = "PUBLIC" if package.status == choices.PS_READY_TO_PUBLISH else "QA"
-        if user_can_act_on_package(
-            user, PUBLISH_PACKAGE, package
-        ) and package.publication_situation(purpose)["state"] in (
-            PUBLICATION_FAILED,
-            PUBLICATION_BLOCKED,
-            PUBLICATION_UNCONFIRMED,
-        ):
-            buttons.append(
-                button_class(
-                    _("Retry"),
-                    icon_name="rotate",
-                    url=reverse("upload:retry_publication") + query,
-                    priority=35,
-                )
+    if user_can_act_on_package(
+        user, PUBLISH_PACKAGE, package
+    ) and get_publication_retry(package):
+        buttons.append(
+            button_class(
+                _("Retry"),
+                icon_name="rotate",
+                url=reverse("upload:retry_publication") + query,
+                priority=35,
             )
+        )
 
     return buttons
 
