@@ -481,7 +481,7 @@ class PackageScopingTest(TestCase):
             creator=self.superuser,
         )
         self.package_2.creator = colleague
-        self.package_2.status = choices.PS_PREVIEW
+        self.package_2.status = choices.PACKAGE_STATUS_PREVIEW
         self.package_2.save()
 
         return colleague
@@ -491,7 +491,7 @@ class PackageScopingTest(TestCase):
         other_company_package = Package.objects.create(
             journal=self.journal_2,
             creator=self.unrelated_user,
-            status=choices.PS_PREVIEW,
+            status=choices.PACKAGE_STATUS_PREVIEW,
         )
 
         scoped = get_scoped_package_queryset(self.analyst_user)
@@ -550,7 +550,7 @@ class PackageScopingTest(TestCase):
                 form = self.correction_form(
                     self.analyst_user,
                     self.analyst_user,
-                    choices.PS_READY_TO_PUBLISH,
+                    choices.PACKAGE_STATUS_READY_TO_PUBLISH,
                 )
                 form.data[field] = value
 
@@ -586,7 +586,7 @@ class PackageScopingTest(TestCase):
         self, republish, retry
     ):
         self.add_company_scope_outside_collection()
-        self.package_2.status = choices.PS_READY_TO_PUBLISH
+        self.package_2.status = choices.PACKAGE_STATUS_READY_TO_PUBLISH
         self.package_2.save()
         attempt = UploadProcResult.create(
             self.analyst_user,
@@ -854,7 +854,7 @@ class PackageScopingTest(TestCase):
 
     def test_document_status_filter_matches_display_and_includes_archived(self):
         self.client.force_login(self.company_user)
-        self.package_1.status = choices.PS_PREVIEW
+        self.package_1.status = choices.PACKAGE_STATUS_PREVIEW
         self.package_1.qa_ws_status = choices.PUBLISHED
         self.package_1.public_ws_status = choices.UNRELEASED
         self.package_1.save()

@@ -389,7 +389,7 @@ class RejectedPackageVisibilityTest(TestCase):
             name="mr-regular-pkg",
             journal=self.journal_mr,
             creator=self.mr_editor,
-            status=choices.PS_PREVIEW,
+            status=choices.PACKAGE_STATUS_PREVIEW,
         )
 
         # Pacote rejeitado de MR criado indevidamente por bn_editor

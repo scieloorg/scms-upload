@@ -14,7 +14,7 @@ AUTOMATIC_PUBLICATION_RULES = (
 # status após a validação, do mais favorável ao menos favorável à
 # continuidade do fluxo
 POS_VALIDATION_STATUS_ORDER = (
-    choices.PS_READY_TO_PREVIEW,
+    choices.PACKAGE_STATUS_READY_TO_PREVIEW,
     choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
     choices.PACKAGE_STATUS_PENDING_CORRECTION,
 )
@@ -92,7 +92,7 @@ def is_ready_for_system_decision(package, task_upload_workflow_publish_article):
     if not task_upload_workflow_publish_article:
         return False
     if package.status not in (
-        choices.PS_READY_TO_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PREVIEW,
         *choices.EDITORIAL_PENDING_STATUSES,
     ):
         return False
@@ -105,13 +105,13 @@ def is_ready_for_system_decision(package, task_upload_workflow_publish_article):
 
 def is_decision_to_publish(qa_decision):
     return qa_decision in (
-        choices.PS_READY_TO_PREVIEW,
-        choices.PS_READY_TO_PUBLISH,
+        choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PUBLISH,
     )
 
 
 def is_decision_to_depublish(qa_decision):
-    return qa_decision == choices.PS_DEPUBLISHED
+    return qa_decision == choices.PACKAGE_STATUS_DEPUBLISHED
 
 
 def requires_joint_publication_decision(package):

@@ -29,8 +29,8 @@ def test_approved_editorial_group_survives_qa_and_publication_retry(
     case.notice.save(update_fields=["article"])
     members = (case.original, case.notice)
     Package.objects.filter(pk__in=[member.pk for member in members]).update(
-        status=choices.PS_READY_TO_PUBLISH,
-        qa_decision=choices.PS_READY_TO_PUBLISH,
+        status=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+        qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
     )
     for member in members:
         member.refresh_from_db()
@@ -39,7 +39,7 @@ def test_approved_editorial_group_survives_qa_and_publication_retry(
             case.user, transport, website_kind="QA", api_data={}
         )["completed"]
         member.refresh_from_db()
-        assert member.status == choices.PS_READY_TO_PUBLISH
+        assert member.status == choices.PACKAGE_STATUS_READY_TO_PUBLISH
         assert member.qa_ws_status == choices.PUBLISHED
         member.validate_change_publication()
         if public_fails_once:
@@ -48,7 +48,7 @@ def test_approved_editorial_group_survives_qa_and_publication_retry(
                 case.user, transport, website_kind="PUBLIC", api_data={}
             )["completed"]
             member.refresh_from_db()
-            assert member.status == choices.PS_READY_TO_PUBLISH
+            assert member.status == choices.PACKAGE_STATUS_READY_TO_PUBLISH
             transport.return_value = {"result": "OK"}
         assert member.publish(
             case.user, transport, website_kind="PUBLIC", api_data={}
@@ -58,7 +58,7 @@ def test_approved_editorial_group_survives_qa_and_publication_retry(
     # Republishing QA must not revoke a completed group's approval either.
     case.original.update_publication_stage("QA", True)
     case.original.refresh_from_db()
-    assert case.original.status == choices.PS_PUBLISHED
+    assert case.original.status == choices.PACKAGE_STATUS_PUBLISHED
     case.original.validate_change_publication()
 
 
@@ -68,17 +68,17 @@ def test_qa_success_does_not_approve_an_editorial_member(
 ):
     case = editorial_pair
     Package.objects.filter(pk__in=[case.original.pk, case.notice.pk]).update(
-        status=choices.PS_READY_TO_PUBLISH,
-        qa_decision=choices.PS_READY_TO_PUBLISH,
+        status=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+        qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
     )
     field = "qa_decision" if missing_approval == "decision" else "status"
     Package.objects.filter(pk=case.original.pk).update(
-        **{field: choices.PS_PREVIEW}
+        **{field: choices.PACKAGE_STATUS_PREVIEW}
     )
     case.original.refresh_from_db()
     case.original.update_publication_stage("QA", True)
     case.original.refresh_from_db()
-    assert case.original.status == choices.PS_PREVIEW
+    assert case.original.status == choices.PACKAGE_STATUS_PREVIEW
     with pytest.raises(ValidationError):
         case.original.validate_change_publication()
 
@@ -88,12 +88,12 @@ def test_ordinary_qa_publication_keeps_existing_transition(report_scope):
     package.article = Article.objects.create(
         creator=package.creator, journal=package.journal
     )
-    package.status = choices.PS_READY_TO_PUBLISH
-    package.qa_decision = choices.PS_READY_TO_PUBLISH
+    package.status = choices.PACKAGE_STATUS_READY_TO_PUBLISH
+    package.qa_decision = choices.PACKAGE_STATUS_READY_TO_PUBLISH
     package.save()
     package.update_publication_stage("QA", True)
     package.refresh_from_db()
-    assert package.status == choices.PS_PREVIEW
+    assert package.status == choices.PACKAGE_STATUS_PREVIEW
     assert package.qa_ws_status == choices.PUBLISHED
 
 
@@ -243,12 +243,12 @@ def test_group_approval_includes_originals_connected_through_shared_notices(
 
     members = {case.original.pk, case.notice.pk, notice.pk, *(p.pk for p in originals)}
     Package.objects.filter(pk__in=members).update(
-        status=choices.PS_READY_TO_PUBLISH,
-        qa_decision=choices.PS_READY_TO_PUBLISH,
+        status=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+        qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
     )
     field = "qa_decision" if missing_approval == "decision" else "status"
     Package.objects.filter(pk=originals[-1].pk).update(
-        **{field: choices.PS_PREVIEW}
+        **{field: choices.PACKAGE_STATUS_PREVIEW}
     )
 
     for original in originals:
@@ -267,7 +267,7 @@ def test_group_approval_includes_originals_connected_through_shared_notices(
         ]
 
     Package.objects.filter(pk=originals[-1].pk).update(
-        **{field: choices.PS_READY_TO_PUBLISH}
+        **{field: choices.PACKAGE_STATUS_READY_TO_PUBLISH}
     )
     for original in originals:
         assert original.is_manual_publication_approved
@@ -278,8 +278,8 @@ def test_group_approval_includes_originals_connected_through_shared_notices(
     "previous_status",
     [
         choices.PACKAGE_STATUS_SUBMITTED,
-        choices.PS_PREVIEW,
-        choices.PS_PUBLISHED,
+        choices.PACKAGE_STATUS_PREVIEW,
+        choices.PACKAGE_STATUS_PUBLISHED,
     ],
 )
 def test_active_request_cannot_move_from_a_submission_in_progress(

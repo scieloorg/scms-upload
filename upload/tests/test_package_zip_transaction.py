@@ -89,7 +89,7 @@ def test_document_tracking_explains_pending_zip_extraction(client, settings):
 def test_rejected_submission_keeps_its_document_and_diagnostic(report_scope):
     scope = report_scope
     original = scope.package_1
-    original.status = choices.PS_PUBLISHED
+    original.status = choices.PACKAGE_STATUS_PUBLISHED
     original.public_ws_status = choices.PUBLISHED
     original.save(update_fields=["status", "public_ws_status"])
     submission = PackageZip.objects.create(creator=scope.company_user)
@@ -123,5 +123,5 @@ def test_rejected_submission_keeps_its_document_and_diagnostic(report_scope):
     enqueue.assert_not_called()
 
     original.refresh_from_db()
-    assert original.status == choices.PS_PUBLISHED
+    assert original.status == choices.PACKAGE_STATUS_PUBLISHED
     assert original.public_ws_status == choices.PUBLISHED

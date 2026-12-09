@@ -165,10 +165,10 @@ def get_package_action_buttons(
     if package.status in (
         choices.PACKAGE_STATUS_PENDING_CORRECTION,
         choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
-        choices.PS_PREVIEW,
-        choices.PS_READY_TO_PREVIEW,
-        choices.PS_READY_TO_PUBLISH,
-        choices.PS_PUBLISHED,
+        choices.PACKAGE_STATUS_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+        choices.PACKAGE_STATUS_PUBLISHED,
     ) and user_can_decide_package(user, package):
         buttons.append(
             button_class(

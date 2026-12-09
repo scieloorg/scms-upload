@@ -94,7 +94,7 @@ def _get_collections(collection_acron):
 # ):
 #     last_valid_pkg = controller.get_last_package(
 #         article_id=article_id,
-#         status=choices.PS_PUBLISHED,
+#         status=choices.PACKAGE_STATUS_PUBLISHED,
 #         category=choices.PC_SYSTEM_GENERATED,
 #     )
 #     last_valid_pkg_file_path = file_utils.get_file_absolute_path(
@@ -963,9 +963,9 @@ def task_republish_articles(
         _get_user(user_id, username)
 
         statuses = [
-            choices.PS_PREVIEW,
-            choices.PS_READY_TO_PREVIEW,
-            choices.PS_PUBLISHED,
+            choices.PACKAGE_STATUS_PREVIEW,
+            choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+            choices.PACKAGE_STATUS_PUBLISHED,
         ]
 
         pkg_filter = Q(status__in=statuses, issue__isnull=False)

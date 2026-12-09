@@ -149,7 +149,7 @@ def test_processing_uses_the_journal_collection_rule_and_ignores_global_rows(
 
     assert not package.can_publish_automatically
 
-    package.qa_decision = choices.PS_READY_TO_PUBLISH
+    package.qa_decision = choices.PACKAGE_STATUS_READY_TO_PUBLISH
 
     assert package.is_manual_publication_approved
     assert not package.can_publish_automatically

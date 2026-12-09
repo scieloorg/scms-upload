@@ -149,7 +149,7 @@ def test_received_replacement_keeps_identity_history_and_publication(
     old.status = (
         choices.PACKAGE_STATUS_UNEXPECTED
         if previous_state == "failed"
-        else choices.PS_PREVIEW
+        else choices.PACKAGE_STATUS_PREVIEW
     )
     old.document_root = old
     old.save()
@@ -232,7 +232,7 @@ def test_received_replacement_keeps_identity_history_and_publication(
             with pytest.raises(ValidationError):
                 prepare_change_requests(user, packages)
             old.refresh_from_db()
-            assert old.status == choices.PS_PREVIEW
+            assert old.status == choices.PACKAGE_STATUS_PREVIEW
             RequestArticleChange.objects.create(
                 creator=user, article=article, change_type=article_choices.RCT_ERRATUM
             )

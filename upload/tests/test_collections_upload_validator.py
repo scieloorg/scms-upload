@@ -100,7 +100,7 @@ def test_package_without_errors_is_published_automatically_in_strict_collection(
 
     assert (
         rules.get_pos_validation_status(package)
-        == choices.PS_READY_TO_PREVIEW
+        == choices.PACKAGE_STATUS_READY_TO_PREVIEW
     )
     assert rules.get_automatic_publication_collections(package) == [
         psi.collection,

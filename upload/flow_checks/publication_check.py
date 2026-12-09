@@ -44,8 +44,9 @@ def keeps_public_approval_after_qa(package):
     pacotes que dependem de decisão conjunta
     """
     return (
-        package.qa_decision == choices.PS_READY_TO_PUBLISH
-        and package.status in (choices.PS_READY_TO_PUBLISH, choices.PS_PUBLISHED)
+        package.qa_decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH
+        and package.status
+        in (choices.PACKAGE_STATUS_READY_TO_PUBLISH, choices.PACKAGE_STATUS_PUBLISHED)
         and bool(package.change_role or package.linked.exists())
     )
 
@@ -69,7 +70,9 @@ def get_publication_retry(package):
     if package.status not in choices.PUBLICATION_RETRY_STATUSES:
         return None
 
-    purpose = PUBLIC if package.status == choices.PS_READY_TO_PUBLISH else QA
+    purpose = (
+        PUBLIC if package.status == choices.PACKAGE_STATUS_READY_TO_PUBLISH else QA
+    )
     situation = package.publication_situation(purpose)
     if situation["state"] in (
         PUBLICATION_FAILED,

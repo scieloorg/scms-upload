@@ -85,10 +85,10 @@ from upload.utils import file_utils
 from upload.utils.zip_pkg import PkgZip
 
 PUBLICATION_STATES_ALLOWING_RESUBMISSION = (
-    choices.PS_READY_TO_PREVIEW,
-    choices.PS_PREVIEW,
-    choices.PS_READY_TO_PUBLISH,
-    choices.PS_PUBLISHED,
+    choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+    choices.PACKAGE_STATUS_PREVIEW,
+    choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+    choices.PACKAGE_STATUS_PUBLISHED,
 )
 DELEGATION_EVENT = "delegate_review"
 NEWER_DOCUMENT = _(
@@ -372,7 +372,7 @@ class Package(CommonControlField, ClusterableModel):
     status = models.CharField(
         _("Status"),
         max_length=32,
-        choices=choices.PACKAGE_STATUS,
+        choices=choices.PACKAGE_STATUS_CHOICES,
         default=choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
     )
     qa_decision = models.CharField(
@@ -957,7 +957,7 @@ class Package(CommonControlField, ClusterableModel):
         3. Decide o próximo status:
         - PACKAGE_STATUS_PENDING_CORRECTION: produtor de XML tem que corrigir
         - PACKAGE_STATUS_VALIDATED_WITH_ERRORS: analista pode reavaliar e solicitar correção ou aprovar para a próxima etapa
-        - PS_READY_TO_PREVIEW: sem problemas no pacote, será avaliada a apresentação
+        - PACKAGE_STATUS_READY_TO_PREVIEW: sem problemas no pacote, será avaliada a apresentação
 
         Retorna:
             None
@@ -1297,10 +1297,10 @@ class Package(CommonControlField, ClusterableModel):
     @property
     def is_change_group_approved(self):
         return not self.change_publication_packages.exclude(
-            qa_decision=choices.PS_READY_TO_PUBLISH,
+            qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
             status__in=(
-                choices.PS_READY_TO_PUBLISH,
-                choices.PS_PUBLISHED,
+                choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+                choices.PACKAGE_STATUS_PUBLISHED,
             ),
         ).exists()
 
@@ -1342,10 +1342,10 @@ class Package(CommonControlField, ClusterableModel):
         if self.requires_group_approval:
             return self.is_change_group_approved
         return (
-            self.qa_decision == choices.PS_READY_TO_PUBLISH
+            self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH
             and not self.linked.exclude(
-                status=choices.PS_READY_TO_PUBLISH,
-                qa_decision=choices.PS_READY_TO_PUBLISH,
+                status=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+                qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
             ).exists()
         )
 
@@ -1354,7 +1354,7 @@ class Package(CommonControlField, ClusterableModel):
         Coleções em que o pacote pode ser publicado no site público sem
         decisão manual, conforme as regras de cada coleção
         """
-        if self.qa_decision == choices.PS_READY_TO_PUBLISH:
+        if self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH:
             return []
         if flow_checks.requires_joint_publication_decision(self):
             return []
@@ -1638,7 +1638,7 @@ class Package(CommonControlField, ClusterableModel):
                 if not self.is_validation_finished:
                     raise ValidationError(_("Package validation has not finished."))
 
-                qa = self.qa_decision == choices.PS_READY_TO_PREVIEW
+                qa = self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
                 public_collections = None
                 if not qa:
                     # a aprovação manual respeita as regras de cada coleção
@@ -1663,7 +1663,7 @@ class Package(CommonControlField, ClusterableModel):
 
                 if not qa and flow_checks.requires_joint_publication_decision(self):
                     self.validate_change_publication(require_group_approval=False)
-                    self.status = choices.PS_READY_TO_PUBLISH
+                    self.status = choices.PACKAGE_STATUS_READY_TO_PUBLISH
                     self.save(update_fields=["status", "updated"])
 
                 public = not qa and self.is_manual_publication_approved
@@ -2032,9 +2032,9 @@ class Package(CommonControlField, ClusterableModel):
         if flow_checks.requires_qa_publication(
             qa, xml_changed
         ) and not flow_checks.is_editorial_pending(self.status):
-            new_status = choices.PS_READY_TO_PREVIEW
+            new_status = choices.PACKAGE_STATUS_READY_TO_PREVIEW
         if flow_checks.PUBLIC in websites:
-            new_status = choices.PS_READY_TO_PUBLISH
+            new_status = choices.PACKAGE_STATUS_READY_TO_PUBLISH
 
         return {
             "websites": websites,
@@ -2140,9 +2140,9 @@ class Package(CommonControlField, ClusterableModel):
                 break
 
         if attempt is None and self.status == (
-            choices.PS_READY_TO_PUBLISH
+            choices.PACKAGE_STATUS_READY_TO_PUBLISH
             if purpose == "PUBLIC"
-            else choices.PS_READY_TO_PREVIEW
+            else choices.PACKAGE_STATUS_READY_TO_PREVIEW
         ):
             state = PUBLICATION_QUEUED
 
@@ -2362,7 +2362,7 @@ class Package(CommonControlField, ClusterableModel):
                 self.qa_ws_status = status
                 self.qa_ws_pubdate = datetime.utcnow()
                 if flow_checks.should_mark_as_preview_after_qa(self):
-                    self.status = choices.PS_PREVIEW
+                    self.status = choices.PACKAGE_STATUS_PREVIEW
                 self.save()
                 if flow_checks.updates_article_status_on_qa(self):
                     for item in articles:
@@ -2372,7 +2372,7 @@ class Package(CommonControlField, ClusterableModel):
             elif website_kind == collection_choices.PUBLIC:
                 self.public_ws_status = status
                 self.public_ws_pubdate = datetime.utcnow()
-                self.status = choices.PS_PUBLISHED
+                self.status = choices.PACKAGE_STATUS_PUBLISHED
                 self.save()
                 for item in articles:
                     item.update_status(new_status=article_choices.AS_PUBLISHED)
@@ -3446,7 +3446,7 @@ class UploadValidator(CommonControlField):
             return blocking_error_status or choices.PACKAGE_STATUS_PENDING_CORRECTION
 
         if not package.has_errors:
-            return choices.PS_READY_TO_PREVIEW
+            return choices.PACKAGE_STATUS_READY_TO_PREVIEW
 
         if flow_checks.is_strict_publication_rule(self.publication_rule):
             return choices.PACKAGE_STATUS_PENDING_CORRECTION

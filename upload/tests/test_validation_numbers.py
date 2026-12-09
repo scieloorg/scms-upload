@@ -21,7 +21,7 @@ from upload.wagtail_hooks import UploadValidatorViewSet
         (
             [choices.VALIDATION_RESULT_SUCCESS] * 4,
             0,
-            choices.PS_READY_TO_PREVIEW,
+            choices.PACKAGE_STATUS_READY_TO_PREVIEW,
         ),
         (
             [choices.VALIDATION_RESULT_SUCCESS, choices.VALIDATION_RESULT_FAILURE],
@@ -74,7 +74,7 @@ def test_only_unsuccessful_package_validations_count_as_issues(
 def test_completed_review_summary_preserves_reaction_totals(legacy_numbers):
     user = get_user_model().objects.create_user(username="reviewer")
     package = Package.objects.create(
-        creator=user, status=choices.PS_PREVIEW
+        creator=user, status=choices.PACKAGE_STATUS_PREVIEW
     )
     UploadValidator.objects.create(creator=user)
     report = XMLErrorReport.objects.create(

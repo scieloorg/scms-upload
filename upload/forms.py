@@ -179,9 +179,9 @@ class PackageDecisionForm(CoreAdminModelForm):
         if user_can_act_on_package(self.for_user, PUBLISH_PACKAGE, self.instance):
             allowed_decisions.update(
                 (
-                    choices.PS_READY_TO_PREVIEW,
-                    choices.PS_READY_TO_PUBLISH,
-                    choices.PS_DEPUBLISHED,
+                    choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+                    choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+                    choices.PACKAGE_STATUS_DEPUBLISHED,
                 )
             )
 
@@ -190,7 +190,7 @@ class PackageDecisionForm(CoreAdminModelForm):
                 value,
                 (
                     _("Republish on QA website")
-                    if value == choices.PS_READY_TO_PREVIEW
+                    if value == choices.PACKAGE_STATUS_READY_TO_PREVIEW
                     and self.instance.qa_ws_status == choices.PUBLISHED
                     else label
                 ),
@@ -206,8 +206,8 @@ class PackageDecisionForm(CoreAdminModelForm):
         )
 
         if not self.for_user.is_superuser and decision in (
-            choices.PS_READY_TO_PREVIEW,
-            choices.PS_READY_TO_PUBLISH,
+            choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+            choices.PACKAGE_STATUS_READY_TO_PUBLISH,
         ):
             linked_queryset = scope_package_queryset(
                 linked_queryset, self.for_user, permission=PUBLISH_PACKAGE
@@ -216,8 +216,8 @@ class PackageDecisionForm(CoreAdminModelForm):
         if decision != choices.PACKAGE_STATUS_PENDING_CORRECTION:
             self.fields["correction_assignee"].disabled = True
         if decision not in (
-            choices.PS_READY_TO_PREVIEW,
-            choices.PS_READY_TO_PUBLISH,
+            choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+            choices.PACKAGE_STATUS_READY_TO_PUBLISH,
         ) or not user_can_act_on_package(self.for_user, PUBLISH_PACKAGE, self.instance):
             for field in (
                 "linked",

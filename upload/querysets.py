@@ -19,7 +19,7 @@ DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS = {
     choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION: choices.DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION,
     choices.PACKAGE_STATUS_UNEXPECTED: choices.DOCUMENT_WORK_STATUS_UNEXPECTED,
     choices.PACKAGE_STATUS_ARCHIVED: choices.DOCUMENT_WORK_STATUS_ARCHIVED,
-    choices.PS_DEPUBLISHED: choices.DOCUMENT_WORK_STATUS_DEPUBLISHED,
+    choices.PACKAGE_STATUS_DEPUBLISHED: choices.DOCUMENT_WORK_STATUS_DEPUBLISHED,
 }
 
 
@@ -127,7 +127,7 @@ def with_document_work_status(queryset):
                     Q(status=choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS)
                     | Q(Exists(findings))
                 )
-                & ~Q(qa_decision=choices.PS_READY_TO_PUBLISH),
+                & ~Q(qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH),
                 then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_ANALYSIS),
             ),
             When(
@@ -135,9 +135,9 @@ def with_document_work_status(queryset):
                 then=Value(choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION),
             ),
             When(
-                Q(status=choices.PS_PREVIEW)
+                Q(status=choices.PACKAGE_STATUS_PREVIEW)
                 & ~Q(public_ws_status=choices.PUBLISHED)
-                & ~Q(qa_decision=choices.PS_READY_TO_PUBLISH),
+                & ~Q(qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH),
                 then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_PUBLICATION_DECISION),
             ),
             default=Value(choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK),

@@ -206,7 +206,7 @@ def test_last_report_completion_determines_document_work(
     report_scope, client, report_factory, result_factory, answer, expected
 ):
     package = report_scope.package_1
-    package.status = choices.PS_PREVIEW
+    package.status = choices.PACKAGE_STATUS_PREVIEW
     package.qa_ws_status = choices.PUBLISHED
     package.save(update_fields=["status", "qa_ws_status"])
     first, last = [report_factory(XMLErrorReport) for _ in range(2)]

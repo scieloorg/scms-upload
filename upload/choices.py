@@ -53,32 +53,32 @@ PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION = "enqueued-for-validation"
 PACKAGE_STATUS_VALIDATED_WITH_ERRORS = "validated-with-errors"
 PACKAGE_STATUS_PENDING_CORRECTION = "pending-correction"
 PACKAGE_STATUS_UNEXPECTED = "unexpected"
-PS_READY_TO_PREVIEW = "ready-to-preview"
-PS_PREVIEW = "preview"
-PS_READY_TO_PUBLISH = "ready-to-publish"
-PS_PUBLISHED = "published"
-PS_DEPUBLISHED = "depublished"
+PACKAGE_STATUS_READY_TO_PREVIEW = "ready-to-preview"
+PACKAGE_STATUS_PREVIEW = "preview"
+PACKAGE_STATUS_READY_TO_PUBLISH = "ready-to-publish"
+PACKAGE_STATUS_PUBLISHED = "published"
+PACKAGE_STATUS_DEPUBLISHED = "depublished"
 PACKAGE_STATUS_ARCHIVED = "archived"
 
-PS_WIP = (
+PACKAGE_IN_PROGRESS_STATUSES = (
     PACKAGE_STATUS_SUBMITTED,
     PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
     PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
-    PS_READY_TO_PREVIEW,
-    PS_PREVIEW,
-    PS_READY_TO_PUBLISH,
+    PACKAGE_STATUS_READY_TO_PREVIEW,
+    PACKAGE_STATUS_PREVIEW,
+    PACKAGE_STATUS_READY_TO_PUBLISH,
 )
 
-PACKAGE_STATUS = (
+PACKAGE_STATUS_CHOICES = (
     (PACKAGE_STATUS_SUBMITTED, _("Submitted")),
     (PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION, _("Processing")),
     (PACKAGE_STATUS_VALIDATED_WITH_ERRORS, _("Validation issues found")),
     (PACKAGE_STATUS_PENDING_CORRECTION, _("Awaiting corrections")),
     (PACKAGE_STATUS_UNEXPECTED, _("Unexpected submission")),
-    (PS_READY_TO_PREVIEW, _("Publication on QA website authorized")),
-    (PS_PREVIEW, _("Published in QA")),
-    (PS_READY_TO_PUBLISH, _("Publication in Production authorized")),
-    (PS_PUBLISHED, _("Published in Production")),
+    (PACKAGE_STATUS_READY_TO_PREVIEW, _("Publication on QA website authorized")),
+    (PACKAGE_STATUS_PREVIEW, _("Published in QA")),
+    (PACKAGE_STATUS_READY_TO_PUBLISH, _("Publication in Production authorized")),
+    (PACKAGE_STATUS_PUBLISHED, _("Published in Production")),
     (PACKAGE_STATUS_ARCHIVED, _("Archived")),
 )
 
@@ -87,16 +87,16 @@ EDITORIAL_PENDING_STATUSES = (
     PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
 )
 PUBLICATION_RETRY_STATUSES = (
-    PS_READY_TO_PREVIEW,
-    PS_READY_TO_PUBLISH,
+    PACKAGE_STATUS_READY_TO_PREVIEW,
+    PACKAGE_STATUS_READY_TO_PUBLISH,
     *EDITORIAL_PENDING_STATUSES,
 )
 
 REVIEW_STATUSES = (
     PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
-    PS_PREVIEW,
+    PACKAGE_STATUS_PREVIEW,
 )
-PACKAGE_ARCHIVED_STATUSES = (PACKAGE_STATUS_ARCHIVED, PS_DEPUBLISHED)
+PACKAGE_ARCHIVED_STATUSES = (PACKAGE_STATUS_ARCHIVED, PACKAGE_STATUS_DEPUBLISHED)
 QUEUE_LABELS = (
     ("all", _("All")),
     ("mine", _("My pending tasks")),
@@ -145,10 +145,10 @@ CRITICAL_ERROR_DECISION = (
 )
 
 QA_DECISION = (
-    (PS_DEPUBLISHED, _("Depublish")),
+    (PACKAGE_STATUS_DEPUBLISHED, _("Depublish")),
     (PACKAGE_STATUS_PENDING_CORRECTION, _("Request correction")),
-    (PS_READY_TO_PREVIEW, _("Publish on QA website")),
-    (PS_READY_TO_PUBLISH, _("Publish in Production")),
+    (PACKAGE_STATUS_READY_TO_PREVIEW, _("Publish on QA website")),
+    (PACKAGE_STATUS_READY_TO_PUBLISH, _("Publish in Production")),
 )
 
 # Model Package, Field category

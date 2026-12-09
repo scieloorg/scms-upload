@@ -16,7 +16,7 @@ def package_double(**kwargs):
         numbers={"total_validations": 3},
         blocking_errors=0,
         critical_errors=0,
-        status=choices.PS_READY_TO_PREVIEW,
+        status=choices.PACKAGE_STATUS_READY_TO_PREVIEW,
         is_validation_finished=True,
         qa_decision=None,
         change_role=None,

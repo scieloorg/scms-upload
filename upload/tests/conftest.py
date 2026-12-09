@@ -92,7 +92,7 @@ def editorial_pair(report_scope):
     article = Article.objects.create(creator=user, journal=old.journal)
     old.article, old.name = article, "original"
     old.status, old.public_ws_status = (
-        choices.PS_PUBLISHED,
+        choices.PACKAGE_STATUS_PUBLISHED,
         choices.PUBLISHED,
     )
     old.document_root = old

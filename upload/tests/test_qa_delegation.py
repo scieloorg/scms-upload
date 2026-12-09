@@ -56,7 +56,7 @@ def quality_review_context(django_user_model):
     package = Package.objects.create(
         journal=journal,
         name="package",
-        status=choices.PS_PREVIEW,
+        status=choices.PACKAGE_STATUS_PREVIEW,
         creator=admin,
         analyst=memberships[ana.pk],
         assignee=ana,
@@ -77,7 +77,7 @@ pytestmark = pytest.mark.django_db
 @pytest.mark.parametrize(
     "status",
     [
-        choices.PS_PREVIEW,
+        choices.PACKAGE_STATUS_PREVIEW,
         choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
     ],
 )
@@ -140,9 +140,9 @@ def test_assignment_preserves_workflow_and_history(quality_review_context, statu
         "revoked",
         "inactive",
         choices.PACKAGE_STATUS_PENDING_CORRECTION,
-        choices.PS_READY_TO_PREVIEW,
-        choices.PS_READY_TO_PUBLISH,
-        choices.PS_PUBLISHED,
+        choices.PACKAGE_STATUS_READY_TO_PREVIEW,
+        choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+        choices.PACKAGE_STATUS_PUBLISHED,
         choices.PACKAGE_STATUS_ARCHIVED,
         choices.PACKAGE_STATUS_SUBMITTED,
     ],
@@ -252,7 +252,7 @@ def test_decision_form_protects_article_and_events(quality_review_context, forge
     )
 
     data = {
-        "qa_decision": choices.PS_READY_TO_PREVIEW,
+        "qa_decision": choices.PACKAGE_STATUS_READY_TO_PREVIEW,
         "order": package.order,
         "reviewer": ctx["bruno"].pk,
         "upload_proc_result-TOTAL_FORMS": "1",

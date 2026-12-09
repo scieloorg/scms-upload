@@ -241,7 +241,7 @@ def test_reciprocally_linked_packages_wait_for_both_publication_decisions(
             return_value=prepared_in(first, collection),
         ),
     ):
-        first.qa_decision = choices.PS_READY_TO_PUBLISH
+        first.qa_decision = choices.PACKAGE_STATUS_READY_TO_PUBLISH
         first.save()
         assert first.process_qa_decision(first.creator, task)
         task.apply_async.assert_not_called()
@@ -252,7 +252,7 @@ def test_reciprocally_linked_packages_wait_for_both_publication_decisions(
         first.update_publication_stage("QA", completed=True)
 
         assert not second.can_publish_automatically
-        second.qa_decision = choices.PS_READY_TO_PUBLISH
+        second.qa_decision = choices.PACKAGE_STATUS_READY_TO_PUBLISH
         second.save()
         assert second.process_qa_decision(second.creator, task)
 

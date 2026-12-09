@@ -44,7 +44,7 @@ def test_requires_correction():
         choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
     )
     assert not validation_check.requires_correction(
-        choices.PS_READY_TO_PREVIEW
+        choices.PACKAGE_STATUS_READY_TO_PREVIEW
     )
 
 
@@ -71,9 +71,9 @@ def test_requires_correction_for_critical_errors(critical_errors, decision, expe
         (
             [
                 choices.PACKAGE_STATUS_PENDING_CORRECTION,
-                choices.PS_READY_TO_PREVIEW,
+                choices.PACKAGE_STATUS_READY_TO_PREVIEW,
             ],
-            choices.PS_READY_TO_PREVIEW,
+            choices.PACKAGE_STATUS_READY_TO_PREVIEW,
         ),
         (
             [
@@ -106,7 +106,7 @@ def test_most_favorable_status(statuses, expected):
         (Mock(), {}, True),
         (None, {}, False),
         (Mock(), {"status": choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS}, True),
-        (Mock(), {"status": choices.PS_PUBLISHED}, False),
+        (Mock(), {"status": choices.PACKAGE_STATUS_PUBLISHED}, False),
         (Mock(), {"is_validation_finished": False}, False),
         (Mock(), {"numbers": {}}, False),
         (Mock(), {"blocking_errors": 1}, False),
@@ -119,15 +119,15 @@ def test_is_ready_for_system_decision(task, kwargs, expected):
 
 def test_qa_decisions():
     assert validation_check.is_decision_to_publish(
-        choices.PS_READY_TO_PREVIEW
+        choices.PACKAGE_STATUS_READY_TO_PREVIEW
     )
     assert validation_check.is_decision_to_publish(
-        choices.PS_READY_TO_PUBLISH
+        choices.PACKAGE_STATUS_READY_TO_PUBLISH
     )
     assert not validation_check.is_decision_to_publish(
         choices.PACKAGE_STATUS_PENDING_CORRECTION
     )
-    assert validation_check.is_decision_to_depublish(choices.PS_DEPUBLISHED)
+    assert validation_check.is_decision_to_depublish(choices.PACKAGE_STATUS_DEPUBLISHED)
 
 
 def test_requires_joint_publication_decision():
