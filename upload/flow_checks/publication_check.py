@@ -5,6 +5,11 @@ coleção.
 
 from upload import choices
 from upload.flow_checks.validation_check import is_editorial_pending
+from upload.publication_results import (
+    PUBLICATION_BLOCKED,
+    PUBLICATION_FAILED,
+    PUBLICATION_UNCONFIRMED,
+)
 
 QA = "QA"
 
@@ -58,3 +63,18 @@ def updates_article_status_on_qa(package):
 
 def is_publication_completed(response):
     return bool((response or {}).get("result") == "OK")
+
+
+def get_publication_retry(package):
+    if package.status not in choices.PUBLICATION_RETRY_STATUSES:
+        return None
+
+    purpose = PUBLIC if package.status == choices.PS_READY_TO_PUBLISH else QA
+    situation = package.publication_situation(purpose)
+    if situation["state"] in (
+        PUBLICATION_FAILED,
+        PUBLICATION_BLOCKED,
+        PUBLICATION_UNCONFIRMED,
+    ):
+        return purpose, situation
+    return None

@@ -5,12 +5,14 @@ import pytest
 from django.http import Http404
 from django.test import RequestFactory
 from django.urls import reverse
+from wagtail.admin.widgets import Button
 
 from collection.models import Collection
 from journal.models import Journal, JournalCollection, OfficialJournal
 from team.management.commands.create_user_groups import Command
 from team.models import CollectionTeamMember, JournalTeamMember, TeamRole
 from upload import choices
+from upload.admin_buttons import get_package_action_buttons
 from upload.models import Package, UploadProcResult
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
@@ -86,6 +88,9 @@ def test_publication_failure_and_retry_keep_authorization(
     assert package.publication_situation(purpose)["state"] == expected_state
     client.force_login(user)
     url = reverse("upload:retry_publication")
+    button_url = f"{url}?package_id={package.pk}"
+    buttons = get_package_action_buttons(user, package, Button)
+    assert button_url in {button.url for button in buttons}
 
     with patch(
         "upload.views.publication.task_upload_workflow_publish_article.apply_async"
@@ -103,6 +108,8 @@ def test_publication_failure_and_retry_keep_authorization(
     assert package.qa_decision == status
     assert package.public_ws_status == choices.UNRELEASED
     assert package.publication_situation(purpose)["state"] == "queued"
+    buttons = get_package_action_buttons(user, package, Button)
+    assert button_url not in {button.url for button in buttons}
     membership.is_active_member = False
     membership.save()
 

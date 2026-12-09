@@ -7,12 +7,12 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
-from upload.models import Package, UploadProcResult, choices
+from upload import choices
+from upload.flow_checks import get_publication_retry
+from upload.models import Package, UploadProcResult
 from upload.permissions import PUBLISH_PACKAGE, REPUBLISH_PACKAGE
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
-    PUBLICATION_BLOCKED,
-    PUBLICATION_FAILED,
     PUBLICATION_QUEUED,
     PUBLICATION_UNCONFIRMED,
 )
@@ -36,21 +36,14 @@ def retry_publication(request):
         pk=package_id,
     )
     destination = reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
-    purpose = "PUBLIC" if package.status == choices.PS_READY_TO_PUBLISH else "QA"
-    situation = package.publication_situation(purpose)
-    if (
-        package.status not in choices.PUBLICATION_RETRY_STATUSES
-        or situation["state"] not in (
-            PUBLICATION_FAILED,
-            PUBLICATION_BLOCKED,
-            PUBLICATION_UNCONFIRMED,
-        )
-    ):
+    retry = get_publication_retry(package)
+    if retry is None:
         messages.error(
             request, _("No failed publication attempt is available to retry.")
         )
         return redirect(destination)
 
+    purpose, situation = retry
     if request.method != "POST":
         return render(
             request,
