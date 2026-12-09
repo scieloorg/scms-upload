@@ -1,5 +1,5 @@
 import pytest
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 
 from upload import choices
@@ -256,6 +256,23 @@ def test_manual_finalization_waives_pending_reviews_after_declaring_correction(
     assert finding.updated_by == producer
     assert unanswered.updated_by is None
 
+    report_url = reverse("upload:xml_error_report", args=[report.pk])
+    detail = client.get(report_url)
+    assert detail.status_code == 200
+    assert not detail.context["can_respond"]
+    assert "Response waived" in detail.content.decode()
+    assert client.post(
+        report_url, {f"reaction_{finding.pk}": choices.ER_REACTION_NOT_TO_FIX}
+    ).status_code == 302
+    with pytest.raises(PermissionDenied):
+        report.save_responses({finding.pk: choices.ER_REACTION_NOT_TO_FIX}, producer)
+
+    overview = client.get(
+        reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
+    )
+    assert overview.context["pending_review_count"] == 0
+    assert overview.context["completed_review_count"] == 1
+    assert overview.context["waived_review_count"] == 2
 
 
 def test_manual_finalization_ignores_reports_outside_the_review(

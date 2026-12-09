@@ -121,6 +121,12 @@
                     <dt>{% trans "Review completed" %}</dt>
                     <dd>{{ completed_review_count }}</dd>
                 </div>
+                {% if waived_review_count %}
+                    <div>
+                        <dt>{% trans "Response waived" %}</dt>
+                        <dd>{{ waived_review_count }}</dd>
+                    </div>
+                {% endif %}
             </dl>
 
             {% if pending_review_count %}

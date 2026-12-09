@@ -370,6 +370,13 @@ def finish_deposit(request):
                     "to determine whether the document needs corrections or can proceed "
                     "with processing."
                 ),
+                "warning": (
+                    _(
+                        "Reports still pending will not require a response for this version."
+                    )
+                    if package.has_declared_xml_corrections
+                    else None
+                ),
                 "submit_label": _("Submit validation responses"),
                 "package": package,
                 "cancel_url": reverse(
