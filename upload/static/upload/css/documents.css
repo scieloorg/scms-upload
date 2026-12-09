@@ -1,3 +1,7 @@
+.w-drilldown__submenu .w-field--select {
+    max-width: 100%;
+}
+
 .document-queues {
     display: flex;
     flex-wrap: wrap;
