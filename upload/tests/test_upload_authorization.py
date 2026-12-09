@@ -234,6 +234,8 @@ class UploadJournalAuthorizationTest(TestCase):
         mock_check_package_is_expected.assert_not_called()
         mock_issue_checker_from_xmltree.assert_not_called()
 
+    # as coleções do pacote são testadas em test_reception_collections
+    @patch("upload.controller._identify_collections")
     @patch("upload.controller.UploadJournalDataChecker")
     @patch("upload.controller.pp.is_registered_xml_with_pre")
     @patch("upload.controller._check_package_is_expected")
@@ -246,6 +248,7 @@ class UploadJournalAuthorizationTest(TestCase):
         mock_check_package_is_expected,
         mock_is_registered_xml,
         mock_journal_checker_cls,
+        mock_identify_collections,
     ):
         mock_j_checker = MagicMock()
         mock_j_checker.check.side_effect = lambda resp: resp.update({"journal": self.journal_mr})
@@ -280,6 +283,8 @@ class UploadJournalAuthorizationTest(TestCase):
 
         self.assertEqual(resp_su.get("package_status"), choices.PS_ENQUEUED_FOR_VALIDATION)
 
+    # as coleções do pacote são testadas em test_reception_collections
+    @patch("upload.controller._identify_collections")
     @patch("upload.controller.UploadJournalDataChecker")
     @patch("upload.controller.pp.is_registered_xml_with_pre")
     @patch("upload.controller._check_package_is_expected")
@@ -292,6 +297,7 @@ class UploadJournalAuthorizationTest(TestCase):
         mock_check_package_is_expected,
         mock_is_registered_xml,
         mock_journal_checker_cls,
+        mock_identify_collections,
     ):
         mock_j_checker = MagicMock()
         mock_j_checker.check.side_effect = lambda resp: resp.update({"journal": self.journal_bn})
