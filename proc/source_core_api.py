@@ -26,7 +26,7 @@ from journal.models import (
 )
 from location.models import Location
 from pid_provider.models import PidProviderConfig
-from proc.exceptions import ProcBaseException
+from proc.exceptions import IssuePidMismatchError, ProcBaseException
 from proc.models import IssueProc, JournalProc
 from tracker import choices as tracker_choices
 from tracker.models import UnexpectedEvent
@@ -485,6 +485,7 @@ class IssueDataChecker(BaseDataChecker):
 
     def __init__(self, journal, publication_year, volume, suppl, number, user):
         super().__init__(user)
+        self.core_issue_errors = []
         self._journal = journal
         self.publication_year = publication_year
         self.volume = volume
@@ -510,7 +511,7 @@ class IssueDataChecker(BaseDataChecker):
         return cls(journal, publication_year, xml.volume, xml.suppl, xml.number, user)
 
     def is_local_or_remote(self, obj):
-        if not IssueProc.objects.filter(issue=obj).exists():
+        if not IssueProc.has_issue_pid(obj):
             return "remote"
         return "local"
     
@@ -526,15 +527,16 @@ class IssueDataChecker(BaseDataChecker):
     def fetch_from_core(self):
         """Consulta dados remotos de issue e atualiza os dados locais."""
         self.core_communication_error = False
+        self.core_issue_errors = []
         try:
-            fetch_and_create_issues(
+            self.core_issue_errors = fetch_and_create_issues(
                 self._journal,
                 self.publication_year,
                 self.volume,
                 self.suppl,
                 self.number,
                 self._user,
-            )
+            ) or []
         except FetchIssueDataException as e:
             self.core_communication_error = True
             logging.warning(f"Core API communication failure for issue: {e}")
@@ -555,7 +557,7 @@ class IssueDataChecker(BaseDataChecker):
         """
         issue = self.get_or_fetch(force_update)
 
-        if issue and IssueProc.objects.filter(issue=issue).exists():
+        if issue and IssueProc.has_issue_pid(issue):
             return issue
 
         raise IssueProc.DoesNotExist(
@@ -567,9 +569,14 @@ def fetch_and_create_issues(journal, pub_year, volume, suppl, number, user):
     """
     Busca dados de issues na API Core e cria/atualiza as entidades correspondentes.
     Agora com suporte a paginação para processar todos os resultados.
+
+    Returns:
+        lista das exceções de process_issue_result (ex.: IssuePidMismatchError,
+        quando o core não informa o PID do fascículo para alguma coleção)
     """
+    errors = []
     if not settings.ISSUE_API_URL:
-        return None
+        return errors
     if journal:
         issn_print = journal.official_journal.issn_print
         issn_electronic = journal.official_journal.issn_electronic
@@ -578,11 +585,15 @@ def fetch_and_create_issues(journal, pub_year, volume, suppl, number, user):
         for result in fetch_issue_data_with_pagination(
             issn_print=issn_print,
             issn_electronic=issn_electronic,
+            pub_year=pub_year,
             volume=volume,
+            suppl=suppl,
+            number=number,
         ):
             try:
                 process_issue_result(user, journal, result)
             except Exception as e:
+                errors.append(e)
                 logging.exception(e)
                 exc_type, exc_value, exc_traceback = sys.exc_info()
                 UnexpectedEvent.create(
@@ -593,28 +604,42 @@ def fetch_and_create_issues(journal, pub_year, volume, suppl, number, user):
                         "username": user.username,
                         "issn_print": issn_print,
                         "issn_electronic": issn_electronic,
+                        "pub_year": pub_year,
                         "volume": volume,
+                        "suppl": suppl,
+                        "number": number,
                         "data": result,
                     },
                 )
+    return errors
 
 
 def fetch_issue_data_with_pagination(
     issn_print=None,
     issn_electronic=None,
+    pub_year=None,
     volume=None,
+    suppl=None,
+    number=None,
 ):
     """
     Busca dados de issues na API Core com suporte a paginação.
     Retorna um gerador que yield cada resultado individualmente.
+
+    pub_year é enviado como from_publication_year e until_publication_year
+    (a API não tem filtro de ano exato); suppl é enviado como supplement.
     """
     # Parâmetros iniciais
     params = {
         "issn_print": issn_print,
         "issn_electronic": issn_electronic,
+        "from_publication_year": pub_year,
+        "until_publication_year": pub_year,
         "volume": volume,
+        "supplement": suppl,
+        "number": number,
     }
-    params = {k: v for k, v in params.items() if v}
+    params = {k: v for k, v in params.items() if v not in (None, "")}
 
     url = settings.ISSUE_API_URL
     if not url:
@@ -672,31 +697,118 @@ def process_issue_result(user, journal, result):
     if save:
         issue.save()
 
+    issue_pids = get_issue_pids_by_collection(result)
+    missing = []
+    conflicts = []
+    multiple = []
     for journal_proc in JournalProc.objects.filter(journal=journal):
-        try:
-            issue_proc = IssueProc.objects.get(
-                collection=journal_proc.collection, issue=issue
+        collection_acron = journal_proc.collection.acron
+        # o PID do fascículo é obtido do core; o Upload não o monta
+        pid = issue_pids.get(collection_acron)
+        if not pid:
+            missing.append(collection_acron)
+            continue
+        if journal_proc.pid and not pid.startswith(journal_proc.pid):
+            conflicts.append({
+                "collection": collection_acron,
+                "issue_proc_id": None,
+                "local_pid": None,
+                "core_pid": pid,
+            })
+            continue
+
+        # IssueProc do fascículo na coleção e IssueProc com o PID do core
+        issue_procs = {
+            item.id: item
+            for item in IssueProc.objects.filter(
+                Q(issue=issue) | Q(pid=pid),
+                collection=journal_proc.collection,
             )
-        except IssueProc.DoesNotExist:
-            issue_proc = IssueProc.create_from_journal_proc_and_issue(
+        }
+        if not issue_procs:
+            IssueProc.create_from_journal_proc_and_issue(
                 user,
                 journal_proc,
                 issue,
+                pid,
+            )
+            continue
+
+        if len(issue_procs) > 1:
+            # mais de um IssueProc (PID divergente e/ou PID do core em uso
+            # por outro Issue): a correção é feita no core
+            multiple.append({
+                "collection": collection_acron,
+                "core_pid": pid,
+                "issue_procs": [
+                    {
+                        "issue_proc_id": item.id,
+                        "local_pid": item.pid,
+                        "issue_id": item.issue_id,
+                    }
+                    for item in issue_procs.values()
+                ],
+            })
+            continue
+
+        issue_proc = list(issue_procs.values())[0]
+        if issue_proc.pid != pid:
+            # IssueProc com PID montado pelo Upload: não é alterado aqui
+            conflicts.append({
+                "collection": collection_acron,
+                "issue_proc_id": issue_proc.id,
+                "local_pid": issue_proc.pid,
+                "core_pid": pid,
+            })
+            continue
+
+        if issue_proc.issue_id and issue_proc.issue_id != issue.id:
+            # PID do core já usado por outro Issue (Issue duplicado)
+            multiple.append({
+                "collection": collection_acron,
+                "core_pid": pid,
+                "issue_procs": [{
+                    "issue_proc_id": issue_proc.id,
+                    "local_pid": issue_proc.pid,
+                    "issue_id": issue_proc.issue_id,
+                }],
+            })
+            continue
+
+        if issue_proc.issue_id != issue.id or issue_proc.journal_proc_id != journal_proc.id:
+            # IssueProc com o PID do core (ex.: migrado) sem vínculo completo
+            IssueProc.create_from_journal_proc_and_issue(
+                user,
+                journal_proc,
+                issue,
+                pid,
             )
 
+    if missing or conflicts or multiple:
+        raise IssuePidMismatchError(issue, missing, conflicts, multiple)
+
     # TODO: Processar campos adicionais da API de issues:
-    # - legacy_issue (array) - PIDs legados
     # - sections (array) - seções do issue
     # - issue_titles (array) - títulos específicos
     # - bibliographic_strips (array) - strips bibliográficas
     # - license (array) - licenças específicas do issue
 
 
+def get_issue_pids_by_collection(result):
+    """
+    Retorna {acron da coleção: PID do fascículo} a partir de legacy_issue
+    da API de fascículos do core.
+    Exemplo: [{"pid": "0044-596720230001", "collection": "scl"}]
+    """
+    return {
+        item["collection"]: item["pid"]
+        for item in result.get("legacy_issue") or []
+        if item.get("collection") and item.get("pid")
+    }
+
+
 # TODO FUTURO - Campos da API de Issues não processados ainda:
 # Os seguintes campos estão disponíveis na API de issues mas ainda não são processados:
-#
-# 1. legacy_issue: Array com PIDs legados para compatibilidade
-#    Exemplo: [{"pid": "0044-596720230001", "collection": "scl"}]
 #
 # 2. sections: Array de seções do issue com códigos e textos multilíngue
 #    Exemplo: [{"text": "Original Articles", "code": "AA670", "language": "en", ...}]

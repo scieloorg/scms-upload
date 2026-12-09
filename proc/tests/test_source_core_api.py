@@ -9,7 +9,7 @@ from collection.models import Collection, Language
 from journal.models import Journal, OfficialJournal
 from issue.models import Issue
 from proc.models import JournalProc, IssueProc
-from proc.exceptions import ProcBaseException
+from proc.exceptions import IssuePidMismatchError, ProcBaseException
 from proc.source_core_api import (
     BaseDataChecker,
     FetchIssueDataException,
@@ -22,6 +22,7 @@ from proc.source_core_api import (
     fetch_and_create_journal,
     fetch_issue_data_with_pagination,
     fetch_journal_data_with_pagination,
+    get_issue_pids_by_collection,
     process_issue_result,
     process_journal_result,
 )
@@ -183,6 +184,39 @@ class TestJournalDataChecker(TestCase):
         self.assertTrue(self.checker.core_communication_error)
 
 
+class TestFetchIssueDataWithPagination(TestCase):
+    """Testes para os parâmetros enviados na busca de issues."""
+
+    @patch("proc.source_core_api.fetch_data")
+    @patch("proc.source_core_api.settings")
+    def test_sends_pub_year_volume_suppl_number_params(self, mock_settings, mock_fetch_data):
+        mock_settings.ISSUE_API_URL = "http://core.scielo.org/api/v1/issue/"
+        mock_fetch_data.return_value = {"next": None, "results": [{"id": 1}]}
+
+        results = list(
+            fetch_issue_data_with_pagination(
+                issn_print="1111-2222",
+                issn_electronic=None,
+                pub_year=2024,
+                volume="10",
+                suppl="",
+                number="1",
+            )
+        )
+
+        self.assertEqual(results, [{"id": 1}])
+        self.assertEqual(
+            mock_fetch_data.call_args.kwargs["params"],
+            {
+                "issn_print": "1111-2222",
+                "from_publication_year": 2024,
+                "until_publication_year": 2024,
+                "volume": "10",
+                "number": "1",
+            },
+        )
+
+
 class TestFetchJournalDataWithPagination(TestCase):
     """Testes para a busca de periódicos com paginação."""
 
@@ -316,38 +350,38 @@ class TestIssueDataChecker(TestCase):
             user=self.user,
         )
 
-    @patch("proc.source_core_api.IssueProc.objects.filter")
+    @patch("proc.source_core_api.IssueProc.has_issue_pid")
     def test_is_local_or_remote_returns_true_when_proc_exists(self, mock_proc_filter):
         
-        mock_proc_filter.return_value.exists.return_value = True
+        mock_proc_filter.return_value = True
         issue = MagicMock()
 
         self.assertEqual("local", self.checker.is_local_or_remote(issue))
 
-    @patch("proc.source_core_api.IssueProc.objects.filter")
+    @patch("proc.source_core_api.IssueProc.has_issue_pid")
     def test_is_local_or_remote_returns_false_when_proc_does_not_exist(self, mock_proc_filter):
-        mock_proc_filter.return_value.exists.return_value = False
+        mock_proc_filter.return_value = False
         issue = MagicMock()
 
         self.assertEqual("remote", self.checker.is_local_or_remote(issue))
 
     @patch.object(IssueDataChecker, "get_or_fetch")
-    @patch("proc.source_core_api.IssueProc.objects.filter")
+    @patch("proc.source_core_api.IssueProc.has_issue_pid")
     def test_ensure_proc_exists_success(self, mock_proc_filter, mock_get_or_fetch):
         mock_issue = MagicMock()
         mock_get_or_fetch.return_value = mock_issue
-        mock_proc_filter.return_value.exists.return_value = True
+        mock_proc_filter.return_value = True
 
         result = self.checker.ensure_proc_exists(force_update=False)
 
         self.assertEqual(result, mock_issue)
 
     @patch.object(IssueDataChecker, "get_or_fetch")
-    @patch("proc.source_core_api.IssueProc.objects.filter")
+    @patch("proc.source_core_api.IssueProc.has_issue_pid")
     def test_ensure_proc_exists_raises_does_not_exist(self, mock_proc_filter, mock_get_or_fetch):
         mock_issue = MagicMock()
         mock_get_or_fetch.return_value = mock_issue
-        mock_proc_filter.return_value.exists.return_value = False
+        mock_proc_filter.return_value = False
 
         with self.assertRaises(IssueProc.DoesNotExist):
             self.checker.ensure_proc_exists(force_update=False)
@@ -401,6 +435,8 @@ class TestFetchAndProcessIssues(TestCase):
 
         mock_journal_proc = MagicMock()
         mock_journal_proc.collection = MagicMock()
+        mock_journal_proc.collection.acron = "scl"
+        mock_journal_proc.pid = "1234-5678"
         mock_journal_proc_filter.return_value = [mock_journal_proc]
 
         result_data = {
@@ -410,12 +446,13 @@ class TestFetchAndProcessIssues(TestCase):
             "year": 2024,
             "order": 1,
             "issue_pid_suffix": "v10n1",
+            "legacy_issue": [{"pid": "1234-567820240001", "collection": "scl"}],
             "season": "Jan-Mar",
             "month": "1",
         }
 
-        with patch("proc.source_core_api.IssueProc.objects.get") as mock_issue_proc_get:
-            mock_issue_proc_get.side_effect = IssueProc.DoesNotExist
+        with patch("proc.source_core_api.IssueProc.objects.filter") as mock_issue_proc_filter:
+            mock_issue_proc_filter.return_value = []
             with patch("proc.source_core_api.IssueProc.create_from_journal_proc_and_issue") as mock_create_issue_proc:
                 process_issue_result(self.user, self.journal, result_data)
 
@@ -423,7 +460,7 @@ class TestFetchAndProcessIssues(TestCase):
                 self.assertEqual(mock_issue.month, "1")
                 mock_issue.save.assert_called_once()
                 mock_create_issue_proc.assert_called_once_with(
-                    self.user, mock_journal_proc, mock_issue
+                    self.user, mock_journal_proc, mock_issue, "1234-567820240001"
                 )
 
     @patch("proc.source_core_api.Issue.create_or_update")
@@ -438,6 +475,8 @@ class TestFetchAndProcessIssues(TestCase):
 
         mock_journal_proc = MagicMock()
         mock_journal_proc.collection = MagicMock()
+        mock_journal_proc.collection.acron = "scl"
+        mock_journal_proc.pid = "1234-5678"
         mock_journal_proc_filter.return_value = [mock_journal_proc]
 
         result_data = {
@@ -447,17 +486,63 @@ class TestFetchAndProcessIssues(TestCase):
             "year": 2024,
             "order": 1,
             "issue_pid_suffix": "v10n1",
+            "legacy_issue": [{"pid": "1234-567820240001", "collection": "scl"}],
         }
 
-        with patch("proc.source_core_api.IssueProc.objects.get") as mock_issue_proc_get:
-            mock_issue_proc_get.side_effect = IssueProc.DoesNotExist
+        with patch("proc.source_core_api.IssueProc.objects.filter") as mock_issue_proc_filter:
+            mock_issue_proc_filter.return_value = []
             with patch("proc.source_core_api.IssueProc.create_from_journal_proc_and_issue") as mock_create_issue_proc:
                 process_issue_result(self.user, self.journal, result_data)
 
                 mock_issue.save.assert_not_called()
                 mock_create_issue_proc.assert_called_once_with(
-                    self.user, mock_journal_proc, mock_issue
+                    self.user, mock_journal_proc, mock_issue, "1234-567820240001"
                 )
+
+    @patch("proc.source_core_api.Issue.create_or_update")
+    @patch("proc.source_core_api.JournalProc.objects.filter")
+    def test_process_issue_result_raises_when_core_has_no_pid_for_collection(
+        self, mock_journal_proc_filter, mock_issue_get_or_create
+    ):
+        # o PID do fascículo não é montado pelo Upload: sem legacy_issue para
+        # a coleção, o IssueProc não é criado e a exceção é levantada
+        mock_issue = MagicMock()
+        mock_issue_get_or_create.return_value = mock_issue
+
+        mock_journal_proc = MagicMock()
+        mock_journal_proc.collection.acron = "scl"
+        mock_journal_proc.pid = "1234-5678"
+        mock_journal_proc_filter.return_value = [mock_journal_proc]
+
+        result_data = {
+            "volume": "10",
+            "number": "1",
+            "year": 2024,
+            "issue_pid_suffix": "0001",
+            "legacy_issue": [{"pid": "1234-567820240001", "collection": "arg"}],
+        }
+
+        with patch("proc.source_core_api.IssueProc.objects.filter") as mock_issue_proc_filter:
+            mock_issue_proc_filter.return_value = []
+            with patch("proc.source_core_api.IssueProc.create_from_journal_proc_and_issue") as mock_create_issue_proc:
+                with self.assertRaises(IssuePidMismatchError) as ctx:
+                    process_issue_result(self.user, self.journal, result_data)
+                mock_create_issue_proc.assert_not_called()
+                self.assertEqual(ctx.exception.missing_collections, ["scl"])
+
+    def test_get_issue_pids_by_collection(self):
+        result = {
+            "legacy_issue": [
+                {"pid": "1234-567820240001", "collection": "scl"},
+                {"pid": "4321-876520240001", "collection": "arg"},
+                {"pid": None, "collection": "mex"},
+            ]
+        }
+        self.assertEqual(
+            get_issue_pids_by_collection(result),
+            {"scl": "1234-567820240001", "arg": "4321-876520240001"},
+        )
+        self.assertEqual(get_issue_pids_by_collection({}), {})
 
 
 if __name__ == "__main__":

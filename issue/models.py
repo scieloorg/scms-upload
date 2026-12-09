@@ -188,7 +188,8 @@ class Issue(CommonControlField, IssuePublicationDate):
             self.number = number
             self.publication_year = publication_year
             self.order = order or self.order or self.generate_order()
-            self.issue_pid_suffix = issue_pid_suffix or self.issue_pid_suffix or self.generate_issue_pid_suffix()
+            # issue_pid_suffix vem do core (ou do site clássico); o Upload não o gera
+            self.issue_pid_suffix = issue_pid_suffix or self.issue_pid_suffix
             self.is_continuous_publishing_model = is_continuous_publishing_model
             self.total_documents = total_documents
             if self.creator_id:
@@ -245,9 +246,6 @@ class Issue(CommonControlField, IssuePublicationDate):
             issue_pid_suffix,
         )
         return obj
-
-    def generate_issue_pid_suffix(self):
-        return str(self.generate_order()).zfill(4)
 
     def generate_order_supplement(self, suppl_start=1000):
         suppl_val = _get_digits(self.supplement)
