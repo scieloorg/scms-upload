@@ -246,7 +246,7 @@ class PackageScopingTest(TestCase):
         finish_deposit.assert_called_once()
 
     def test_archive_package_requires_post_confirmation(self):
-        self.package_1.status = choices.PS_UNEXPECTED
+        self.package_1.status = choices.PACKAGE_STATUS_UNEXPECTED
         self.package_1.save(update_fields=["status"])
         self.client.force_login(self.superuser)
         url = reverse("upload:archive_package")
@@ -255,7 +255,7 @@ class PackageScopingTest(TestCase):
         self.package_1.refresh_from_db()
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(self.package_1.status, choices.PS_UNEXPECTED)
+        self.assertEqual(self.package_1.status, choices.PACKAGE_STATUS_UNEXPECTED)
 
         response = self.client.post(url, {"package_id": self.package_1.pk})
         self.package_1.refresh_from_db()
@@ -548,7 +548,9 @@ class PackageScopingTest(TestCase):
         ):
             with self.subTest(field=field):
                 form = self.correction_form(
-                    self.analyst_user, self.analyst_user, choices.PS_READY_TO_PUBLISH
+                    self.analyst_user,
+                    self.analyst_user,
+                    choices.PS_READY_TO_PUBLISH,
                 )
                 form.data[field] = value
 
@@ -887,7 +889,9 @@ class PackageScopingTest(TestCase):
 
         self.package_1.status = choices.PS_ARCHIVED
         self.package_1.save()
-        response = self.client.get(url, {"status": choices.DOCUMENT_WORK_STATUS_ARCHIVED})
+        response = self.client.get(
+            url, {"status": choices.DOCUMENT_WORK_STATUS_ARCHIVED}
+        )
 
         self.assertEqual(list(response.context["object_list"]), [self.package_1])
         self.assertNotIn(self.package_2, response.context["object_list"])

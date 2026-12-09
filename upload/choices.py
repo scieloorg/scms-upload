@@ -48,11 +48,11 @@ PUBLICATION_FAILURE_GUIDANCE = {
     "qa_required": _("Review the QA result before trying to publish in Production."),
 }
 
-PS_SUBMITTED = "submitted"
-PS_ENQUEUED_FOR_VALIDATION = "enqueued-for-validation"
+PACKAGE_STATUS_SUBMITTED = "submitted"
+PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION = "enqueued-for-validation"
 PS_VALIDATED_WITH_ERRORS = "validated-with-errors"
 PS_PENDING_CORRECTION = "pending-correction"
-PS_UNEXPECTED = "unexpected"
+PACKAGE_STATUS_UNEXPECTED = "unexpected"
 PS_READY_TO_PREVIEW = "ready-to-preview"
 PS_PREVIEW = "preview"
 PS_READY_TO_PUBLISH = "ready-to-publish"
@@ -61,8 +61,8 @@ PS_DEPUBLISHED = "depublished"
 PS_ARCHIVED = "archived"
 
 PS_WIP = (
-    PS_SUBMITTED,
-    PS_ENQUEUED_FOR_VALIDATION,
+    PACKAGE_STATUS_SUBMITTED,
+    PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
     PS_VALIDATED_WITH_ERRORS,
     PS_READY_TO_PREVIEW,
     PS_PREVIEW,
@@ -70,11 +70,11 @@ PS_WIP = (
 )
 
 PACKAGE_STATUS = (
-    (PS_SUBMITTED, _("Submitted")),
-    (PS_ENQUEUED_FOR_VALIDATION, _("Processing")),
+    (PACKAGE_STATUS_SUBMITTED, _("Submitted")),
+    (PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION, _("Processing")),
     (PS_VALIDATED_WITH_ERRORS, _("Validation issues found")),
     (PS_PENDING_CORRECTION, _("Awaiting corrections")),
-    (PS_UNEXPECTED, _("Unexpected submission")),
+    (PACKAGE_STATUS_UNEXPECTED, _("Unexpected submission")),
     (PS_READY_TO_PREVIEW, _("Publication on QA website authorized")),
     (PS_PREVIEW, _("Published in QA")),
     (PS_READY_TO_PUBLISH, _("Publication in Production authorized")),

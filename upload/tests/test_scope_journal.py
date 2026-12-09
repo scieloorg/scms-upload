@@ -41,7 +41,7 @@ def test_permissions_and_reception_follow_the_same_journal(
         journal=scope.journal_1 if source == "package" else None,
         issue=issue if source != "article" else None,
         article=article,
-        status=choices.PS_SUBMITTED,
+        status=choices.PACKAGE_STATUS_SUBMITTED,
     )
     expected_journal = scope.journal_1 if expected_scope else scope.journal_2
 

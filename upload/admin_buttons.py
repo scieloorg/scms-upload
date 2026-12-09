@@ -116,7 +116,12 @@ def get_package_action_buttons(
             get_scoped_package_queryset(user)
             .filter(name=package.name)
             .exclude(pk=package.pk)
-            .exclude(status__in=(choices.PS_UNEXPECTED, choices.PS_ARCHIVED))
+            .exclude(
+                status__in=(
+                    choices.PACKAGE_STATUS_UNEXPECTED,
+                    choices.PS_ARCHIVED,
+                )
+            )
         )
         if package.article_id:
             originals = originals.filter(article_id=package.article_id)
@@ -191,7 +196,7 @@ def get_package_action_buttons(
             )
         )
 
-    if package.status == choices.PS_UNEXPECTED and user.has_perm(
+    if package.status == choices.PACKAGE_STATUS_UNEXPECTED and user.has_perm(
         "upload.change_package"
     ):
         buttons.append(

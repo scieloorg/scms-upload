@@ -144,7 +144,7 @@ def test_assignment_preserves_workflow_and_history(quality_review_context, statu
         choices.PS_READY_TO_PUBLISH,
         choices.PS_PUBLISHED,
         choices.PS_ARCHIVED,
-        choices.PS_SUBMITTED,
+        choices.PACKAGE_STATUS_SUBMITTED,
     ],
 )
 def test_service_enforces_scope_permission_status(quality_review_context, restriction):

@@ -18,7 +18,11 @@ from upload.wagtail_hooks import UploadValidatorViewSet
 @pytest.mark.parametrize(
     "statuses, expected_issues, expected_status",
     [
-        ([choices.VALIDATION_RESULT_SUCCESS] * 4, 0, choices.PS_READY_TO_PREVIEW),
+        (
+            [choices.VALIDATION_RESULT_SUCCESS] * 4,
+            0,
+            choices.PS_READY_TO_PREVIEW,
+        ),
         (
             [choices.VALIDATION_RESULT_SUCCESS, choices.VALIDATION_RESULT_FAILURE],
             1,
@@ -39,7 +43,7 @@ from upload.wagtail_hooks import UploadValidatorViewSet
             1,
             choices.PS_PENDING_CORRECTION,
         ),
-        ([], 0, choices.PS_ENQUEUED_FOR_VALIDATION),
+        ([], 0, choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION),
     ],
 )
 def test_only_unsuccessful_package_validations_count_as_issues(
@@ -69,7 +73,9 @@ def test_only_unsuccessful_package_validations_count_as_issues(
 @pytest.mark.parametrize("legacy_numbers", [False, True])
 def test_completed_review_summary_preserves_reaction_totals(legacy_numbers):
     user = get_user_model().objects.create_user(username="reviewer")
-    package = Package.objects.create(creator=user, status=choices.PS_PREVIEW)
+    package = Package.objects.create(
+        creator=user, status=choices.PS_PREVIEW
+    )
     UploadValidator.objects.create(creator=user)
     report = XMLErrorReport.objects.create(
         package=package,

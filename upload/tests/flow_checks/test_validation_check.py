@@ -37,9 +37,15 @@ def test_publication_rules():
 
 
 def test_requires_correction():
-    assert validation_check.requires_correction(choices.PS_PENDING_CORRECTION)
-    assert not validation_check.requires_correction(choices.PS_VALIDATED_WITH_ERRORS)
-    assert not validation_check.requires_correction(choices.PS_READY_TO_PREVIEW)
+    assert validation_check.requires_correction(
+        choices.PS_PENDING_CORRECTION
+    )
+    assert not validation_check.requires_correction(
+        choices.PS_VALIDATED_WITH_ERRORS
+    )
+    assert not validation_check.requires_correction(
+        choices.PS_READY_TO_PREVIEW
+    )
 
 
 @pytest.mark.parametrize(
@@ -63,17 +69,29 @@ def test_requires_correction_for_critical_errors(critical_errors, decision, expe
     "statuses, expected",
     [
         (
-            [choices.PS_PENDING_CORRECTION, choices.PS_READY_TO_PREVIEW],
+            [
+                choices.PS_PENDING_CORRECTION,
+                choices.PS_READY_TO_PREVIEW,
+            ],
             choices.PS_READY_TO_PREVIEW,
         ),
         (
-            [choices.PS_PENDING_CORRECTION, choices.PS_VALIDATED_WITH_ERRORS],
+            [
+                choices.PS_PENDING_CORRECTION,
+                choices.PS_VALIDATED_WITH_ERRORS,
+            ],
             choices.PS_VALIDATED_WITH_ERRORS,
         ),
-        ([choices.PS_PENDING_CORRECTION], choices.PS_PENDING_CORRECTION),
         (
-            [choices.PS_ENQUEUED_FOR_VALIDATION, choices.PS_ENQUEUED_FOR_VALIDATION],
-            choices.PS_ENQUEUED_FOR_VALIDATION,
+            [choices.PS_PENDING_CORRECTION],
+            choices.PS_PENDING_CORRECTION,
+        ),
+        (
+            [
+                choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
+                choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
+            ],
+            choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
         ),
         ([], None),
     ],
@@ -100,9 +118,15 @@ def test_is_ready_for_system_decision(task, kwargs, expected):
 
 
 def test_qa_decisions():
-    assert validation_check.is_decision_to_publish(choices.PS_READY_TO_PREVIEW)
-    assert validation_check.is_decision_to_publish(choices.PS_READY_TO_PUBLISH)
-    assert not validation_check.is_decision_to_publish(choices.PS_PENDING_CORRECTION)
+    assert validation_check.is_decision_to_publish(
+        choices.PS_READY_TO_PREVIEW
+    )
+    assert validation_check.is_decision_to_publish(
+        choices.PS_READY_TO_PUBLISH
+    )
+    assert not validation_check.is_decision_to_publish(
+        choices.PS_PENDING_CORRECTION
+    )
     assert validation_check.is_decision_to_depublish(choices.PS_DEPUBLISHED)
 
 

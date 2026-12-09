@@ -53,7 +53,7 @@ def test_resubmission_selects_previous_record_and_archives_only_that_attempt(
     assert previous.document_root_id == previous.pk
     assert previous.status == choices.PS_ARCHIVED
     assert older.status == choices.PS_PENDING_CORRECTION
-    assert current.status == choices.PS_ENQUEUED_FOR_VALIDATION
+    assert current.status == choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION
 
 
 @pytest.mark.django_db
@@ -147,7 +147,9 @@ def test_received_replacement_keeps_identity_history_and_publication(
         choices.PUBLISHED if previous_state == "public" else choices.UNRELEASED
     )
     old.status = (
-        choices.PS_UNEXPECTED if previous_state == "failed" else choices.PS_PREVIEW
+        choices.PACKAGE_STATUS_UNEXPECTED
+        if previous_state == "failed"
+        else choices.PS_PREVIEW
     )
     old.document_root = old
     old.save()
@@ -216,7 +218,7 @@ def test_received_replacement_keeps_identity_history_and_publication(
             "v2": article.pid_v2,
             "journal": journal,
             "issue": issue,
-            "package_status": choices.PS_ENQUEUED_FOR_VALIDATION,
+            "package_status": choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
         }
         _check_package_is_expected(response, package, "original", article, user)
         return response

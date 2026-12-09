@@ -373,7 +373,7 @@ class Package(CommonControlField, ClusterableModel):
         _("Status"),
         max_length=32,
         choices=choices.PACKAGE_STATUS,
-        default=choices.PS_ENQUEUED_FOR_VALIDATION,
+        default=choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
     )
     qa_decision = models.CharField(
         _("Quality analysis decision"),
@@ -840,7 +840,7 @@ class Package(CommonControlField, ClusterableModel):
 
     @property
     def has_interrupted_reception(self):
-        if self.status == choices.PS_UNEXPECTED:
+        if self.status == choices.PACKAGE_STATUS_UNEXPECTED:
             return True
         return (
             self.status == choices.PS_PENDING_CORRECTION
@@ -891,7 +891,12 @@ class Package(CommonControlField, ClusterableModel):
             .filter(
                 Q(created__gt=self.created) | Q(created=self.created, pk__gt=self.pk)
             )
-            .exclude(status__in=(choices.PS_UNEXPECTED, choices.PS_ARCHIVED))
+            .exclude(
+                status__in=(
+                    choices.PACKAGE_STATUS_UNEXPECTED,
+                    choices.PS_ARCHIVED,
+                )
+            )
             .exists()
         )
 
@@ -926,7 +931,9 @@ class Package(CommonControlField, ClusterableModel):
         self.save(update_fields=["previous_package", "document_root"])
 
         if previous:
-            Package.objects.filter(pk=previous.pk).update(status=choices.PS_ARCHIVED)
+            Package.objects.filter(pk=previous.pk).update(
+                status=choices.PS_ARCHIVED
+            )
 
     def add_order(self, xml_order=None, xml_fpage=None):
         try:
@@ -1291,7 +1298,10 @@ class Package(CommonControlField, ClusterableModel):
     def is_change_group_approved(self):
         return not self.change_publication_packages.exclude(
             qa_decision=choices.PS_READY_TO_PUBLISH,
-            status__in=(choices.PS_READY_TO_PUBLISH, choices.PS_PUBLISHED),
+            status__in=(
+                choices.PS_READY_TO_PUBLISH,
+                choices.PS_PUBLISHED,
+            ),
         ).exists()
 
     def validate_change_publication(self, require_group_approval=True):
@@ -3430,7 +3440,7 @@ class UploadValidator(CommonControlField):
 
     def get_pos_validation_status(self, package, blocking_error_status=None):
         if not flow_checks.has_validation_results(package):
-            return choices.PS_ENQUEUED_FOR_VALIDATION
+            return choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION
 
         if flow_checks.has_blocking_errors(package):
             return blocking_error_status or choices.PS_PENDING_CORRECTION

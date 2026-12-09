@@ -15,9 +15,9 @@ from upload import choices, flow_checks
 from upload.permissions import ACCESS_PACKAGES
 
 DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS = {
-    choices.PS_SUBMITTED: choices.DOCUMENT_WORK_STATUS_SUBMITTED,
-    choices.PS_ENQUEUED_FOR_VALIDATION: choices.DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION,
-    choices.PS_UNEXPECTED: choices.DOCUMENT_WORK_STATUS_UNEXPECTED,
+    choices.PACKAGE_STATUS_SUBMITTED: choices.DOCUMENT_WORK_STATUS_SUBMITTED,
+    choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION: choices.DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION,
+    choices.PACKAGE_STATUS_UNEXPECTED: choices.DOCUMENT_WORK_STATUS_UNEXPECTED,
     choices.PS_ARCHIVED: choices.DOCUMENT_WORK_STATUS_ARCHIVED,
     choices.PS_DEPUBLISHED: choices.DOCUMENT_WORK_STATUS_DEPUBLISHED,
 }
@@ -48,7 +48,7 @@ def scope_package_queryset(qs, user, permission=None):
 
     own_unexpected_q = Q(
         creator=user,
-        status=choices.PS_UNEXPECTED,
+        status=choices.PACKAGE_STATUS_UNEXPECTED,
     )
 
     membership = get_user_membership_ids(user)
@@ -63,7 +63,7 @@ def scope_package_queryset(qs, user, permission=None):
     )
 
     own_q = Q(creator=user) & (
-        Q(journal__isnull=True) | scope_q | Q(status=choices.PS_UNEXPECTED)
+        Q(journal__isnull=True) | scope_q | Q(status=choices.PACKAGE_STATUS_UNEXPECTED)
     )
     responsible_q = own_q | (Q(assignee=user) & scope_q)
     if membership["company_list_ids"]:

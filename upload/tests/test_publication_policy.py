@@ -32,7 +32,7 @@ def validated_package(admin_user):
         creator=admin_user,
         article=article,
         sps_pkg=sps_pkg,
-        status=choices.PS_ENQUEUED_FOR_VALIDATION,
+        status=choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
     )
 
 

@@ -50,21 +50,33 @@ def test_status_is_the_most_favorable_among_the_collections():
     rules, scl, psi, arg = _rules()
     package = _package()
 
-    assert psi.get_pos_validation_status(package) == choices.PS_PENDING_CORRECTION
-    assert scl.get_pos_validation_status(package) == choices.PS_VALIDATED_WITH_ERRORS
-    assert rules.get_pos_validation_status(package) == choices.PS_VALIDATED_WITH_ERRORS
+    assert (
+        psi.get_pos_validation_status(package)
+        == choices.PS_PENDING_CORRECTION
+    )
+    assert (
+        scl.get_pos_validation_status(package)
+        == choices.PS_VALIDATED_WITH_ERRORS
+    )
+    assert (
+        rules.get_pos_validation_status(package)
+        == choices.PS_VALIDATED_WITH_ERRORS
+    )
 
 
 def test_blocking_errors_block_all_the_collections():
     rules, *_ = _rules()
     package = _package(blocking_errors=1)
 
-    assert rules.get_pos_validation_status(package) == choices.PS_PENDING_CORRECTION
+    assert (
+        rules.get_pos_validation_status(package)
+        == choices.PS_PENDING_CORRECTION
+    )
     assert (
         rules.get_pos_validation_status(
-            package, blocking_error_status=choices.PS_UNEXPECTED
+            package, blocking_error_status=choices.PACKAGE_STATUS_UNEXPECTED
         )
-        == choices.PS_UNEXPECTED
+        == choices.PACKAGE_STATUS_UNEXPECTED
     )
     assert rules.get_automatic_publication_collections(package) == []
 
@@ -86,7 +98,10 @@ def test_package_without_errors_is_published_automatically_in_strict_collection(
         xml_warnings_percentage=Decimal("0"),
     )
 
-    assert rules.get_pos_validation_status(package) == choices.PS_READY_TO_PREVIEW
+    assert (
+        rules.get_pos_validation_status(package)
+        == choices.PS_READY_TO_PREVIEW
+    )
     assert rules.get_automatic_publication_collections(package) == [
         psi.collection,
         scl.collection,

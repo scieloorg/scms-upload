@@ -60,10 +60,10 @@ def test_is_authorized_for_registered_article(user, membership, expected):
 
 def test_is_waiting_for_reception():
     assert reception_check.is_waiting_for_reception(
-        package_double(status=choices.PS_SUBMITTED)
+        package_double(status=choices.PACKAGE_STATUS_SUBMITTED)
     )
     assert not reception_check.is_waiting_for_reception(
-        package_double(status=choices.PS_ENQUEUED_FOR_VALIDATION)
+        package_double(status=choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION)
     )
 
 

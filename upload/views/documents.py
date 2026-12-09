@@ -397,8 +397,8 @@ class PackageAdminInspectView(TeamScopedInspectView):
         validation_in_progress = (
             self.object.status
             in (
-                choices.PS_SUBMITTED,
-                choices.PS_ENQUEUED_FOR_VALIDATION,
+                choices.PACKAGE_STATUS_SUBMITTED,
+                choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
             )
             or not self.object.is_validation_finished
         )
@@ -610,7 +610,7 @@ def archive_package(request):
             },
         )
 
-    if package.status == choices.PS_UNEXPECTED:
+    if package.status == choices.PACKAGE_STATUS_UNEXPECTED:
         package.status = choices.PS_ARCHIVED
         package.save()
         messages.success(request, _("Package was archived."))

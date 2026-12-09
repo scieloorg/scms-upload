@@ -72,7 +72,9 @@ def test_qa_success_does_not_approve_an_editorial_member(
         qa_decision=choices.PS_READY_TO_PUBLISH,
     )
     field = "qa_decision" if missing_approval == "decision" else "status"
-    Package.objects.filter(pk=case.original.pk).update(**{field: choices.PS_PREVIEW})
+    Package.objects.filter(pk=case.original.pk).update(
+        **{field: choices.PS_PREVIEW}
+    )
     case.original.refresh_from_db()
     case.original.update_publication_stage("QA", True)
     case.original.refresh_from_db()
@@ -149,7 +151,7 @@ def test_invalid_sibling_prevents_partial_retry(
     enqueue.assert_not_called()
     for member in (case.original, case.notice):
         member.refresh_from_db()
-        assert member.status == choices.PS_UNEXPECTED
+        assert member.status == choices.PACKAGE_STATUS_UNEXPECTED
 
     assert case.original.upload_proc_result.filter(pk=case.history.pk).exists()
     assert (
@@ -245,7 +247,9 @@ def test_group_approval_includes_originals_connected_through_shared_notices(
         qa_decision=choices.PS_READY_TO_PUBLISH,
     )
     field = "qa_decision" if missing_approval == "decision" else "status"
-    Package.objects.filter(pk=originals[-1].pk).update(**{field: choices.PS_PREVIEW})
+    Package.objects.filter(pk=originals[-1].pk).update(
+        **{field: choices.PS_PREVIEW}
+    )
 
     for original in originals:
         assert (
@@ -271,7 +275,12 @@ def test_group_approval_includes_originals_connected_through_shared_notices(
 
 
 @pytest.mark.parametrize(
-    "previous_status", [choices.PS_SUBMITTED, choices.PS_PREVIEW, choices.PS_PUBLISHED]
+    "previous_status",
+    [
+        choices.PACKAGE_STATUS_SUBMITTED,
+        choices.PS_PREVIEW,
+        choices.PS_PUBLISHED,
+    ],
 )
 def test_active_request_cannot_move_from_a_submission_in_progress(
     report_scope, previous_status
@@ -312,7 +321,9 @@ def test_failed_submission_can_be_replaced_and_received_idempotently(report_scop
         status=article_choices.RCS_RECEIVED,
     )
     scope.package_1.change_requests.add(change)
-    Package.objects.filter(pk=scope.package_1.pk).update(status=choices.PS_UNEXPECTED)
+    Package.objects.filter(pk=scope.package_1.pk).update(
+        status=choices.PACKAGE_STATUS_UNEXPECTED
+    )
     replacement = PackageZip.objects.create(creator=scope.company_user)
     package = Package.objects.create(creator=scope.company_user, pkg_zip=replacement)
 

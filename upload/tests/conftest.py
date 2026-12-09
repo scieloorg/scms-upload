@@ -91,7 +91,10 @@ def editorial_pair(report_scope):
     user, old = scope.company_user, scope.package_1
     article = Article.objects.create(creator=user, journal=old.journal)
     old.article, old.name = article, "original"
-    old.status, old.public_ws_status = choices.PS_PUBLISHED, choices.PUBLISHED
+    old.status, old.public_ws_status = (
+        choices.PS_PUBLISHED,
+        choices.PUBLISHED,
+    )
     old.document_root = old
     old.status = choices.PS_ARCHIVED
     old.save()
@@ -104,7 +107,7 @@ def editorial_pair(report_scope):
             article=article if role == choices.CPR_ORIGINAL else None,
             name=name,
             file=old.file.name,
-            status=choices.PS_UNEXPECTED,
+            status=choices.PACKAGE_STATUS_UNEXPECTED,
             category=choices.PC_ERRATUM,
             change_role=role,
             previous_package=old if role == choices.CPR_ORIGINAL else None,

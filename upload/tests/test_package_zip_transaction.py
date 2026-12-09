@@ -74,7 +74,7 @@ def test_document_tracking_explains_pending_zip_extraction(client, settings):
         name="document",
         pkg_zip=pkg_zip,
         creator=user,
-        status=choices.PS_ENQUEUED_FOR_VALIDATION,
+        status=choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
     )
     response = client.get(url)
 
@@ -117,7 +117,7 @@ def test_rejected_submission_keeps_its_document_and_diagnostic(report_scope):
     rejected = submission.packages.get()
     result = rejected.validation_report.get().validation_results.get()
 
-    assert rejected.status == choices.PS_UNEXPECTED
+    assert rejected.status == choices.PACKAGE_STATUS_UNEXPECTED
     assert result.status == choices.VALIDATION_RESULT_BLOCKING
     assert result.message == str(CHANGE_REQUEST_REQUIRED)
     enqueue.assert_not_called()

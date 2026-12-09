@@ -113,7 +113,7 @@ def retry_processing(request):
         ),
     }
     attempt.save(update_fields=["detail"])
-    package.status = choices.PS_SUBMITTED
+    package.status = choices.PACKAGE_STATUS_SUBMITTED
     package.updated_by = request.user
     package.save(update_fields=["status", "updated_by", "updated"])
     transaction.on_commit(
