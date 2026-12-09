@@ -5,14 +5,13 @@ import pytest
 from django.http import Http404
 from django.test import RequestFactory
 from django.urls import reverse
-from wagtail.admin.widgets import Button
+from django.utils.html import escape
 
 from collection.models import Collection
 from journal.models import Journal, JournalCollection, OfficialJournal
 from team.management.commands.create_user_groups import Command
 from team.models import CollectionTeamMember, JournalTeamMember, TeamRole
 from upload import choices
-from upload.admin_buttons import get_package_action_buttons
 from upload.models import Package, UploadProcResult
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
@@ -88,17 +87,30 @@ def test_publication_failure_and_retry_keep_authorization(
     assert package.publication_situation(purpose)["state"] == expected_state
     client.force_login(user)
     url = reverse("upload:retry_publication")
-    button_url = f"{url}?package_id={package.pk}"
-    buttons = get_package_action_buttons(user, package, Button)
-    assert button_url in {button.url for button in buttons}
+    button_url = f"{url}?package_id={package.pk}&purpose={purpose}"
+    inspect_url = reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
+    list_url = reverse("wagtailsnippets_upload_package:list")
+    label = (
+        "Retry publishing in Production"
+        if purpose == "PUBLIC"
+        else "Retry publishing in QA"
+    )
+
+    overview = client.get(inspect_url, headers={"Accept-Language": "en"})
+    assert label in overview.content.decode()
+    assert escape(button_url) in overview.content.decode()
+    assert url not in client.get(list_url).content.decode()
 
     with patch(
         "upload.views.publication.task_upload_workflow_publish_article.apply_async"
     ) as enqueue:
-        assert client.get(url, {"package_id": package.pk}).status_code == 200
+        assert client.get(button_url).status_code == 200
+        other_purpose = "QA" if purpose == "PUBLIC" else "PUBLIC"
+        stale_url = f"{url}?package_id={package.pk}&purpose={other_purpose}"
+        assert client.post(stale_url, {"package_id": package.pk}).url == inspect_url
         enqueue.assert_not_called()
         with django_capture_on_commit_callbacks(execute=True):
-            assert client.post(url, {"package_id": package.pk}).status_code == 302
+            assert client.post(button_url, {"package_id": package.pk}).status_code == 302
         assert enqueue.call_args.kwargs["kwargs"]["websites"] == [purpose]
         assert enqueue.call_count == 1
         client.post(url, {"package_id": package.pk})
@@ -108,8 +120,7 @@ def test_publication_failure_and_retry_keep_authorization(
     assert package.qa_decision == status
     assert package.public_ws_status == choices.UNRELEASED
     assert package.publication_situation(purpose)["state"] == "queued"
-    buttons = get_package_action_buttons(user, package, Button)
-    assert button_url not in {button.url for button in buttons}
+    assert url not in client.get(inspect_url).content.decode()
     membership.is_active_member = False
     membership.save()
 

@@ -5441,6 +5441,18 @@ msgstr ""
 "The previous request may have been received. Check the destination before "
 "confirming another publication."
 
+#: upload/templates/upload/documents/inspect/overview.html
+msgid "Retry publishing in QA"
+msgstr "Retry publishing in QA"
+
+#: upload/templates/upload/documents/inspect/overview.html
+msgid "Retry publishing in Production"
+msgstr "Retry publishing in Production"
+
+#: upload/views/publication.py
+msgid "The publication destination has changed."
+msgstr "The publication destination has changed."
+
 #: upload/views/publication.py:69
 msgid "Publish this document in Production?"
 msgstr "Publish this document in Production?"

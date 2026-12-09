@@ -5476,6 +5476,18 @@ msgstr ""
 "Die vorige versoek is dalk ontvang. Gaan die bestemming na voordat jy nog 'n"
 " publikasie bevestig."
 
+#: upload/templates/upload/documents/inspect/overview.html
+msgid "Retry publishing in QA"
+msgstr "Probeer weer om in QA te publiseer"
+
+#: upload/templates/upload/documents/inspect/overview.html
+msgid "Retry publishing in Production"
+msgstr "Probeer weer om in Produksie te publiseer"
+
+#: upload/views/publication.py
+msgid "The publication destination has changed."
+msgstr "Die publikasiebestemming het verander."
+
 #: upload/views/publication.py:69
 msgid "Publish this document in Production?"
 msgstr "Publiseer hierdie dokument in Produksie?"

@@ -167,25 +167,38 @@ class PackageScopingTest(TestCase):
         with self.assertRaises(PermissionDenied):
             viewset.delete_view(request, pk=str(self.package_1.pk))
 
-    def test_package_inspect_renders_actions_for_administrator_and_analyst(self):
+    def test_package_inspect_renders_actions_for_each_responsibility(self):
+        inspect_url = reverse(
+            "wagtailsnippets_upload_package:inspect", args=[self.package_1.pk]
+        )
         decisions_url = reverse(
-            "wagtailsnippets_upload_readytopublishpackage:edit",
-            args=[self.package_1.pk],
+            "wagtailsnippets_upload_readytopublishpackage:edit", args=[self.package_1.pk]
         )
         finish_url = (
             reverse("upload:finish_deposit") + f"?package_id={self.package_1.pk}"
         )
 
-        for user in (self.superuser, self.analyst_user):
-            with self.subTest(user=user.username):
-                self.client.force_login(user)
-                response = self.client.get(
-                    f"/admin/upload/documents/inspect/{self.package_1.pk}/"
-                )
+        for user in (self.superuser, self.company_user):
+            self.client.force_login(user)
+            self.assertContains(self.client.get(inspect_url), finish_url)
 
-                self.assertEqual(response.status_code, 200)
-                self.assertContains(response, decisions_url)
-                self.assertContains(response, finish_url)
+        self.client.force_login(self.analyst_user)
+        response = self.client.get(inspect_url)
+        self.assertContains(response, decisions_url)
+        self.assertNotContains(response, finish_url)
+
+    def test_delegated_reviewer_cannot_submit_responses(self):
+        self.package_1.assignee = self.analyst_user
+        self.package_1.save(update_fields=["assignee"])
+        self.client.force_login(self.analyst_user)
+
+        response = self.client.post(
+            reverse("upload:finish_deposit"), {"package_id": self.package_1.pk}
+        )
+
+        self.assertRedirects(
+            response, reverse("wagtailadmin_home"), fetch_redirect_response=False
+        )
 
     def test_decision_navigation_returns_to_documents(self):
         self.client.force_login(self.superuser)

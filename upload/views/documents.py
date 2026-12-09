@@ -24,7 +24,9 @@ from upload.admin_buttons import (
     get_package_action_buttons,
     get_package_website_links,
 )
+from upload.authorization import user_can_act_on_package
 from upload.filters import DocumentFilterSet
+from upload.flow_checks import PUBLIC, QA, get_publication_retry
 from upload.models import (
     DELEGATION_EVENT,
     BaseValidationReport,
@@ -37,6 +39,7 @@ from upload.models import (
     choices,
 )
 from upload.permission_policies import UploadModelPermissionPolicy
+from upload.permissions import PUBLISH_PACKAGE
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
 from upload.querysets import (
     documents_for_queue,
@@ -402,6 +405,23 @@ class PackageAdminInspectView(TeamScopedInspectView):
             )
             or not self.object.is_validation_finished
         )
+        publication = {
+            purpose: self.object.publication_situation(purpose)
+            for purpose in (QA, PUBLIC)
+        }
+        if (
+            active_tab == "overview"
+            and not validation_in_progress
+            and user_can_act_on_package(self.request.user, PUBLISH_PACKAGE, self.object)
+        ):
+            retry = get_publication_retry(self.object, situations=publication)
+            if retry:
+                purpose, situation = retry
+                situation["retry_url"] = (
+                    reverse("upload:retry_publication")
+                    + f"?package_id={self.object.pk}&purpose={purpose}"
+                )
+
         work_status = self.object.work_status
         data = {
             "document_identity": self.object.document_identity,
@@ -417,8 +437,8 @@ class PackageAdminInspectView(TeamScopedInspectView):
                 and self.object.status == choices.PACKAGE_STATUS_PENDING_CORRECTION
             ),
             "work_status_label": self.object.work_status_label(),
-            "qa_publication": self.object.publication_situation("QA"),
-            "public_publication": self.object.publication_situation("PUBLIC"),
+            "qa_publication": publication[QA],
+            "public_publication": publication[PUBLIC],
             "latest_decision": decisions.filter(
                 detail__decision=choices.PACKAGE_STATUS_PENDING_CORRECTION
             ).first(),

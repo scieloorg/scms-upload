@@ -5460,6 +5460,18 @@ msgstr ""
 "Предыдущий запрос мог быть получен. Проверьте назначение перед "
 "подтверждением новой публикации."
 
+#: upload/templates/upload/documents/inspect/overview.html
+msgid "Retry publishing in QA"
+msgstr "Повторить публикацию в QA"
+
+#: upload/templates/upload/documents/inspect/overview.html
+msgid "Retry publishing in Production"
+msgstr "Повторить публикацию в рабочей среде"
+
+#: upload/views/publication.py
+msgid "The publication destination has changed."
+msgstr "Среда публикации изменилась."
+
 #: upload/views/publication.py:69
 msgid "Publish this document in Production?"
 msgstr "Опубликовать документ в рабочей среде?"

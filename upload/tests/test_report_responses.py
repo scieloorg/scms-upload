@@ -128,43 +128,39 @@ def test_responses_reject_wip_and_report_changed(
     assert result.reaction == choices.ER_REACTION_FIX
 
 
-def test_analyst_cannot_change_completed_producer_responses(
+def test_review_access_follows_current_delegation(
     report_scope, client, report_factory, result_factory, django_user_model
 ):
-    analyst = django_user_model.objects.create_user(username="collection-manager")
+    package = report_scope.package_1
+    producer = report_scope.company_user
+    reviewer = django_user_model.objects.create_user(username="collection-manager")
     CollectionTeamMember.objects.create(
-        user=analyst,
+        user=reviewer,
         collection=report_scope.collection,
         role=TeamRole.MANAGER,
         creator=report_scope.superuser,
     )
     report = report_factory(XMLErrorReport)
     finding = result_factory(report, XMLError)
-    producer = report_scope.company_user
-    report.save_responses(
-        {finding.pk: choices.ER_REACTION_FIX}, producer, complete_review=True
-    )
-    client.force_login(analyst)
     report_url = reverse("upload:xml_error_report", args=[report.pk])
     edit_url = reverse("wagtailsnippets_upload_xmlerrorreport:edit", args=[report.pk])
-
-    assert analyst.has_perm("upload.change_xmlerrorreport")
-    response = client.get(report_url)
-    assert response.status_code == 200
-    assert response.context["form"] is None
-
-    responses = {finding.pk: choices.ER_REACTION_NOT_TO_FIX}
+    data = {f"reaction_{finding.pk}": choices.ER_REACTION_NOT_TO_FIX}
     denied_url = reverse("wagtailadmin_home")
-    assert client.post(
-        report_url, {f"reaction_{finding.pk}": responses[finding.pk]}
-    ).url == denied_url
-    assert client.get(edit_url).url == denied_url
-    assert client.post(edit_url, {"xml_producer_ack": False}).url == denied_url
-    with pytest.raises(PermissionDenied):
-        report.save_responses(responses, analyst)
+    client.force_login(reviewer)
 
+    assert client.get(report_url).context["form"] is None
+    assert client.post(report_url, data).url == denied_url
+    assert client.post(edit_url, {"xml_producer_ack": False}).url == denied_url
+
+    Package.delegate_review(producer, package.pk, reviewer.pk, "")
+    assert client.post(report_url, {**data, "complete_review": "on"}).url == report_url
     finding.refresh_from_db()
-    assert (finding.reaction, finding.updated_by) == (choices.ER_REACTION_FIX, producer)
+    assert finding.updated_by == reviewer
+
+    Package.delegate_review(report_scope.superuser, package.pk, producer.pk, "")
+    assert client.get(report_url).context["form"] is None
+    with pytest.raises(PermissionDenied):
+        report.save_responses({finding.pk: choices.ER_REACTION_FIX}, reviewer)
 
 
 def test_restarting_a_report_preserves_findings_from_other_reports(
@@ -297,7 +293,7 @@ def test_manual_finalization_waives_pending_reviews_after_declaring_correction(
     assert unanswered.updated_by is None
 
     report_url = reverse("upload:xml_error_report", args=[report.pk])
-    detail = client.get(report_url)
+    detail = client.get(report_url, headers={"Accept-Language": "en"})
     assert detail.status_code == 200
     assert not detail.context["can_respond"]
     assert "Response waived" in detail.content.decode()

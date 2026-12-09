@@ -90,9 +90,11 @@
 </section>
 {% endif %}
 
-{% include "upload/documents/inspect/publication_diagnostic.html" with situation=qa_publication purpose="QA" destination="QA" only %}
+{% trans "Retry publishing in QA" as retry_qa_label %}
+{% include "upload/documents/inspect/publication_diagnostic.html" with situation=qa_publication purpose="QA" destination="QA" retry_label=retry_qa_label only %}
 {% trans "Production" as production_label %}
-{% include "upload/documents/inspect/publication_diagnostic.html" with situation=public_publication purpose="PUBLIC" destination=production_label only %}
+{% trans "Retry publishing in Production" as retry_production_label %}
+{% include "upload/documents/inspect/publication_diagnostic.html" with situation=public_publication purpose="PUBLIC" destination=production_label retry_label=retry_production_label only %}
 
 {% include "upload/documents/change_requests.html" %}
 
