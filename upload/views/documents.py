@@ -182,6 +182,9 @@ class PackageIndexView(SnippetIndexView):
 class PackageAdminInspectView(TeamScopedInspectView):
     page_title = _("Document")
 
+    def get_queryset(self):
+        return with_document_work_status(super().get_queryset())
+
     def get_fields(self):
         if self.request.GET.get("tab") != "files":
             return []
@@ -352,8 +355,10 @@ class PackageAdminInspectView(TeamScopedInspectView):
         )
 
         return {
-            "document_versions": Package.document_versions(
-                get_scoped_package_queryset(self.request.user), self.object
+            "document_versions": with_document_work_status(
+                Package.document_versions(
+                    get_scoped_package_queryset(self.request.user), self.object
+                )
             ),
             "history_filter": history_filter,
             "timeline_events": [
@@ -402,21 +407,28 @@ class PackageAdminInspectView(TeamScopedInspectView):
         }
 
     def get_document_context(self, active_tab, decisions):
-        summary = self.object.summary
         validation_in_progress = (
             self.object.status
             in (
                 choices.PS_SUBMITTED,
                 choices.PS_ENQUEUED_FOR_VALIDATION,
             )
-            or not summary["is_validation_finished"]
+            or not self.object.is_validation_finished
         )
+        work_status = self.object.work_status
         data = {
             "document_identity": self.object.document_identity,
             "article_change_requests": self.object.article_change_requests,
             "validation_in_progress": validation_in_progress,
             "active_tab": active_tab,
             "document_sections": get_document_sections(self.object.pk, active_tab),
+            "awaiting_new_package": (
+                work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+            ),
+            "show_correction_details": (
+                work_status == choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION
+                and self.object.status == choices.PS_PENDING_CORRECTION
+            ),
             "work_status_label": self.object.work_status_label(),
             "qa_publication": self.object.publication_situation("QA"),
             "public_publication": self.object.publication_situation("PUBLIC"),
@@ -427,7 +439,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "package_id": self.object.pk,
             "category": self.object.category,
             "pkg_zip_name": self.object.pkg_zip.name if self.object.pkg_zip_id else "",
-            "summary": summary,
             "blocking_errors": list(
                 PkgValidationResult.objects.filter(
                     report__package=self.object,

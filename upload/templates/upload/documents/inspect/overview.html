@@ -48,7 +48,11 @@
         </div>
     </dl>
 
-    {% if object.status == "pending-correction" %}
+    {% if awaiting_new_package %}
+        <p class="document-summary-note">
+            {% trans "Send a new package after making the corrections you indicated." %}
+        </p>
+    {% elif show_correction_details %}
         <section class="document-correction" aria-labelledby="correction-request-heading">
             <h3 id="correction-request-heading">{% trans "Correction request" %}</h3>
 

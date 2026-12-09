@@ -1,5 +1,5 @@
 import json
-from unittest.mock import PropertyMock, patch
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -168,14 +168,6 @@ class PackageScopingTest(TestCase):
             viewset.delete_view(request, pk=str(self.package_1.pk))
 
     def test_package_inspect_renders_actions_for_administrator_and_analyst(self):
-        summary = {
-            "is_validation_finished": True,
-            "conclusion": "",
-            "total_xml_warnings": 0,
-            "total_xml_errors": 0,
-            "total_validations": 0,
-            "critical_errors": 0,
-        }
         decisions_url = reverse(
             "wagtailsnippets_upload_readytopublishpackage:edit",
             args=[self.package_1.pk],
@@ -184,22 +176,16 @@ class PackageScopingTest(TestCase):
             reverse("upload:finish_deposit") + f"?package_id={self.package_1.pk}"
         )
 
-        with patch.object(
-            Package,
-            "summary",
-            new_callable=PropertyMock,
-            return_value=summary,
-        ):
-            for user in (self.superuser, self.analyst_user):
-                with self.subTest(user=user.username):
-                    self.client.force_login(user)
-                    response = self.client.get(
-                        f"/admin/upload/documents/inspect/{self.package_1.pk}/"
-                    )
+        for user in (self.superuser, self.analyst_user):
+            with self.subTest(user=user.username):
+                self.client.force_login(user)
+                response = self.client.get(
+                    f"/admin/upload/documents/inspect/{self.package_1.pk}/"
+                )
 
-                    self.assertEqual(response.status_code, 200)
-                    self.assertContains(response, decisions_url)
-                    self.assertContains(response, finish_url)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, decisions_url)
+                self.assertContains(response, finish_url)
 
     def test_decision_navigation_returns_to_documents(self):
         self.client.force_login(self.superuser)
