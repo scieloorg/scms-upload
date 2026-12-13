@@ -63,6 +63,7 @@ class TaskTrackerViewSet(SuperuserOnlySnippetViewSetMixin, SnippetViewSet):
         "total_to_process",
         "total_processed",
         "status",
+        "continuation_number",
         "created",
         UpdatedAtColumn(),  # Coluna especial para 'updated'
     ]
@@ -84,6 +85,10 @@ class TaskTrackerViewSet(SuperuserOnlySnippetViewSetMixin, SnippetViewSet):
         "status",
         "created",
         "updated",
+        "task_id",
+        "continuation_number",
+        "parent",
+        "progress",
     ]
 
 
