@@ -190,6 +190,22 @@ class TaskTracker(BaseEvent):
         blank=True,
         default=choices.TASK_TRACK_STATUS_STARTED,
     )
+    # retomada (ver tracker.execution.resumable): a continuação aponta para
+    # a execução que parou; progress guarda o checkpoint gravado durante a
+    # execução
+    task_id = models.CharField(_("Task id"), max_length=255, null=True, blank=True)
+    parent = models.ForeignKey(
+        "self",
+        verbose_name=_("Continuation of"),
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="continuations",
+    )
+    continuation_number = models.PositiveIntegerField(
+        _("Continuation number"), default=0
+    )
+    progress = models.JSONField(_("Progress"), null=True, blank=True)
 
     class Meta:
         indexes = [
@@ -205,6 +221,9 @@ class TaskTracker(BaseEvent):
         FieldPanel("total_to_process", read_only=True),
         FieldPanel("total_processed", read_only=True),
         FieldPanel("status", read_only=True),
+        FieldPanel("continuation_number", read_only=True),
+        FieldPanel("parent", read_only=True),
+        FieldPanel("progress", widget=ReadOnlyPrettyJSONWidget()),
         FieldPanel("detail", widget=ReadOnlyPrettyJSONWidget()),
     ]
 
@@ -214,14 +233,28 @@ class TaskTracker(BaseEvent):
         name=None,
         detail=None,
         item=None,
+        parent=None,
+        task_id=None,
     ):
         obj = cls()
         obj.detail = detail
         obj.name = name
         obj.completed = None
         obj.item = item
+        obj.task_id = task_id
+        obj.parent = parent
+        obj.continuation_number = parent.continuation_number + 1 if parent else 0
         obj.save()
         return obj
+
+    def update_progress(self, progress):
+        """Grava o progresso (checkpoint) sem terminar a execução."""
+        try:
+            json.dumps(progress)
+        except Exception:
+            progress = sanitize_for_json(progress)
+        self.progress = progress
+        self.save(update_fields=["progress", "updated"])
 
     def finish(
         self,
@@ -231,6 +264,8 @@ class TaskTracker(BaseEvent):
         message=None,
         exc_traceback=None,
         detail=None,
+        continued=False,
+        progress=None,
     ):
         detail = detail or {}
         if exception:
@@ -252,10 +287,20 @@ class TaskTracker(BaseEvent):
 
         if detail:
             self.detail = detail
-        if completed:
+        if continued and completed:
+            # parou de forma controlada; o resultado fica na continuação
+            status = choices.TASK_TRACK_STATUS_CONTINUED
+            completed = False
+        elif completed:
             status = choices.TASK_TRACK_STATUS_FINISHED
         else:
             status = choices.TASK_TRACK_STATUS_INTERRUPTED
+        if progress is not None:
+            try:
+                json.dumps(progress)
+            except Exception:
+                progress = sanitize_for_json(progress)
+            self.progress = progress
         self.completed = completed
         self.status = status
         self.save()
