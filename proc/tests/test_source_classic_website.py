@@ -151,10 +151,12 @@ class RegisterIdFileRecordsTest(TestCase):
         mock_migrated_file.create_or_update.assert_not_called()
         mock_event.create.assert_called_once()
 
-    @override_settings(CELERY_TASK_SOFT_TIME_LIMIT=270)
+    @override_settings(
+        RESUMABLE_TASK_TIME_BUDGET=270, RESUMABLE_TASK_SOFT_TIME_LIMIT=3600
+    )
     @patch("proc.source_classic_website.UnexpectedEvent")
     @patch("proc.source_classic_website.time")
-    def test_leitura_para_antes_do_limite_de_tempo_da_tarefa(
+    def test_leitura_para_antes_do_fim_do_orcamento_da_tarefa(
         self, mock_time, mock_event, mock_modified_date, mock_migrated_file
     ):
         mock_migrated_file.has_changes.return_value = True
@@ -172,16 +174,16 @@ class RegisterIdFileRecordsTest(TestCase):
             mock_event.create.call_args.kwargs["e"], IncompleteIdFileReadingError
         )
 
-    @override_settings(CELERY_TASK_SOFT_TIME_LIMIT=None)
-    def test_tarefa_sem_limite_de_tempo_le_tudo(
+    @override_settings(
+        CELERY_TASK_SOFT_TIME_LIMIT=1,
+        RESUMABLE_TASK_TIME_BUDGET=270,
+        RESUMABLE_TASK_SOFT_TIME_LIMIT=3600,
+    )
+    def test_limite_global_do_celery_nao_limita_a_leitura(
         self, mock_modified_date, mock_migrated_file
     ):
-        mock_migrated_file.has_changes.return_value = True
-
-        registered, _ = self._register([make_item("0034-891020240002", "20240120")])
-
-        self.assertEqual(registered, ["0034-891020240002"])
-        self.assertIs(self.completed, True)
+        # as tarefas que leem os arquivos têm limites próprios (RESUMABLE_TASK_*)
+        self.assertEqual(source_classic_website.get_id_file_reading_time_limit(), 180)
 
     def test_falha_em_registro_individual_marca_como_lido(
         self, mock_modified_date, mock_migrated_file

@@ -6,23 +6,24 @@ import logging
 import sys
 import time
 
-from django.conf import settings
-
 from migration.models import MigratedData, MigratedFile, modified_date
 from migration import controller
 from proc.exceptions import IncompleteIdFileReadingError
 from proc.models import IssueProc, JournalProc
+from tracker.execution.resumable import time_budget
 from tracker.models import UnexpectedEvent
 
-# parte do limite de tempo da tarefa que a leitura de title.id ou issue.id pode
+# parte do orçamento de tempo da tarefa que a leitura de title.id ou issue.id pode
 # usar; o restante fica para selecionar e agendar os itens
 ID_FILE_READING_TIME_SHARE = 2 / 3
 
 
 def get_id_file_reading_time_limit():
-    """Tempo máximo de leitura, em segundos; None se a tarefa não tem limite."""
-    task_limit = getattr(settings, "CELERY_TASK_SOFT_TIME_LIMIT", None)
-    return task_limit * ID_FILE_READING_TIME_SHARE if task_limit else None
+    """
+    Tempo máximo de leitura, em segundos. As tarefas que leem title.id e
+    issue.id são retomáveis e têm limites próprios (RESUMABLE_TASK_*).
+    """
+    return time_budget() * ID_FILE_READING_TIME_SHARE
 
 
 def create_or_update_migrated_journal(
@@ -122,7 +123,7 @@ def register_id_file_records(
         # não dependem da conversão, que só ocorre para os registrados
         # (item.data)
         for item in get_id_file().items():
-            if time_limit and time.monotonic() - started > time_limit:
+            if time.monotonic() - started > time_limit:
                 raise IncompleteIdFileReadingError(
                     f"Reading of {id_file_path} exceeded {time_limit:.0f}s"
                 )

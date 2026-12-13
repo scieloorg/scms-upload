@@ -62,17 +62,24 @@ Organização hierárquica das tasks de migração e publicação:
     task_fix_issue_articles
     task_remove_duplicate_issues
     task_check_main_article_page_availability
+
+Este módulo só contém tasks. O que as apoia fica em:
+
+- tracker.execution: registro da execução no TaskTracker (TaskExecution) e
+  retomada após interrupção (Resumption, start_resumable);
+- proc.task_execution: ProcTaskExecution, o registro com a distribuição de
+  status de journal, issue e article;
+- proc.task_helpers: usuário, coleções, seleção dos itens e dados da API;
+- proc.problem_report: escopo e agendamento do relatório de problemas.
 """
 
 import logging
 import sys
-import time
 import traceback
-import json
+from operator import attrgetter
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from article.models import Article, ArticleCollection, ArticleWebPage
@@ -84,416 +91,39 @@ from config import celery_app
 from migration import controller as migration_controller
 from migration import choices as migration_choices
 from package.models import SPSPkg
-from proc.controller import (
-    create_or_update_migrated_issue,
-    create_or_update_migrated_journal,
-    fetch_and_create_journal,
-    migrate_issue,
-    get_total_status_data,
-)
-from proc.article_controller import ClassicWebsiteArticlePidTracker
+from proc.controller import fetch_and_create_journal, migrate_issue
 from proc.models import ArticleProc, IssueProc, JournalProc
+from proc.problem_report import (
+    PROBLEM_REPORT_ITEM_TYPES,
+    PROBLEM_REPORT_MAX_WAIT_HOURS,
+    PROBLEM_REPORT_QUIET_MINUTES,
+    now_iso,
+    problem_report_scope,
+    schedule_problem_report,
+    scope_is_busy,
+)
+from proc.task_execution import ProcTaskExecution
+from proc.task_helpers import (
+    get_collections,
+    get_user,
+    schedule_publications,
+    select_articles_to_check,
+    select_articles_to_track,
+    select_issues_of_collection,
+    select_issues_of_journal,
+    select_issues_to_publish_articles,
+    select_journals_and_issues,
+    select_journals_of_collection,
+)
 from publication.api.document import publish_article
 from publication.api.issue import publish_issue, sync_issue
 from publication.api.journal import publish_journal
 from publication.api.publication import get_api_data
 from tracker import choices as tracker_choices
-from tracker.models import TaskTracker, UnexpectedEvent
+from tracker.execution import TaskExecution, start_resumable, task_options
+from tracker.models import UnexpectedEvent
 
 User = get_user_model()
-
-
-class NothingToProcess(Exception):
-    ...
-
-
-class TaskExecution:
-    """
-    Wrapper para TaskTracker que registra, em ordem cronológica, as etapas
-    executadas por uma task e persiste tudo em ``TaskTracker.detail`` ao
-    finalizar.
-
-    Postgres (jsonb) não preserva a ordem das chaves e o widget do admin
-    as exibe em ordem alfabética; por isso a ordem é dada por listas e por
-    prefixos numéricos nas chaves do nível de topo.
-
-    Estrutura de ``detail``::
-
-        {
-          "1_summary": {
-            "result": "completed" | "interrupted (ValueError: ...)",
-            "duration": "1m05.2s",
-            "total_to_process": 10, "total_processed": 9, "total_errors": 1,
-            "status": {  # status dos *Proc antes e depois da execução
-              "1_before": {"article": {"migration=TODO | qa_ws=TODO": 10}},
-              "2_after": {"article": {"migration=TODO | qa_ws=TODO": 1,
-                                      "migration=DONE | qa_ws=TODO": 9}},
-              "3_changes": {"article": {"migration=TODO | qa_ws=TODO": "10 -> 1",
-                                        "migration=DONE | qa_ws=TODO": "0 -> 9"}},
-            },
-            ...  # números registrados com add_number
-          },
-          "2_params": {...},
-          "3_steps": [
-            {"#1 Start": {"elapsed": "0.0s",
-                          "status": {"article": {"migration=TODO": 10}}}},
-            {"#2 migrate_document_records": {"elapsed": "3.1s", "response": {...}}},
-            {"#3 Created or updated ...": {"elapsed": "3.2s",
-                "status_changes": {"article": {"migration=TODO": "10 -> 1",
-                                               "migration=DONE": "0 -> 9"}}}},
-            {"#4 ERROR ValueError: ...": {"elapsed": "3.4s", "item": "S0034-..."}},
-          ],
-          "4_errors": [{"step": "#4", "item": ..., "type": ..., "message": ..., "traceback": [...]}],
-          "5_data": ...,
-        }
-    """
-
-    def __init__(self, name, item, params):
-        self.params = params
-        self.task_tracker = TaskTracker.create(
-            name=name,
-            item=item,
-        )
-        self.steps = []
-        self.stats = {}
-        self.errors = []
-        self.journal_proc_id = None
-        # distribuição de status por entidade (journal/issue/article):
-        # a da primeira chamada de update_total_status e a mais recente
-        self.first_status = {}
-        self.last_status = {}
-        self._started = time.monotonic()
-
-    @property
-    def item(self):
-        return self.task_tracker.item
-
-    @item.setter
-    def item(self, value):
-        self.task_tracker.item = value
-
-    @property
-    def total_to_process(self):
-        return self.task_tracker.total_to_process
-
-    @total_to_process.setter
-    def total_to_process(self, value):
-        self.task_tracker.total_to_process = value
-
-    @property
-    def total_processed(self):
-        return self.task_tracker.total_processed
-
-    @total_processed.setter
-    def total_processed(self, value):
-        self.task_tracker.total_processed = value
-
-    @staticmethod
-    def _format_seconds(seconds):
-        minutes, seconds = divmod(seconds, 60)
-        if minutes:
-            return f"{int(minutes)}m{seconds:04.1f}s"
-        return f"{seconds:.1f}s"
-
-    def _add_step(self, title, content=None):
-        """
-        Acrescenta uma etapa ``{"#N título": {"elapsed": ..., **content}}``,
-        em que ``elapsed`` é o tempo decorrido desde o início da task;
-        retorna o rótulo "#N".
-        """
-        number = f"#{len(self.steps) + 1}"
-        values = {
-            "elapsed": self._format_seconds(time.monotonic() - self._started)
-        }
-        values.update(content or {})
-        self.steps.append({f"{number} {title}": values})
-        return number
-
-    @staticmethod
-    def _parse_exception(exception):
-        """
-        Normaliza ``exception`` em dict com type / message / traceback.
-
-        Aceita uma Exception, o texto de ``traceback.format_exc()``, uma
-        mensagem simples ou um dict (mantido, com o traceback em linhas).
-        """
-        if isinstance(exception, BaseException):
-            return {
-                "type": type(exception).__name__,
-                "message": str(exception),
-            }
-        if isinstance(exception, dict):
-            error = dict(exception)
-            if isinstance(error.get("traceback"), str):
-                error.update(TaskExecution._parse_exception(error["traceback"]))
-            return error
-        text = str(exception).strip()
-        if not text.startswith("Traceback"):
-            return {"message": text}
-        lines = text.splitlines()
-        # última linha: "ModuleName.ErrorType: mensagem"
-        error_type, _, message = lines[-1].partition(": ")
-        return {
-            "type": error_type.split(".")[-1],
-            "message": message,
-            "traceback": lines,
-        }
-
-    def add_exception(self, exception, item=None):
-        """
-        Registra uma falha que não interrompe a task (ex.: um artigo).
-
-        Fica em ``4_errors`` (com traceback) e também como etapa ``ERROR``
-        em ``3_steps``, para ser vista na sequência; ``step`` liga os dois.
-        """
-        error = self._parse_exception(exception)
-        if item is not None:
-            error["item"] = str(item)
-        headline = ": ".join(
-            str(x) for x in (error.get("type"), error.get("message")) if x
-        )
-        error["step"] = self._add_step(
-            f"ERROR {headline}"[:200],
-            {"item": error["item"]} if item is not None else None,
-        )
-        self.errors.append(error)
-
-    def add_event(self, event):
-        """
-        Registra uma etapa. Se ``event`` é dict com "operation" ou "action",
-        esse valor é o título da etapa e as demais chaves, o conteúdo.
-        """
-        if event is None:
-            return
-        if isinstance(event, list):
-            for item in event:
-                self.add_event(item)
-            return
-        if not isinstance(event, dict):
-            self._add_step(str(event))
-            return
-        content = dict(event)
-        title = content.pop("operation", None) or content.pop("action", None)
-        if not title and len(content) == 1:
-            # ex.: {"websites": [...]}
-            title = next(iter(content))
-        self._add_step(str(title or "event"), content)
-
-    def add_number(self, name, number):
-        self.stats[name] = number
-
-    @staticmethod
-    def _format_total_status(items):
-        """
-        Converte a lista de ``get_total_status`` em
-        ``{"migration=DONE | qa_ws=TODO | public_ws=TODO": 23, ...}``.
-
-        Aceita os formatos ``{"total": n, "status": {...}}`` e
-        ``{..., "total": n}``.
-        """
-        formatted = {}
-        for item in items or []:
-            if not isinstance(item, dict):
-                formatted[str(item)] = None
-                continue
-            if isinstance(item.get("status"), dict):
-                status = item["status"]
-            else:
-                status = {k: v for k, v in item.items() if k != "total"}
-            key = " | ".join(
-                f"{name[:-len('_status')] if name.endswith('_status') else name}={value}"
-                for name, value in status.items()
-            )
-            formatted[key] = formatted.get(key, 0) + (item.get("total") or 0)
-        return formatted
-
-    def update_total_status(self, label, issue_proc_id=None):
-        """
-        Registra a etapa ``label`` com a distribuição de status de
-        journal/issue/article (via ``get_total_status_data``).
-
-        Na primeira chamada registra a distribuição completa (``status``);
-        nas seguintes, apenas o que mudou (``status_changes``), no formato
-        ``{"migration=TODO": "10 -> 1", "migration=DONE": "0 -> 9"}``.
-        """
-        result = get_total_status_data(self.journal_proc_id, issue_proc_id)
-        current = {
-            key: self._format_total_status(items) for key, items in result.items()
-        }
-        if not self.first_status:
-            self.first_status = current
-            self.last_status = current
-            self._add_step(label, {"status": current})
-            return
-
-        changes = self._status_changes(self.last_status, current)
-        self.last_status = current
-        self._add_step(label, {"status_changes": changes or "no changes"})
-
-    @staticmethod
-    def _status_changes(previous_status, current_status):
-        """
-        Compara duas distribuições de status e retorna somente as
-        combinações cujo total mudou: ``{"article": {"migration=TODO": "10 -> 1"}}``.
-        """
-        changes = {}
-        for key in list(previous_status) + [
-            k for k in current_status if k not in previous_status
-        ]:
-            previous = previous_status.get(key) or {}
-            current = current_status.get(key) or {}
-            entity_changes = {}
-            for combination in list(previous) + [
-                c for c in current if c not in previous
-            ]:
-                before = previous.get(combination, 0)
-                after = current.get(combination, 0)
-                if before != after:
-                    entity_changes[combination] = f"{before} -> {after}"
-            if entity_changes:
-                changes[key] = entity_changes
-        return changes
-
-    @classmethod
-    def _to_json(cls, value):
-        """
-        Converte ``value`` em estrutura serializável em JSON e legível:
-        conjuntos viram listas ordenadas, tuplas viram listas, chaves de
-        dict que são tuplas viram ``"a | b"`` e demais objetos, ``str``.
-        """
-        if value is None or isinstance(value, (str, int, float, bool)):
-            return value
-        if isinstance(value, dict):
-            return {
-                (
-                    " | ".join(str(k) for k in key)
-                    if isinstance(key, tuple)
-                    else key if isinstance(key, str) else str(key)
-                ): cls._to_json(item)
-                for key, item in value.items()
-            }
-        if isinstance(value, (set, frozenset)):
-            try:
-                value = sorted(value)
-            except TypeError:
-                value = sorted(value, key=str)
-            return [cls._to_json(item) for item in value]
-        if isinstance(value, (list, tuple)):
-            return [cls._to_json(item) for item in value]
-        return str(value)
-
-    def finish(self, exception=None, exc_traceback=None, data=None):
-        try:
-            if exception or exc_traceback or self.errors:
-                completed = False
-            else:
-                completed = True
-
-            if exception:
-                result = f"interrupted ({type(exception).__name__}: {exception})"
-            elif exc_traceback:
-                result = "interrupted"
-            elif self.errors:
-                result = "completed with errors"
-            else:
-                result = "completed"
-
-            summary = dict(self.stats)
-            summary.update({
-                "result": result,
-                "duration": self._format_seconds(time.monotonic() - self._started),
-                "total_to_process": self.total_to_process,
-                "total_processed": self.total_processed,
-                "total_errors": len(self.errors),
-            })
-            if self.first_status:
-                # status dos *Proc antes e depois da execução
-                summary["status"] = {
-                    "1_before": self.first_status,
-                    "2_after": self.last_status,
-                    "3_changes": (
-                        self._status_changes(self.first_status, self.last_status)
-                        or "no changes"
-                    ),
-                }
-
-            detail = {
-                "1_summary": summary,
-                "2_params": self.params,
-                "3_steps": self.steps,
-                "4_errors": self.errors,
-            }
-            if data:
-                detail["5_data"] = data
-            detail = self._to_json(detail)
-            try:
-                json.dumps(detail)
-            except Exception as x:
-                fixed_detail = {}
-                for key, value in detail.items():
-                    try:
-                        json.dumps(value)
-                        fixed_detail[key] = value
-                    except Exception as exxx:
-                        fixed_detail[key] = str(value)
-                detail = fixed_detail
-
-            self.task_tracker.finish(
-                completed=completed,
-                exception=exception,
-                exc_traceback=exc_traceback,
-                detail=detail,
-            )
-        except Exception as e:
-            exc_type, exc_value, exc_traceback = sys.exc_info()
-            UnexpectedEvent.create(
-                action="proc.tasks.TaskExecution.finish",
-                item=self.item,
-                e=e,
-                exc_traceback=exc_traceback,
-            )
-
-
-def _get_user(user_id, username):
-    """Retorna o User por pk ou username; retorna None em caso de falha."""
-    try:
-        if user_id:
-            return User.objects.get(pk=user_id)
-        if username:
-            return User.objects.get(username=username)
-        return None
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        UnexpectedEvent.create(
-            e=e,
-            exc_traceback=exc_traceback,
-            detail={
-                "task": "proc.tasks._get_user",
-                "user_id": user_id,
-                "username": username,
-            },
-        )
-        return None
-
-
-def _get_collections(collection_acron):
-    """Retorna iterator de Collections filtrado por acron, ou todas se acron for None."""
-    try:
-        if collection_acron:
-            return Collection.objects.filter(acron=collection_acron).iterator()
-        else:
-            return Collection.objects.iterator()
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        UnexpectedEvent.create(
-            e=e,
-            exc_traceback=exc_traceback,
-            detail={
-                "task": "proc.tasks._get_collections",
-                "collection_acron": collection_acron,
-            },
-        )
-        return []
 
 
 ############################################
@@ -544,7 +174,7 @@ def task_migrate_and_publish_journals(
     Se ``generate_problem_report``, agenda ``task_generate_problem_report``
     para quando a execução terminar.
     """
-    started_at = _now_iso()
+    started_at = now_iso()
     try:
         task_params = {
             "task": "proc.tasks.task_migrate_and_publish_journals",
@@ -557,7 +187,7 @@ def task_migrate_and_publish_journals(
             "force_import_acron_id_file": force_import_acron_id_file,
             "force_core_sync": force_core_sync,
         }
-        for collection in _get_collections(collection_acron):
+        for collection in get_collections(collection_acron):
             task_migrate_and_publish_journals_by_collection.delay(
                 user_id=user_id,
                 username=username,
@@ -590,7 +220,7 @@ def task_migrate_and_publish_journals(
         )
 
 
-@celery_app.task(bind=True)
+@celery_app.task(**task_options())
 def task_migrate_and_publish_journals_by_collection(
     self,
     user_id=None,
@@ -601,82 +231,41 @@ def task_migrate_and_publish_journals_by_collection(
     status=None,
     force_import_acron_id_file=False,
     force_core_sync=False,
+    checkpoint=None,
+    parent_execution_id=None,
 ):
     """
     Migra e publica periódicos de uma coleção.
 
     Importa dados do site clássico e agenda uma tarefa de migração e
     publicação para cada periódico selecionado.
+
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda os periódicos
+    ainda não agendados (``pending``); a continuação pula a importação e a
+    seleção.
     """
-    task_params = {
-        "task": "proc.tasks.task_migrate_and_publish_journals",
-        "user_id": user_id,
-        "username": username,
-        "collection_acron": collection_acron,
-        "journal_acron": journal_acron,
-        "force_update": force_update,
-        "status": status,
-        "force_import_acron_id_file": force_import_acron_id_file,
-        "force_core_sync": force_core_sync,
-    }
-    task_exec = TaskExecution(
-        name="proc.tasks.task_migrate_and_publish_journals_by_collection",
-        item=f"{collection_acron}",
-        params=task_params,
-    )
-    try:
-        user = _get_user(user_id, username)
-
-        classic_website = migration_controller.get_classic_website(collection_acron)
+    task_exec, resumption = start_resumable(self, locals(), item=collection_acron)
+    with resumption.running():
         collection = Collection.objects.get(acron=collection_acron)
-
-        if classic_website:
-            # cria ou atualiza MigratedJournal / JournalProc;
-            # só muda JournalProc.migration_status se os dados mudaram
-            completed = create_or_update_migrated_journal(
-                user,
-                collection,
-                classic_website,
-                force_update or force_import_acron_id_file,
-            )
-            if not completed:
-                # processa o que já foi lido
-                task_exec.add_exception("Incomplete reading of title.id")
-        # na rotina (sem status explícito), inclui também os periódicos com
-        # demanda de sincronização com o core; com status explícito, somente
-        # os que têm os status solicitados
-        include_core_sync_demand = not status
+        journal_proc_ids = resumption.pending(
+            select_journals_of_collection,
+            task_exec,
+            user_id,
+            username,
+            collection,
+            journal_acron,
+            force_update,
+            status,
+            force_import_acron_id_file,
+            force_core_sync,
+        )
         status = tracker_choices.get_valid_status(status, force_update)
-        JournalProc.fix_publication_status(collection)
-
-        journal_filter = {}
-        if journal_acron:
-            journal_filter["acron"] = journal_acron
-
-        if force_core_sync:
-            journal_proc_ids = set(
-                JournalProc.objects.filter(
-                    collection=collection, **journal_filter
-                ).values_list("id", flat=True)
-            )
-        else:
-            journal_proc_ids = JournalProc.select_items_to_process(
-                collection,
-                status,
-                params=journal_filter,
-                include_core_sync_demand=include_core_sync_demand,
-            )
-        journal_proc_ids = sorted(journal_proc_ids)
-        task_exec.total_to_process = len(journal_proc_ids)
-        if not task_exec.total_to_process:
-            task_exec.finish()
-            return
+        if not journal_proc_ids:
+            return resumption.finish()
 
         qa_api_data = get_api_data(collection, "journal", QA)
         public_api_data = get_api_data(collection, "journal", PUBLIC)
-
-        total_scheduled = 0
-        for journal_proc_id in journal_proc_ids:
+        for journal_proc_id in resumption.each("pending", journal_proc_ids):
             task_migrate_and_publish_journal.apply_async(
                 kwargs=dict(
                     user_id=user_id,
@@ -690,22 +279,8 @@ def task_migrate_and_publish_journals_by_collection(
                     status=status,
                 )
             )
-            total_scheduled += 1
-
-        task_exec.total_processed = total_scheduled
-        task_exec.finish(data={"scheduled": journal_proc_ids})
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        try:
-            task_exec.finish(exception=e, exc_traceback=exc_traceback)
-        except Exception:
-            UnexpectedEvent.create(
-                action="proc.tasks.task_migrate_and_publish_journals_by_collection",
-                item=f"{collection_acron}",
-                e=e,
-                exc_traceback=exc_traceback,
-                detail=task_params,
-            )
+            task_exec.total_processed += 1
+        resumption.finish(data={"scheduled": journal_proc_ids})
 
 
 @celery_app.task(bind=True)
@@ -744,7 +319,7 @@ def task_migrate_and_publish_journal(
     event = None
     journal_proc = None
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         journal_proc = JournalProc.objects.get(id=journal_proc_id)
         status = tracker_choices.get_valid_status(status, force_update)
 
@@ -838,7 +413,7 @@ def task_migrate_and_publish_journal(
         return False
 
 
-@celery_app.task(bind=True)
+@celery_app.task(**task_options())
 def task_publish_journals(
     self,
     user_id=None,
@@ -847,78 +422,26 @@ def task_publish_journals(
     journal_acron=None,
     force_update=False,
     verify=False,
+    checkpoint=None,
+    parent_execution_id=None,
 ):
     """
     Agenda publicação de periódicos pendentes nos sites QA e PUBLIC.
-    """
-    task_params = {
-        "task": "proc.tasks.task_publish_journals",
-        "user_id": user_id,
-        "username": username,
-        "collection_acron": collection_acron,
-        "journal_acron": journal_acron,
-        "force_update": force_update,
-    }
-    try:
-        user = _get_user(user_id, username)
-        params = {}
-        if journal_acron:
-            params["acron"] = journal_acron
 
-        for collection in _get_collections(collection_acron):
-            JournalProc.fix_publication_status(collection)
-            for website_kind in (QA, PUBLIC):
-                api_data = get_api_data(collection, "journal", website_kind)
-                if not api_data or api_data.get("error"):
-                    continue
-                api_data["verify"] = verify
-                task_exec = TaskExecution(
-                    name="proc.tasks.task_publish_journals",
-                    item=f"{collection_acron}-{journal_acron} {website_kind}",
-                    params=task_params,
-                )
-                total_processed = 0
-                items = JournalProc.items_to_publish(
-                    website_kind=website_kind,
-                    content_type="journal",
-                    collection=collection,
-                    force_update=force_update,
-                    params=params,
-                )
-                task_exec.total_to_process = items.count()
-                for journal_proc in items:
-                    try:
-                        task_publish_journal.apply_async(
-                            kwargs=dict(
-                                user_id=user_id,
-                                username=username,
-                                website_kind=website_kind,
-                                journal_proc_id=journal_proc.id,
-                                api_data=api_data,
-                                force_update=force_update,
-                            )
-                        )
-                        total_processed += 1
-                    except Exception as e:
-                        exc_type, exc_value, exc_traceback = sys.exc_info()
-                        UnexpectedEvent.create(
-                            item=str(journal_proc),
-                            action="task_publish_journal",
-                            e=e,
-                            exc_traceback=exc_traceback,
-                            detail=task_params,
-                        )
-                task_exec.total_processed = total_processed
-                task_exec.finish()
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        UnexpectedEvent.create(
-            item=f"{collection_acron}-{journal_acron}",
-            action="task_publish_journal",
-            e=e,
-            exc_traceback=exc_traceback,
-            detail=task_params,
-        )
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda os pares
+    ``[collection_id, website_kind, journal_proc_id]`` ainda não agendados
+    (``pending``); a continuação pula a correção de status e a seleção.
+    """
+    params = {"acron": journal_acron} if journal_acron else {}
+    schedule_publications(
+        self,
+        locals(),
+        f"{collection_acron}-{journal_acron}",
+        JournalProc,
+        "journal",
+        params,
+        task_publish_journal,
+    )
 
 
 @celery_app.task(bind=True)
@@ -938,7 +461,7 @@ def task_publish_journal(
     ``public_ws_status`` conforme o resultado da chamada à API.
     """
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         journal_proc = JournalProc.objects.get(pk=journal_proc_id)
         event = journal_proc.start(user, "proc.tasks.publish_journal")
         journal_proc.publish(
@@ -1004,7 +527,7 @@ def task_migrate_and_publish_issues(
     Se ``generate_problem_report``, agenda ``task_generate_problem_report``
     para quando a execução terminar.
     """
-    started_at = _now_iso()
+    started_at = now_iso()
     task_params = {
         "user_id": user_id,
         "username": username,
@@ -1017,8 +540,8 @@ def task_migrate_and_publish_issues(
         "force_migrate_document_records": force_migrate_document_records,
     }
     try:
-        user = _get_user(user_id, username)
-        for collection in _get_collections(collection_acron):
+        user = get_user(user_id, username)
+        for collection in get_collections(collection_acron):
             task_params["collection_acron"] = collection.acron
             task_migrate_and_publish_issues_by_collection.delay(**task_params)
         if generate_problem_report:
@@ -1045,7 +568,7 @@ def task_migrate_and_publish_issues(
         )
 
 
-@celery_app.task(bind=True)
+@celery_app.task(**task_options())
 def task_migrate_and_publish_issues_by_collection(
     self,
     user_id=None,
@@ -1059,6 +582,8 @@ def task_migrate_and_publish_issues_by_collection(
     valid_status=None,
     force_update=False,
     force_migrate_document_records=False,
+    checkpoint=None,
+    parent_execution_id=None,
 ):
     """
     Migra e publica fascículos de uma coleção.
@@ -1071,56 +596,38 @@ def task_migrate_and_publish_issues_by_collection(
 
     ``total_processed`` é o número de fascículos agendados; o resultado de
     cada um fica registrado nos eventos do próprio ``IssueProc``.
+
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda os ``IssueProc``
+    ainda não agendados (``pending``); a continuação pula a importação,
+    a correção de status e a seleção.
     """
-    task_params = {
-        "user_id": user_id,
-        "username": username,
-        "collection_acron": collection_acron,
-        "journal_acron": journal_acron,
-        "publication_year": publication_year,
-        "status": status,
-        "force_update": force_update,
-        "issue_folder": issue_folder,
-        "force_migrate_document_records": force_migrate_document_records,
-    }
-    task_exec = TaskExecution(
-        name="proc.tasks.task_migrate_and_publish_issues_by_collection",
+    task_exec, resumption = start_resumable(
+        self,
+        locals(),
         item=f"{collection_acron}-{journal_acron}-{issue_folder}-{publication_year}",
-        params=task_params,
     )
-    try:
-        user = _get_user(user_id, username)
-
-        classic_website = migration_controller.get_classic_website(collection_acron)
+    with resumption.running():
+        user = get_user(user_id, username)
         collection = Collection.objects.get(acron=collection_acron)
-        completed = create_or_update_migrated_issue(
-            user, collection, classic_website, force_update
-        )
-        if not completed:
-            # processa o que já foi lido
-            task_exec.add_exception("Incomplete reading of issue.id")
-        IssueProc.fix_publication_status(collection)
-        params = {}
-        if journal_acron:
-            params["journal_proc__acron"] = journal_acron
-        if issue_folder:
-            params["issue_folder"] = issue_folder
-        if publication_year:
-            params["issue__publication_year"] = publication_year
         status = tracker_choices.get_valid_status(status, force_update)
-        issue_proc_ids = sorted(
-            IssueProc.select_items_to_process(collection, status, params=params)
-        )
-        task_exec.total_to_process = len(issue_proc_ids)
 
-        if not task_exec.total_to_process:
-            task_exec.finish()
-            return
+        issue_proc_ids = resumption.pending(
+            select_issues_of_collection,
+            task_exec,
+            user,
+            collection,
+            status,
+            force_update,
+            journal_acron=journal_acron,
+            issue_folder=issue_folder,
+            publication_year=publication_year,
+        )
+        if not issue_proc_ids:
+            return resumption.finish()
 
         qa_api_data = get_api_data(collection, "issue", QA)
         public_api_data = get_api_data(collection, "issue", PUBLIC)
-
-        for issue_proc_id in issue_proc_ids:
+        for issue_proc_id in resumption.each("pending", issue_proc_ids):
             task_migrate_and_publish_issue.apply_async(
                 kwargs=dict(
                     user_id=user_id,
@@ -1133,19 +640,7 @@ def task_migrate_and_publish_issues_by_collection(
                 )
             )
             task_exec.total_processed += 1
-        task_exec.finish()
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        try:
-            task_exec.finish(exception=e, exc_traceback=exc_traceback)
-        except Exception:
-            UnexpectedEvent.create(
-                action="proc.tasks.task_migrate_and_publish_issues_by_collection",
-                item=f"{collection_acron}-{journal_acron}",
-                e=e,
-                exc_traceback=exc_traceback,
-                detail=task_params,
-            )
+        resumption.finish()
 
 
 @celery_app.task(bind=True)
@@ -1176,7 +671,7 @@ def task_migrate_and_publish_issue(
     """
     issue_proc = None
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         issue_proc = IssueProc.objects.get(pk=issue_proc_id)
         status = tracker_choices.get_valid_status(status, force_update)
 
@@ -1226,7 +721,7 @@ def task_migrate_and_publish_issue(
         return False
 
 
-@celery_app.task(bind=True)
+@celery_app.task(**task_options())
 def task_publish_issues(
     self,
     user_id=None,
@@ -1237,77 +732,35 @@ def task_publish_issues(
     publication_year=None,
     force_update=False,
     verify=False,
+    checkpoint=None,
+    parent_execution_id=None,
 ):
     """
     Agenda publicação de fascículos pendentes nos sites QA e PUBLIC.
 
     Itera coleções e tipos de website; para cada par agenda ``task_publish_issue``
     somente para os IssueProcs com status pendente.
-    """
-    task_params = {
-        "collection_acron": collection_acron,
-        "journal_acron": journal_acron,
-        "issue_folder": issue_folder,
-        "publication_year": publication_year,
-        "force_update": force_update,
-    }
-    try:
-        params = {}
-        if journal_acron:
-            params["journal_proc__acron"] = journal_acron
-        if issue_folder:
-            params["issue_folder"] = str(issue_folder)
-        if publication_year:
-            params["issue__publication_year"] = str(publication_year)
 
-        for collection in _get_collections(collection_acron):
-            IssueProc.fix_publication_status(collection)
-            for website_kind in (QA, PUBLIC):
-                total_processed = 0
-                api_data = get_api_data(collection, "issue", website_kind)
-                if not api_data or api_data.get("error"):
-                    continue
-                api_data["verify"] = verify
-                task_exec = TaskExecution(
-                    name="proc.tasks.task_publish_issues",
-                    item=f"{collection_acron}-{journal_acron}-{issue_folder}-{publication_year} {website_kind}",
-                    params=task_params,
-                )
-                items = IssueProc.items_to_publish(
-                    website_kind=website_kind,
-                    content_type="issue",
-                    collection=collection,
-                    force_update=force_update,
-                    params=params,
-                )
-                task_exec.total_to_process = items.count()
-                for issue_proc in items:
-                    try:
-                        task_publish_issue.apply_async(
-                            kwargs=dict(
-                                user_id=user_id,
-                                username=username,
-                                website_kind=website_kind,
-                                issue_proc_id=issue_proc.id,
-                                api_data=api_data,
-                                force_update=force_update,
-                            )
-                        )
-                        total_processed += 1
-                    except Exception as e:
-                        exc_type, exc_value, exc_traceback = sys.exc_info()
-                        task_exec.add_exception(traceback.format_exc(), item=issue_proc)
-                task_exec.total_processed = total_processed
-                task_exec.finish()
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        UnexpectedEvent.create(
-            item=f"{collection_acron}-{journal_acron}-{issue_folder}-{publication_year}",
-            action="task_publish_issues",
-            e=e,
-            exc_traceback=exc_traceback,
-            detail=task_params,
-        )
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda os pares
+    ``[collection_id, website_kind, issue_proc_id]`` ainda não agendados
+    (``pending``); a continuação pula a correção de status e a seleção.
+    """
+    params = {}
+    if journal_acron:
+        params["journal_proc__acron"] = journal_acron
+    if issue_folder:
+        params["issue_folder"] = str(issue_folder)
+    if publication_year:
+        params["issue__publication_year"] = str(publication_year)
+    schedule_publications(
+        self,
+        locals(),
+        f"{collection_acron}-{journal_acron}-{issue_folder}-{publication_year}",
+        IssueProc,
+        "issue",
+        params,
+        task_publish_issue,
+    )
 
 
 @celery_app.task(bind=True)
@@ -1327,7 +780,7 @@ def task_publish_issue(
     ``public_ws_status`` conforme o resultado da chamada à API.
     """
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         issue_proc = IssueProc.objects.get(pk=issue_proc_id)
         event = issue_proc.start(user, "proc.tasks.publish_issue")
         issue_proc.publish(
@@ -1369,7 +822,7 @@ def task_publish_issue(
 ############################################
 
 
-@celery_app.task(bind=True)
+@celery_app.task(**task_options())
 def task_migrate_and_publish_articles(
     self,
     user_id=None,
@@ -1396,6 +849,8 @@ def task_migrate_and_publish_articles(
     delete_article_procs_which_is_duplicated=False,
     generate_problem_report=True,
     problem_report_max_items=None,
+    checkpoint=None,
+    parent_execution_id=None,
 ):
     """
     Ponto de entrada para migração e publicação de artigos.
@@ -1470,127 +925,76 @@ def task_migrate_and_publish_articles(
         Agenda ``task_generate_problem_report`` (fascículos + artigos do
         escopo) para quando a execução disparada terminar; o relatório
         considera os itens atualizados desde o início desta execução.
+
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda os periódicos ainda
+    não agendados (``pending``, com os fascículos selecionados de cada um) e
+    o início da primeira execução (``started_at``, para o relatório de
+    problemas); a continuação pula a marcação para reprocessar e a seleção.
     """
-    started_at = _now_iso()
-    task_params = {
-        "user_id": user_id,
-        "username": username,
-        "collection_acron": collection_acron,
-        "journal_acron": journal_acron,
-        "collection_acron_list": collection_acron_list,
-        "journal_acron_list": journal_acron_list,
-        "publication_year": publication_year,
-        "issue_folder": issue_folder,
-        "status": status,
-        "force_update": force_update,
-        "force_import_acron_id_file": force_import_acron_id_file,
-        "force_migrate_document_records": force_migrate_document_records,
-        "force_migrate_document_files": force_migrate_document_files,
-        "delete_article_which_is_duplicated": delete_article_which_is_duplicated,
-        "delete_article_which_sps_pkg_is_missing": delete_article_which_sps_pkg_is_missing,
-        "delete_sps_pkg_which_is_duplicated": delete_sps_pkg_which_is_duplicated,
-        "delete_sps_pkg_which_ppx_is_missing": delete_sps_pkg_which_ppx_is_missing,
-        "delete_article_procs_which_sps_pkg_is_missing": delete_article_procs_which_sps_pkg_is_missing,
-        "delete_article_procs_which_is_duplicated": delete_article_procs_which_is_duplicated,
-    }
     title = f"{collection_acron or collection_acron_list}-{journal_acron or journal_acron_list}-{issue_folder}-{publication_year}"
-    task_exec = TaskExecution(
-        name="proc.tasks.task_migrate_and_publish_articles",
-        item=title,
-        params=task_params,
-    )
-    try:
+    task_exec, resumption = start_resumable(self, locals(), item=title)
+    # início da primeira execução, para o relatório de problemas
+    started_at = resumption.state.setdefault("started_at", now_iso())
+    with resumption.running():
         journal_acron_list = journal_acron_list or []
         if journal_acron:
             journal_acron_list += [journal_acron]
         collection_acron_list = collection_acron_list or []
         if collection_acron:
             collection_acron_list += [collection_acron]
-
-        user = _get_user(user_id, username)
-        response = ArticleProc.mark_to_reproc_item_which_sps_pkg_pid_v2_is_incorrect(
-            user,
-            journal_acron_list=journal_acron_list,
-            collection_acron_list=collection_acron_list,
-        )
-        task_exec.add_event({
-            "operation": "Marked to reproc articles whose sps_pkg.pid_v2 is incorrect",
-            "total_marked_to_reproc": len(response.get("marked_to_reproc") or []),
-            "total_failures": len(response.get("failures") or {}),
-            **response,
-        })
-
         status = tracker_choices.get_valid_status(status, force_update)
 
-        items_to_process = ArticleProc.get_journal_and_issue_proc_ids(
-            collection_acron_list=collection_acron_list,
-            journal_acron_list=journal_acron_list,
-            publication_year=publication_year,
-            issue_folder=issue_folder,
-            force_migrate_document_records=force_migrate_document_records,
-            force_migrate_document_files=force_migrate_document_files,
-            status_list=status,
+        pending = resumption.pending(
+            select_journals_and_issues,
+            task_exec,
+            user_id,
+            username,
+            collection_acron_list,
+            journal_acron_list,
+            publication_year,
+            issue_folder,
+            force_migrate_document_records,
+            force_migrate_document_files,
+            status,
         )
-        # acrônimo da coleção de cada JournalProc selecionado
-        journal_proc_collection_acron = dict(
-            JournalProc.objects.filter(
-                id__in=[journal_proc_id for journal_proc_id, _ in items_to_process]
-            ).values_list("id", "collection__acron")
-        )
-        # por id do JournalProc (o acrônimo se repete entre coleções):
-        # acrônimos da coleção e do periódico e fascículos selecionados
-        selected = {
-            journal_proc_id: {
-                "collection_acron": journal_proc_collection_acron.get(journal_proc_id),
-                "journal_acron": journal_acron,
-                "issue_folder": journal_items.get("issue_folder"),
-                "issue_proc_id_list": sorted(
-                    journal_items.get("issue_proc_id_list") or []
-                ),
-            }
-            for (journal_proc_id, journal_acron), journal_items in sorted(
-                items_to_process.items(), key=lambda item: str(item[0][1])
-            )
-        }
-        total_journals_to_process = len(selected)
         total_issues_to_process = sum(
-            len(item["issue_proc_id_list"]) for item in selected.values()
+            len(items["issue_proc_id_list"]) for _, items in pending
         )
         task_exec.add_event({
             "operation": "Selected journals and issues to process",
-            "total_journals": total_journals_to_process,
+            "total_journals": len(pending),
             "total_issues": total_issues_to_process,
         })
         task_exec.add_number("total_issues_to_process", total_issues_to_process)
 
-        task_exec.total_to_process = total_journals_to_process
-        total_processed = 0
-        for journal_proc_id, journal_items in selected.items():
-            journal_acron = journal_items["journal_acron"]
-            issue_proc_id_list = journal_items["issue_proc_id_list"]
+        for journal_proc_id, journal_items in resumption.each("pending", pending):
             task_migrate_and_publish_articles_by_journal.delay(
                 user_id=user_id,
                 username=username,
                 collection_acron=journal_items["collection_acron"],
-                journal_acron=journal_acron,
+                journal_acron=journal_items["journal_acron"],
                 journal_proc_id=journal_proc_id,
                 issue_folder=journal_items.get("issue_folder"),
                 publication_year=publication_year,
-                issue_proc_id_list=issue_proc_id_list,
+                issue_proc_id_list=journal_items["issue_proc_id_list"],
                 status=status,
                 force_update=force_update,
                 force_import_acron_id_file=force_import_acron_id_file,
                 force_migrate_document_records=force_migrate_document_records,
                 force_migrate_document_files=force_migrate_document_files,
             )
-            total_processed += 1
+            task_exec.total_processed += 1
 
         task_exec.add_event({
             "operation": "Scheduled task_migrate_and_publish_articles_by_journal",
-            "total_scheduled": total_processed,
+            "total_scheduled": task_exec.total_processed,
         })
-        task_exec.total_processed = total_processed
-        if generate_problem_report and total_processed:
+        # o relatório de problemas fica para a última continuação
+        if (
+            generate_problem_report
+            and not resumption.stopped
+            and (task_exec.total_processed or resumption.resuming)
+        ):
             schedule_problem_report(
                 "proc.tasks.task_migrate_and_publish_articles",
                 "articles",
@@ -1603,23 +1007,10 @@ def task_migrate_and_publish_articles(
                 updated_from=started_at,
                 max_items=problem_report_max_items,
             )
-        task_exec.finish(data={"scheduled": selected})
-
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        try:
-            task_exec.finish(exception=e, exc_traceback=exc_traceback)
-        except Exception:
-            UnexpectedEvent.create(
-                item=title,
-                action="proc.tasks.task_migrate_and_publish_articles",
-                e=e,
-                exc_traceback=exc_traceback,
-                detail=task_params,
-            )
+        resumption.finish(data={"scheduled": dict(pending)})
 
 
-@celery_app.task(bind=True)
+@celery_app.task(**task_options())
 def task_migrate_and_publish_articles_by_journal(
     self,
     user_id=None,
@@ -1641,6 +1032,8 @@ def task_migrate_and_publish_articles_by_journal(
     delete_sps_pkg_which_ppx_is_missing=False,
     delete_article_procs_which_sps_pkg_is_missing=False,
     delete_article_procs_which_is_duplicated=False,
+    checkpoint=None,
+    parent_execution_id=None,
 ):
     """
     Migra e publica artigos de um periódico: seleciona fascículos/artigos
@@ -1664,98 +1057,40 @@ def task_migrate_and_publish_articles_by_journal(
        a resposta de ``task_fix_issue_articles`` em
        ``exclude_invalid_articles_response``. A decisão de migrar e de
        publicar cada artigo é tomada nessa tarefa.
+
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda os fascículos ainda
+    não processados (``pending``); a continuação pula os passos 1 a 3.
     """
-    task_params = {
-        "user_id": user_id,
-        "username": username,
-        "collection_acron": collection_acron,
-        "journal_acron": journal_acron,
-        "publication_year": publication_year,
-        "issue_folder": issue_folder,
-        "issue_proc_id_list": issue_proc_id_list,
-        "status": status,
-        "force_update": force_update,
-        "force_import_acron_id_file": force_import_acron_id_file,
-        "force_migrate_document_records": force_migrate_document_records,
-        "force_migrate_document_files": force_migrate_document_files,
-        "delete_article_which_is_duplicated": delete_article_which_is_duplicated,
-        "delete_article_which_sps_pkg_is_missing": delete_article_which_sps_pkg_is_missing,
-        "delete_sps_pkg_which_is_duplicated": delete_sps_pkg_which_is_duplicated,
-        "delete_sps_pkg_which_ppx_is_missing": delete_sps_pkg_which_ppx_is_missing,
-        "delete_article_procs_which_sps_pkg_is_missing": delete_article_procs_which_sps_pkg_is_missing,
-        "delete_article_procs_which_is_duplicated": delete_article_procs_which_is_duplicated,
-    }
-    task_exec = TaskExecution(
-        name="proc.tasks.task_migrate_and_publish_articles_by_journal",
+    task_exec, resumption = start_resumable(
+        self,
+        locals(),
         item=f"{collection_acron}-{journal_acron}",
-        params=task_params,
+        execution_class=ProcTaskExecution,
     )
-    try:
+    with resumption.running():
         if not journal_proc_id:
             raise ValueError("journal_proc_id is required")
         journal_proc = JournalProc.objects.get(id=journal_proc_id)
 
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         status = tracker_choices.get_valid_status(status, force_update)
 
         task_exec.journal_proc_id = journal_proc_id
         task_exec.update_total_status(("Start"))
 
-        ArticleProc.fix_publication_status(journal_proc.collection)
-        task_exec.update_total_status(("Updated publication status"))
-
-        # a partir de acron.id, cria ou atualiza JournalAcronIdFile e IdFileRecord,
-        # fonte para criar/atualizar ArticleProc
-        response = migration_controller.import_journal_acron_id_records(
+        issue_proc_ids = resumption.pending(
+            select_issues_of_journal,
+            task_exec,
             user,
             journal_proc,
-            force_update=force_import_acron_id_file,
+            journal_acron,
+            issue_proc_id_list,
+            force_import_acron_id_file,
         )
+        qa_api_data = get_api_data(journal_proc.collection, "issue", "QA")
+        public_api_data = get_api_data(journal_proc.collection, "issue", "PUBLIC")
 
-        # resumo da importação: sem repetir params/stats e sem a lista
-        # completa de fascículos do acron.id (só os pendentes)
-        id_file_data = response.get("journal_id_file_data") or {}
-        id_file_exceptions = response.get("exceptions") or []
-        imported = {
-            "operation": "Imported journal acron.id",
-            "source_path": response.get("source_path"),
-            "acron_id_last_updated": id_file_data.get("journal_id_file_last_updated"),
-            "records_last_updated": id_file_data.get("id_file_record_last_updated"),
-            **(response.get("stats") or {}),
-            "pending_issue_pids": id_file_data.get("pending_issue_pids") or [],
-            "pending_issue_proc_id_list": response.get("issue_proc_id_list") or [],
-            "total_exceptions": len(id_file_exceptions),
-        }
-        if response.get("message"):
-            imported["message"] = response["message"]
-        if id_file_exceptions:
-            imported["exceptions"] = id_file_exceptions
-        task_exec.add_event(imported)
-        if response.get("traceback"):
-            task_exec.add_exception(response["traceback"], item=journal_acron)
-
-        task_exec.update_total_status(label="Status after importing acron.id")
-
-        qa_api_data = get_api_data(
-            journal_proc.collection, "issue", "QA"
-        )
-        public_api_data = get_api_data(
-            journal_proc.collection, "issue", "PUBLIC"
-        )
-        total_processed = 0
-        requested_issue_proc_ids = set(issue_proc_id_list or [])
-        pending_issue_proc_ids = set(response.get("issue_proc_id_list") or [])
-        issue_proc_id_list = sorted(requested_issue_proc_ids | pending_issue_proc_ids)
-        total_to_process = len(issue_proc_id_list)
-        task_exec.add_event({
-            "operation": "Selected issues to process",
-            "total_issues": total_to_process,
-            "total_requested": len(requested_issue_proc_ids),
-            "total_pending_in_acron_id": len(pending_issue_proc_ids),
-        })
-
-        for issue_proc_id in issue_proc_id_list:
-
+        for issue_proc_id in resumption.each("pending", issue_proc_ids):
             # executa sincronamente a eliminação de registros ArticleProc e Article cujo conteúdo é defeituoso
             response = task_fix_issue_articles(
                 issue_proc_id=issue_proc_id,
@@ -1787,17 +1122,12 @@ def task_migrate_and_publish_articles_by_journal(
                 public_api_data=public_api_data,
                 exclude_invalid_articles_response=response,
             )
-            total_processed += 1
+            task_exec.total_processed += 1
         task_exec.add_event({
             "operation": "Scheduled task_migrate_and_publish_articles_by_issue",
-            "total_scheduled": total_processed,
+            "total_scheduled": task_exec.total_processed,
         })
-        task_exec.total_processed = total_processed
-        task_exec.total_to_process = total_to_process
-        task_exec.finish(data={"scheduled_issue_proc_id_list": issue_proc_id_list})
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        task_exec.finish(exception=e, exc_traceback=exc_traceback)
+        resumption.finish(data={"scheduled_issue_proc_id_list": issue_proc_ids})
 
 
 @celery_app.task(bind=True)
@@ -1872,13 +1202,13 @@ def task_migrate_and_publish_articles_by_issue(
         "force_migrate_document_records": force_migrate_document_records,
         "force_migrate_document_files": force_migrate_document_files,
     }
-    task_exec = TaskExecution(
+    task_exec = ProcTaskExecution(
         name="proc.tasks.task_migrate_and_publish_articles_by_issue",
         item=issue_proc_id,
         params=task_params,
     )
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         issue_proc = IssueProc.objects.select_related(
             "collection", "journal_proc"
         ).get(id=issue_proc_id)
@@ -1969,7 +1299,7 @@ def task_migrate_and_publish_articles_by_issue(
         task_exec.finish(exception=e, exc_traceback=exc_traceback)
 
 
-@celery_app.task(bind=True)
+@celery_app.task(**task_options())
 def task_publish_issue_articles(
     self,
     user_id=None,
@@ -1979,6 +1309,8 @@ def task_publish_issue_articles(
     articleprocs_id_list=None,
     force_update=False,
     migrated_articleprocs_id_list=None,
+    checkpoint=None,
+    parent_execution_id=None,
 ):
     """
     Publica artigos de um fascículo e sincroniza o fascículo no site.
@@ -2020,28 +1352,19 @@ def task_publish_issue_articles(
         ``ArticleProc`` migrados nesta execução: são publicados também se
         pendentes (TODO/REPROC), mesmo que não estejam em ``status``
         (ver ``BaseProc.get_status_to_publish``).
+
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda o website em curso
+    (``website_id``), os artigos que faltam publicar nele (``pending``) e
+    os websites já concluídos (``done_website_ids``). A continuação pula a
+    correção de status e o ``complete_relations`` e retoma o website em
+    curso; os websites seguintes são selecionados quando chega a vez deles,
+    porque o PUBLIC depende do que foi publicado no QA.
     """
-    task_params = {
-        "user_id": user_id,
-        "username": username,
-        "issue_proc_id": issue_proc_id,
-        "articleprocs_id_list": articleprocs_id_list,
-        "migrated_articleprocs_id_list": migrated_articleprocs_id_list,
-        "status": status,
-        "force_update": force_update,
-        "articleprocs_id_list": articleprocs_id_list,
-    }
-    task_exec = TaskExecution(
-        name="proc.tasks.task_publish_issue_articles",
-        item=f"{issue_proc_id}",
-        params=task_params,
+    task_exec, resumption = start_resumable(
+        self, locals(), item=f"{issue_proc_id}", execution_class=ProcTaskExecution
     )
-    websites_summary = []
-    total_to_process = 0
-    total_processed = 0
-    total_failed = 0
-    try:
-        user = _get_user(user_id, username)
+    with resumption.running():
+        user = get_user(user_id, username)
         status = tracker_choices.get_valid_status(status, force_update)
 
         issue_proc = IssueProc.objects.select_related("collection").get(
@@ -2058,40 +1381,53 @@ def task_publish_issue_articles(
         task_exec.update_total_status("Start", issue_proc_id)
 
         collection = issue_proc.collection
-        ArticleProc.fix_publication_status(collection)
-        task_exec.update_total_status("Updated publication status", issue_proc_id)
+        if not resumption.resuming:
+            ArticleProc.fix_publication_status(collection)
+            task_exec.update_total_status("Updated publication status", issue_proc_id)
 
-        # sem collection_pid_v2, o artigo não é selecionado para publicação
-        # (ver select_items_to_publish); na migração já foi completado em
-        # task_fix_issue_articles, mas não na publicação avulsa
-        task_exec.add_event({
-            "operation": "ArticleProc.complete_relations",
-            **ArticleProc.complete_relations(user, issue_proc_id_list=[issue_proc_id]),
-        })
+            # sem collection_pid_v2, o artigo não é selecionado para publicação
+            # (ver select_items_to_publish); na migração já foi completado em
+            # task_fix_issue_articles, mas não na publicação avulsa
+            task_exec.add_event({
+                "operation": "ArticleProc.complete_relations",
+                **ArticleProc.complete_relations(user, issue_proc_id_list=[issue_proc_id]),
+            })
 
         # QA antes do PUBLIC: no PUBLIC, somente os já publicados no QA
+        # (em ordem decrescente de purpose, "QA" vem antes de "PUBLIC")
         websites = sorted(
             WebSiteConfiguration.objects.filter(
                 collection=collection, enabled=True, purpose__in=(QA, PUBLIC)
             ),
-            key=lambda website: website.purpose != QA,
+            key=attrgetter("purpose"),
+            reverse=True,
         )
+        done_website_ids = resumption.state.setdefault("done_website_ids", [])
         for website in websites:
+            if website.id in done_website_ids:
+                continue
             api_data = website.get_data(content_type="article")
             website_kind = website.purpose
 
-            article_ids_to_publish = ArticleProc.select_items_to_publish(
-                articles,
-                website_kind,
-                status,
-                migrated_ids=migrated_articleprocs_id_list,
-            )
+            if resumption.state.get("website_id") == website.id:
+                # continuação: os artigos que faltavam neste website
+                article_ids_to_publish = resumption.state.get("pending") or []
+            else:
+                article_ids_to_publish = ArticleProc.select_items_to_publish(
+                    articles,
+                    website_kind,
+                    status,
+                    migrated_ids=migrated_articleprocs_id_list,
+                )
+                resumption.state["website_id"] = website.id
             total_to_publish = len(article_ids_to_publish)
-            total_to_process += total_to_publish
+            task_exec.total_to_process += total_to_publish
 
             total_published = 0
-            for article_proc_id in article_ids_to_publish:
-                try:
+            for article_proc_id in resumption.each("pending", article_ids_to_publish):
+                with task_exec.recording_errors(
+                    item=f"{website_kind} article_proc_id={article_proc_id}"
+                ):
                     task_publish_article(
                         user_id=user_id,
                         username=username,
@@ -2102,27 +1438,17 @@ def task_publish_issue_articles(
                         force_update=force_update,
                     )
                     total_published += 1
-                except Exception:
-                    total_failed += 1
-                    task_exec.add_exception(
-                        traceback.format_exc(),
-                        item=f"{website_kind} article_proc_id={article_proc_id}",
-                    )
-
-            total_processed += total_published
-            websites_summary.append({
-                "website": str(website),
-                "website_id": website.id,
-                "purpose": website_kind,
-                "total_to_publish": total_to_publish,
-                "total_published": total_published,
-                "total_failed": total_to_publish - total_published,
-            })
+            task_exec.total_processed += total_published
             task_exec.update_total_status(
                 f"Total article published on {website_kind}: "
                 f"{total_published}/{total_to_publish}",
                 issue_proc_id,
             )
+
+            if resumption.stopped:
+                # o website em curso segue na continuação (sem sincronizar
+                # o fascículo ainda)
+                break
 
             task_sync_issue.delay(
                 user_id=user_id,
@@ -2131,18 +1457,10 @@ def task_publish_issue_articles(
                 issue_proc_id=issue_proc_id,
                 api_data=api_data,
             )
-            task_exec.add_event({"operation": "Scheduled issue synchronization"})
-
-        task_exec.add_event({"websites": websites_summary})
-        task_exec.total_to_process = total_to_process
-        task_exec.total_processed = total_processed
-        task_exec.finish()
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        task_exec.add_event({"websites": websites_summary})
-        task_exec.total_to_process = total_to_process
-        task_exec.total_processed = total_processed
-        task_exec.finish(exception=e, exc_traceback=exc_traceback)
+            task_exec.add_event({"operation": f"Scheduled issue synchronization on {website}"})
+            done_website_ids.append(website.id)
+            resumption.state.pop("website_id", None)
+        resumption.finish()
 
 
 @celery_app.task(bind=True)
@@ -2174,7 +1492,7 @@ def task_sync_issue(
         ``get_api_data(issue_proc.collection, "issue", website_kind)``.
     """
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         issue_proc = IssueProc.objects.get(id=issue_proc_id)
         event = issue_proc.start(user, f"proc.tasks.task_sync_issue {website_kind}")
         if not api_data:
@@ -2206,7 +1524,7 @@ def task_sync_issue(
             )
 
 
-@celery_app.task(bind=True)
+@celery_app.task(**task_options())
 def task_publish_articles(
     self,
     user_id=None,
@@ -2220,6 +1538,8 @@ def task_publish_articles(
     status=None,
     verify=False,
     timeout=None,
+    checkpoint=None,
+    parent_execution_id=None,
 ):
     """
     Publicação avulsa de artigos (sem etapa de migração).
@@ -2248,53 +1568,38 @@ def task_publish_articles(
         Recebido mas não utilizado no corpo atual desta task.
     timeout : int, optional
         Recebido mas não utilizado no corpo atual desta task.
-    """
-    task_params = {
-        "user_id": user_id,
-        "username": username,
-        "collection_acron": collection_acron,
-        "journal_acron": journal_acron,
-        "issue_folder": issue_folder,
-        "publication_year": publication_year,
-        "force_update": force_update,
-    }
-    title = f"{collection_acron}-{journal_acron}-{issue_folder}-{publication_year}"
-    task_exec = TaskExecution(
-        name="proc.tasks.task_publish_articles",
-        item=title,
-        params=task_params,
-    )
-    try:
-        for collection in _get_collections(collection_acron):
-            ArticleProc.fix_publication_status(collection)
-        issue_procs = IssueProc.select_items(
-            collection_acron=collection_acron,
-            journal_acron=journal_acron,
-            issue_folder=issue_folder,
-            publication_year=publication_year,
-            issue_proc_id=issue_proc_id,
-        )
-        total = issue_procs.count()
 
-        for issue_proc in issue_procs:
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda os fascículos ainda
+    não agendados (``pending``); a continuação pula a correção de status e
+    a seleção.
+    """
+    task_exec, resumption = start_resumable(
+        self,
+        locals(),
+        item=f"{collection_acron}-{journal_acron}-{issue_folder}-{publication_year}",
+    )
+    with resumption.running():
+        issue_proc_ids = resumption.pending(
+            select_issues_to_publish_articles,
+            collection_acron,
+            journal_acron,
+            issue_folder,
+            publication_year,
+            issue_proc_id,
+        )
+        for item_id in resumption.each("pending", issue_proc_ids):
             task_publish_issue_articles.delay(
                 user_id=user_id,
                 username=username,
-                issue_proc_id=issue_proc.id,
+                issue_proc_id=item_id,
                 status=status,
                 force_update=force_update,
             )
-        task_exec.add_event({"operation": f"Scheduled article publication of {total} issues"})
-        task_exec.finish()
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        UnexpectedEvent.create(
-            item=title,
-            action="proc.tasks.task_publish_articles",
-            e=e,
-            exc_traceback=exc_traceback,
-            detail=task_params,
-        )
+            task_exec.total_processed += 1
+        task_exec.add_event({
+            "operation": f"Scheduled article publication of {task_exec.total_processed} issues"
+        })
+        resumption.finish()
 
 
 @celery_app.task(bind=True)
@@ -2346,7 +1651,7 @@ def task_publish_article(
     event = None
 
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         article_proc = ArticleProc.objects.get(pk=article_proc_id)
         event = article_proc.start(
             user, "publish article / check availability"
@@ -2440,7 +1745,7 @@ def task_fetch_and_create_journal(
         params=task_params,
     )
     try:
-        user = _get_user(user_id=user_id, username=username)
+        user = get_user(user_id=user_id, username=username)
         fetch_and_create_journal(
             user,
             collection_acron=collection_acron,
@@ -2521,7 +1826,7 @@ def task_fix_issue_articles(
         ou dict com detalhes de exceção em caso de falha.
     """
     try:
-        user = _get_user(user_id=user_id, username=username)
+        user = get_user(user_id=user_id, username=username)
         issue_proc = IssueProc.objects.select_related("issue").get(
             id=issue_proc_id
         )
@@ -2615,7 +1920,7 @@ def task_remove_duplicate_issues(
         params=task_params,
     )
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         journal = None
         if journal_id:
             journal = Journal.objects.get(id=journal_id)
@@ -2695,8 +2000,8 @@ def task_track_classic_website_article_pids(
         params=task_params,
     )
     try:
-        user = _get_user(user_id=user_id, username=username)
-        for collection in _get_collections(collection_acron):
+        user = get_user(user_id=user_id, username=username)
+        for collection in get_collections(collection_acron):
             task_track_classic_website_article_pids_for_collection.delay(
                 username=username,
                 user_id=user_id,
@@ -2710,7 +2015,7 @@ def task_track_classic_website_article_pids(
         task_exec.finish(exception=e, exc_traceback=exc_traceback)
 
 
-@celery_app.task(bind=True)
+@celery_app.task(**task_options())
 def task_track_classic_website_article_pids_for_collection(
     self,
     username,
@@ -2718,6 +2023,8 @@ def task_track_classic_website_article_pids_for_collection(
     collection_acron=None,
     timeout=None,
     force_update=None,
+    checkpoint=None,
+    parent_execution_id=None,
 ):
     """
     Rastreia PIDs do site clássico para uma coleção e agenda verificação.
@@ -2726,48 +2033,44 @@ def task_track_classic_website_article_pids_for_collection(
     ``ClassicWebsiteArticlePidTracker.update_pid_status`` e agenda
     ``task_check_migrated_article`` para os artigos que precisam de
     verificação de URL e conteúdo.
-    """
-    task_params = {
-        "username": username,
-        "collection_acron": collection_acron,
-        "timeout": timeout,
-    }
-    task_exec = TaskExecution(
-        name="proc.tasks.task_track_classic_website_article_pids_for_collection",
-        item=collection_acron,
-        params=task_params,
-    )
-    try:
-        user = _get_user(user_id=user_id, username=username)
-        collection = Collection.objects.get(acron=collection_acron)
-        tracker = ClassicWebsiteArticlePidTracker(user, collection)
-        result = tracker.update_pid_status()
-        task_exec.add_event(result)
 
-        for article_proc in ArticleProc.items_to_check_url_and_content(
-            collection, force_update
-        ):
-            if not article_proc.article:
-                continue
-            for website in WebSiteConfiguration.objects.filter(
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda os artigos ainda
+    não agendados (``pending``); a continuação pula o ``update_pid_status``
+    e a seleção.
+    """
+    task_exec, resumption = start_resumable(self, locals(), item=collection_acron)
+    with resumption.running():
+        collection = Collection.objects.get(acron=collection_acron)
+
+        pending = resumption.pending(
+            select_articles_to_track,
+            task_exec,
+            user_id,
+            username,
+            collection,
+            force_update,
+        )
+        website_kinds = list(
+            WebSiteConfiguration.objects.filter(
                 collection=collection, enabled=True
-            ):
-                website_kind = website.purpose
+            ).values_list("purpose", flat=True)
+        )
+        for article_proc_id, article_id, collection_id in resumption.each(
+            "pending", pending
+        ):
+            for website_kind in website_kinds:
                 task_check_article_webpages.delay(
                     user_id=user_id,
                     username=username,
-                    collection_id=article_proc.collection.id,
+                    collection_id=collection_id,
                     website_kind=website_kind,
-                    article_id=article_proc.article.id,
+                    article_id=article_id,
                     timeout=timeout,
                     force_update=force_update,
-                    article_proc_id=article_proc.id,
+                    article_proc_id=article_proc_id,
                 )
-
-        task_exec.finish()
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        task_exec.finish(exception=e, exc_traceback=exc_traceback)
+            task_exec.total_processed += 1
+        resumption.finish()
 
 
 ############################################
@@ -2830,7 +2133,7 @@ def task_check_article_webpages(
         usado para localizar o registro e propagar o resultado).
     """
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         event = None
         article_proc = ArticleProc.objects.get(pk=article_proc_id)
         event = article_proc.start(
@@ -2915,7 +2218,7 @@ def task_check_article_page_availability(
     try:
         if not webpage_id:
             raise ValueError("webpage_id must be provided")
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         page = ArticleWebPage.objects.get(id=webpage_id)
         page.check_page(
             user, timeout, article_metadata, force_update
@@ -2957,7 +2260,7 @@ def task_update_article_proc_availability(
     considerá-la parte do pipeline ativo.
     """
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         article_proc = ArticleProc.objects.select_related(
             "collection", "sps_pkg"
         ).get(pk=article_proc_id)
@@ -2981,7 +2284,7 @@ def task_update_article_proc_availability(
         )
 
 
-@celery_app.task(bind=True)
+@celery_app.task(**task_options())
 def task_check_articles_availability(
     self,
     username,
@@ -2994,6 +2297,8 @@ def task_check_articles_availability(
     collection_acron=None,
     timeout=None,
     force_update=None,
+    checkpoint=None,
+    parent_execution_id=None,
 ):
     """
     Verificação em lote: busca ``ArticleProc`` por filtros e agenda verificação.
@@ -3021,62 +2326,44 @@ def task_check_articles_availability(
         Timeout HTTP em segundos passado para cada verificação.
     force_update : bool, optional
         Se True, re-verifica mesmo páginas já válidas.
+
+    A execução fica registrada no ``TaskTracker``
+    (``proc.tasks.task_check_articles_availability``). Retomável (ver
+    tracker.execution.resumable): o checkpoint guarda os artigos ainda não agendados
+    (``pending``); a continuação pula a seleção. ``ArticleProc`` sem
+    ``Article`` são ignorados (e contados).
     """
-    try:
-        user = _get_user(user_id, username)
-        article_params = {}
-        q = Q()
-
-        if article_pid_v3:
-            article_params["sps_pkg__pid_v3"] = article_pid_v3
-        if publication_year:
-            article_params["issue_proc__issue__publication_year"] = publication_year
-        if issue_folder:
-            article_params["issue_proc__issue__issue_folder"] = issue_folder
-        if collection_acron:
-            article_params["collection__acron"] = collection_acron
-
-        q = Q()
-        if issn_print:
-            q |= Q(
-                issue_proc__journal_proc__journal__official_journal__issn_print=issn_print
-            )
-        if issn_electronic:
-            q |= Q(
-                issue_proc__journal_proc__journal__official_journal__issn_electronic=issn_electronic
-            )
-
-        for article_proc in ArticleProc.objects.filter(
-            q, **article_params
+    item = "-".join(
+        str(v)
+        for v in (collection_acron, issn_print or issn_electronic, issue_folder, publication_year, article_pid_v3)
+        if v
+    )
+    task_exec, resumption = start_resumable(self, locals(), item=item or "all")
+    with resumption.running():
+        pending = resumption.pending(
+            select_articles_to_check,
+            task_exec,
+            issn_print,
+            issn_electronic,
+            issue_folder,
+            publication_year,
+            article_pid_v3,
+            collection_acron,
+        )
+        for article_proc_id, article_id, collection_id in resumption.each(
+            "pending", pending
         ):
             task_check_article_webpages.delay(
                 user_id=user_id,
                 username=username,
-                article_proc_id=article_proc.id,
-                article_id=article_proc.article.id,
-                collection_id=article_proc.collection_id,
+                article_proc_id=article_proc_id,
+                article_id=article_id,
+                collection_id=collection_id,
                 timeout=timeout,
                 force_update=force_update,
             )
-
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        detail = {
-            "task": "proc.tasks.task_check_articles_availability",
-            "issn_print": issn_print,
-            "issn_electronic": issn_electronic,
-            "issue_folder": issue_folder,
-            "publication_year": publication_year,
-            "article_pid_v3": article_pid_v3,
-            "collection_acron": collection_acron,
-            "timeout": timeout,
-            "force_update": force_update,
-        }
-        UnexpectedEvent.create(
-            e=e,
-            exc_traceback=exc_traceback,
-            detail=detail,
-        )
+            task_exec.total_processed += 1
+        resumption.finish()
 
 
 ############################################
@@ -3123,7 +2410,7 @@ def task_check_migrated_article(
         páginas já válidas.
     """
     try:
-        user = _get_user(user_id, username)
+        user = get_user(user_id, username)
         article_proc = ArticleProc.objects.select_related(
             "collection", "sps_pkg", "issue_proc__journal_proc"
         ).get(pk=article_proc_id)
@@ -3162,155 +2449,6 @@ def task_check_migrated_article(
                 "article_proc_id": article_proc_id,
             },
         )
-
-
-############################################
-# RELATÓRIO DE PROBLEMAS
-############################################
-
-PROBLEM_REPORT_ITEM_TYPES = {
-    "journals": ["journal"],
-    "issues": ["issue"],
-    "articles": ["issue", "article"],
-    "all": ["journal", "issue", "article"],
-}
-# espera mínima sem atualização nos itens do escopo para considerar que a
-# execução disparada terminou
-PROBLEM_REPORT_QUIET_MINUTES = 15
-# tempo máximo de espera; depois disso o relatório é gerado assim mesmo
-PROBLEM_REPORT_MAX_WAIT_HOURS = 24
-
-
-def _as_list(value, *more):
-    items = []
-    if isinstance(value, (list, tuple, set)):
-        items.extend(value)
-    elif value:
-        items.append(value)
-    for item in more:
-        if item:
-            items.append(item)
-    return sorted({str(item) for item in items})
-
-
-def _problem_report_scope(
-    collection_acron=None,
-    collection_acron_list=None,
-    journal_acron=None,
-    journal_acron_list=None,
-    publication_year=None,
-    issue_folder=None,
-    updated_from=None,
-    updated_to=None,
-):
-    """
-    Escopo do relatório. ``updated_from``/``updated_to`` (data "AAAA-MM-DD"
-    ou data-hora ISO) limitam, antes de tudo, os itens pela data de
-    atualização; datas são inclusivas.
-    """
-    return {
-        "collection_acron_list": _as_list(collection_acron_list, collection_acron),
-        "journal_acron_list": _as_list(journal_acron_list, journal_acron),
-        "publication_year": str(publication_year) if publication_year else None,
-        "issue_folder": issue_folder or None,
-        "updated_from": _iso_or_none(updated_from),
-        "updated_to": _iso_or_none(updated_to),
-    }
-
-
-def _iso_or_none(value):
-    if not value:
-        return None
-    if hasattr(value, "isoformat"):
-        return value.isoformat()
-    return str(value)
-
-
-def _now_iso():
-    from django.utils import timezone
-
-    return timezone.now().isoformat()
-
-
-def schedule_problem_report(
-    task_name,
-    content_type,
-    user_id=None,
-    username=None,
-    quiet_minutes=None,
-    max_items=None,
-    **scope_params,
-):
-    """
-    Agenda ``task_generate_problem_report`` ao final das tasks de entrada
-    ``task_migrate_and_publish_*``. Registra de imediato o
-    ``ProblemReport`` com status "aguardando o fim da execução", para que
-    apareça na lista do admin. Falhas no agendamento não interrompem a
-    task chamadora.
-    """
-    from proc.models import ProblemReport
-
-    try:
-        quiet_minutes = quiet_minutes or PROBLEM_REPORT_QUIET_MINUTES
-        item_types = PROBLEM_REPORT_ITEM_TYPES[content_type]
-        report = ProblemReport.create_request(
-            _problem_report_scope(**scope_params),
-            item_types,
-            user=_get_user(user_id, username),
-            task_name=task_name,
-            status=ProblemReport.STATUS_WAITING,
-            max_items=max_items,
-        )
-        task_generate_problem_report.apply_async(
-            kwargs=dict(
-                user_id=user_id,
-                username=username,
-                content_type=content_type,
-                triggered_by=task_name,
-                wait_until_idle=True,
-                quiet_minutes=quiet_minutes,
-                problem_report_id=report.id,
-                **scope_params,
-            ),
-            countdown=quiet_minutes * 60,
-        )
-    except Exception as e:
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        UnexpectedEvent.create(
-            action="proc.tasks.schedule_problem_report",
-            item=task_name,
-            e=e,
-            exc_traceback=exc_traceback,
-            detail={"content_type": content_type, "scope_params": scope_params},
-        )
-
-
-def _scope_is_busy(scope, item_types, quiet_minutes):
-    """
-    True se algum item do escopo está em DOING ou foi atualizado nos
-    últimos ``quiet_minutes`` (execução disparada ainda em andamento).
-    """
-    from datetime import timedelta
-
-    from django.utils import timezone
-
-    from proc.problem_report import STATUS_FIELDS, _models, _scope_filters
-
-    since = timezone.now() - timedelta(minutes=quiet_minutes)
-    models = _models()
-    for item_type in item_types:
-        proc_model = models[item_type][0]
-        doing = Q()
-        for field in STATUS_FIELDS[item_type]:
-            doing |= Q(**{field: tracker_choices.PROGRESS_STATUS_DOING})
-        busy = (
-            proc_model.objects.filter(_scope_filters(item_type, scope))
-            .filter(doing | Q(updated__gte=since))
-            .exists()
-        )
-        if busy:
-            return True
-    return False
 
 
 # limite próprio da geração (o global, CELERY_TASK_TIME_LIMIT, é curto para
@@ -3394,7 +2532,7 @@ def task_generate_problem_report(
     from proc.models import ProblemReport
 
     item_types = PROBLEM_REPORT_ITEM_TYPES.get(content_type) or PROBLEM_REPORT_ITEM_TYPES["articles"]
-    scope = _problem_report_scope(
+    scope = problem_report_scope(
         collection_acron=collection_acron,
         collection_acron_list=collection_acron_list,
         journal_acron=journal_acron,
@@ -3421,7 +2559,7 @@ def task_generate_problem_report(
             report = ProblemReport.create_request(
                 scope,
                 item_types,
-                user=_get_user(user_id, username),
+                user=get_user(user_id, username),
                 task_name=triggered_by,
                 status=(
                     ProblemReport.STATUS_WAITING
@@ -3437,7 +2575,7 @@ def task_generate_problem_report(
         if wait_until_idle:
             started = datetime.fromisoformat(first_attempt_at)
             deadline = started + timedelta(hours=max_wait_hours)
-            if now < deadline and _scope_is_busy(scope, item_types, quiet_minutes):
+            if now < deadline and scope_is_busy(scope, item_types, quiet_minutes):
                 task_generate_problem_report.apply_async(
                     kwargs=dict(
                         user_id=user_id,

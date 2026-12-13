@@ -8,527 +8,93 @@ from django.test import TestCase
 
 from migration import choices as migration_choices
 from tracker import choices as tracker_choices
-from proc import tasks
+from proc import task_helpers, tasks
 from proc.models import ArticleProc, IssueProc, JournalProc
 
 User = get_user_model()
 
 
-class NothingToProcessTest(unittest.TestCase):
-    """Testes triviais para a exceção NothingToProcess."""
-
-    def test_is_exception_subclass(self):
-        self.assertTrue(issubclass(tasks.NothingToProcess, Exception))
-
-
-class TaskExecutionInitTest(TestCase):
-    """Testes para TaskExecution.__init__."""
-
-    @patch("proc.tasks.TaskTracker")
-    def test_init_creates_task_tracker_and_sets_defaults(self, mock_tracker_cls):
-        mock_tracker = MagicMock()
-        mock_tracker_cls.create.return_value = mock_tracker
-
-        task_exec = tasks.TaskExecution(name="task", item="item1", params={"a": 1})
-
-        mock_tracker_cls.create.assert_called_once_with(name="task", item="item1")
-        self.assertEqual(task_exec.task_tracker, mock_tracker)
-        self.assertEqual(task_exec.params, {"a": 1})
-        self.assertEqual(task_exec.steps, [])
-        self.assertEqual(task_exec.stats, {})
-        self.assertEqual(task_exec.errors, [])
-        self.assertIsNone(task_exec.journal_proc_id)
-        self.assertEqual(task_exec.first_status, {})
-        self.assertEqual(task_exec.last_status, {})
-
-
-class TaskExecutionPropertiesTest(TestCase):
-    """Testes para as propriedades item/total_to_process/total_processed (passthrough)."""
-
-    @patch("proc.tasks.TaskTracker")
-    def test_item_getter_and_setter_delegate_to_task_tracker(self, mock_tracker_cls):
-        mock_tracker = MagicMock()
-        mock_tracker_cls.create.return_value = mock_tracker
-        task_exec = tasks.TaskExecution(name="n", item="i", params={})
-
-        mock_tracker.item = "original"
-        self.assertEqual(task_exec.item, "original")
-
-        task_exec.item = "changed"
-        self.assertEqual(mock_tracker.item, "changed")
-
-    @patch("proc.tasks.TaskTracker")
-    def test_total_to_process_getter_and_setter_delegate_to_task_tracker(self, mock_tracker_cls):
-        mock_tracker = MagicMock()
-        mock_tracker_cls.create.return_value = mock_tracker
-        task_exec = tasks.TaskExecution(name="n", item="i", params={})
-
-        mock_tracker.total_to_process = 3
-        self.assertEqual(task_exec.total_to_process, 3)
-
-        task_exec.total_to_process = 10
-        self.assertEqual(mock_tracker.total_to_process, 10)
-
-    @patch("proc.tasks.TaskTracker")
-    def test_total_processed_getter_and_setter_delegate_to_task_tracker(self, mock_tracker_cls):
-        mock_tracker = MagicMock()
-        mock_tracker_cls.create.return_value = mock_tracker
-        task_exec = tasks.TaskExecution(name="n", item="i", params={})
-
-        mock_tracker.total_processed = 1
-        self.assertEqual(task_exec.total_processed, 1)
-
-        task_exec.total_processed = 5
-        self.assertEqual(mock_tracker.total_processed, 5)
-
-
-def _new_task_exec(mock_tracker_cls, total_to_process=0, total_processed=0, params=None):
-    mock_tracker = MagicMock()
-    mock_tracker.total_to_process = total_to_process
-    mock_tracker.total_processed = total_processed
-    mock_tracker_cls.create.return_value = mock_tracker
-    task_exec = tasks.TaskExecution(name="n", item="i", params=params or {})
-    return task_exec, mock_tracker
-
-
-def _titles(task_exec):
-    """Retorna os títulos das etapas sem o prefixo "#N +Xs "."""
-    return [next(iter(step)).split(" ", 1)[1] for step in task_exec.steps]
-
-
-def _contents(task_exec):
-    """Retorna o conteúdo das etapas sem "elapsed"."""
-    return [
-        {k: v for k, v in next(iter(step.values())).items() if k != "elapsed"}
-        for step in task_exec.steps
-    ]
-
-
-class TaskExecutionAddExceptionTest(TestCase):
-    """Testes para TaskExecution.add_exception."""
-
-    @patch("proc.tasks.TaskTracker")
-    def test_add_exception_with_exception_object(self, mock_tracker_cls):
-        task_exec, _ = _new_task_exec(mock_tracker_cls)
-
-        try:
-            raise ValueError("boom")
-        except ValueError as e:
-            task_exec.add_exception(e, item="S0001")
-
-        self.assertEqual(
-            task_exec.errors,
-            [{"type": "ValueError", "message": "boom", "item": "S0001", "step": "#1"}],
-        )
-        self.assertEqual(_titles(task_exec), ["ERROR ValueError: boom"])
-        self.assertEqual(_contents(task_exec), [{"item": "S0001"}])
-
-    @patch("proc.tasks.TaskTracker")
-    def test_add_exception_parses_format_exc_text(self, mock_tracker_cls):
-        task_exec, _ = _new_task_exec(mock_tracker_cls)
-        task_exec.add_event({"operation": "first"})
-
-        try:
-            raise KeyError("missing")
-        except KeyError:
-            task_exec.add_exception(traceback.format_exc())
-
-        error = task_exec.errors[0]
-        self.assertEqual(error["type"], "KeyError")
-        self.assertEqual(error["message"], "'missing'")
-        self.assertEqual(error["step"], "#2")
-        self.assertIsInstance(error["traceback"], list)
-        self.assertTrue(error["traceback"][0].startswith("Traceback"))
-
-    @patch("proc.tasks.TaskTracker")
-    def test_add_exception_with_plain_message(self, mock_tracker_cls):
-        task_exec, _ = _new_task_exec(mock_tracker_cls)
-
-        task_exec.add_exception("Skip publish X")
-
-        self.assertEqual(task_exec.errors, [{"message": "Skip publish X", "step": "#1"}])
-        self.assertEqual(_titles(task_exec), ["ERROR Skip publish X"])
-
-    @patch("proc.tasks.TaskTracker")
-    def test_add_exception_with_dict_keeps_keys(self, mock_tracker_cls):
-        task_exec, _ = _new_task_exec(mock_tracker_cls)
-
-        task_exec.add_exception({"issue_id": 3, "traceback": "Traceback ...\nValueError: x"})
-
-        error = task_exec.errors[0]
-        self.assertEqual(error["issue_id"], 3)
-        self.assertEqual(error["type"], "ValueError")
-        self.assertEqual(error["message"], "x")
-
-
-class TaskExecutionAddEventTest(TestCase):
-    """Testes para TaskExecution.add_event."""
-
-    @patch("proc.tasks.TaskTracker")
-    def test_operation_becomes_step_title(self, mock_tracker_cls):
-        task_exec, _ = _new_task_exec(mock_tracker_cls)
-
-        task_exec.add_event({"operation": "migrate_document_records", "response": {"a": 1}})
-
-        self.assertEqual(len(task_exec.steps), 1)
-        (title, values), = task_exec.steps[0].items()
-        self.assertEqual(title, "#1 migrate_document_records")
-        self.assertRegex(values["elapsed"], r"^\d+\.\ds$")
-        self.assertEqual(_contents(task_exec), [{"response": {"a": 1}}])
-
-    @patch("proc.tasks.TaskTracker")
-    def test_action_becomes_step_title(self, mock_tracker_cls):
-        task_exec, _ = _new_task_exec(mock_tracker_cls)
-
-        task_exec.add_event({"action": "scheduled", "item": "abc"})
-
-        self.assertEqual(_titles(task_exec), ["scheduled"])
-        self.assertEqual(_contents(task_exec), [{"item": "abc"}])
-
-    @patch("proc.tasks.TaskTracker")
-    def test_single_key_becomes_step_title(self, mock_tracker_cls):
-        task_exec, _ = _new_task_exec(mock_tracker_cls)
-
-        task_exec.add_event({"websites": [1]})
-
-        self.assertEqual(_titles(task_exec), ["websites"])
-
-    @patch("proc.tasks.TaskTracker")
-    def test_operation_without_content_is_ok(self, mock_tracker_cls):
-        task_exec, _ = _new_task_exec(mock_tracker_cls)
-
-        task_exec.add_event({"operation": "Scheduled articles publication"})
-
-        self.assertEqual(_contents(task_exec), [{}])
-
-    @patch("proc.tasks.TaskTracker")
-    def test_list_adds_one_step_per_item_and_none_is_ignored(self, mock_tracker_cls):
-        task_exec, _ = _new_task_exec(mock_tracker_cls)
-
-        task_exec.add_event(None)
-        task_exec.add_event([{"operation": "a"}, {"operation": "b"}])
-        task_exec.add_event({"operation": "c"})
-
-        self.assertEqual(_titles(task_exec), ["a", "b", "c"])
-        self.assertEqual(
-            [next(iter(step)).split(" ")[0] for step in task_exec.steps],
-            ["#1", "#2", "#3"],
-        )
-
-
-class TaskExecutionAddNumberTest(TestCase):
-    """Testes para TaskExecution.add_number."""
-
-    @patch("proc.tasks.TaskTracker")
-    def test_add_number_sets_stats_key(self, mock_tracker_cls):
-        task_exec, _ = _new_task_exec(mock_tracker_cls)
-
-        task_exec.add_number("total", 5)
-
-        self.assertEqual(task_exec.stats["total"], 5)
-
-
-class TaskExecutionFinishTest(TestCase):
-    """Testes para TaskExecution.finish: completed flag, resumo, fallback JSON e erro interno."""
-
-    @patch("proc.tasks.TaskTracker")
-    def test_completed_true_when_no_exception_no_traceback_no_errors(self, mock_tracker_cls):
-        task_exec, mock_tracker = _new_task_exec(mock_tracker_cls, 10, 10)
-
-        task_exec.finish()
-
-        kwargs = mock_tracker.finish.call_args.kwargs
-        self.assertTrue(kwargs["completed"])
-        self.assertIsNone(kwargs["exception"])
-        self.assertIsNone(kwargs["exc_traceback"])
-        self.assertEqual(kwargs["detail"]["1_summary"]["result"], "completed")
-
-    @patch("proc.tasks.TaskTracker")
-    def test_completed_false_when_exception_given(self, mock_tracker_cls):
-        task_exec, mock_tracker = _new_task_exec(mock_tracker_cls)
-
-        task_exec.finish(exception=ValueError("x"))
-
-        kwargs = mock_tracker.finish.call_args.kwargs
-        self.assertFalse(kwargs["completed"])
-        self.assertEqual(
-            kwargs["detail"]["1_summary"]["result"], "interrupted (ValueError: x)"
-        )
-
-    @patch("proc.tasks.TaskTracker")
-    def test_completed_false_when_exc_traceback_given(self, mock_tracker_cls):
-        task_exec, mock_tracker = _new_task_exec(mock_tracker_cls)
-
-        try:
-            raise ValueError("boom")
-        except ValueError:
-            import sys
-            _, _, tb = sys.exc_info()
-            task_exec.finish(exc_traceback=tb)
-
-        self.assertFalse(mock_tracker.finish.call_args.kwargs["completed"])
-
-    @patch("proc.tasks.TaskTracker")
-    def test_completed_false_when_errors_present(self, mock_tracker_cls):
-        task_exec, mock_tracker = _new_task_exec(mock_tracker_cls)
-        task_exec.add_exception(ValueError("previous failure"))
-
-        task_exec.finish()
-
-        kwargs = mock_tracker.finish.call_args.kwargs
-        self.assertFalse(kwargs["completed"])
-        summary = kwargs["detail"]["1_summary"]
-        self.assertEqual(summary["result"], "completed with errors")
-        self.assertEqual(summary["total_errors"], 1)
-        self.assertEqual(len(kwargs["detail"]["4_errors"]), 1)
-
-    @patch("proc.tasks.TaskTracker")
-    def test_summary_has_totals_stats_and_duration(self, mock_tracker_cls):
-        task_exec, mock_tracker = _new_task_exec(mock_tracker_cls, 7, 3)
-        task_exec.add_number("total_articleprocs", 9)
-
-        task_exec.finish(data={"x": 1})
-
-        detail = mock_tracker.finish.call_args.kwargs["detail"]
-        summary = detail["1_summary"]
-        self.assertEqual(summary["total_to_process"], 7)
-        self.assertEqual(summary["total_processed"], 3)
-        self.assertEqual(summary["total_articleprocs"], 9)
-        self.assertRegex(summary["duration"], r"^\d+\.\ds$")
-        self.assertNotIn("status", summary)
-        self.assertEqual(detail["5_data"], {"x": 1})
-
-    @patch("proc.tasks.TaskTracker")
-    def test_falls_back_to_str_for_non_json_serializable_params(self, mock_tracker_cls):
-        task_exec, mock_tracker = _new_task_exec(
-            mock_tracker_cls, params={"bad": ValueError("cannot serialize me")}
-        )
-
-        task_exec.finish()
-
-        detail = mock_tracker.finish.call_args.kwargs["detail"]
-        # only the non-serializable value is stringified
-        self.assertEqual(detail["2_params"], {"bad": "cannot serialize me"})
-        # the remaining, serializable fields are preserved as-is
-        self.assertEqual(detail["1_summary"]["total_to_process"], 0)
-        self.assertEqual(detail["3_steps"], [])
-        self.assertEqual(detail["4_errors"], [])
-
-    @patch("proc.tasks.TaskTracker")
-    def test_falls_back_to_str_for_non_serializable_set_value(self, mock_tracker_cls):
-        task_exec, mock_tracker = _new_task_exec(mock_tracker_cls, params={"bad": {1, 2, 3}})
-
-        task_exec.finish()
-
-        detail = mock_tracker.finish.call_args.kwargs["detail"]
-        self.assertEqual(detail["2_params"], {"bad": [1, 2, 3]})
-
-    @patch("proc.tasks.TaskTracker")
-    def test_tuple_keys_and_sets_become_readable_json(self, mock_tracker_cls):
-        task_exec, mock_tracker = _new_task_exec(mock_tracker_cls)
-        task_exec.add_event({
-            "operation": "selected",
-            "response": {(4277, "rsp"): {"issue_proc_id_list": {16203, 16196}}},
-        })
-
-        task_exec.finish()
-
-        detail = mock_tracker.finish.call_args.kwargs["detail"]
-        step = detail["3_steps"][0]["#1 selected"]
-        self.assertEqual(
-            step["response"], {"4277 | rsp": {"issue_proc_id_list": [16196, 16203]}}
-        )
-
-    @patch("proc.tasks.UnexpectedEvent")
-    @patch("proc.tasks.TaskTracker")
-    def test_calls_unexpected_event_create_when_task_tracker_finish_raises(
-        self, mock_tracker_cls, mock_unexpected_event
-    ):
-        task_exec, mock_tracker = _new_task_exec(mock_tracker_cls)
-        mock_tracker.item = "item-x"
-        mock_tracker.finish.side_effect = Exception("db unavailable")
-
-        task_exec.finish()
-
-        mock_unexpected_event.create.assert_called_once()
-        kwargs = mock_unexpected_event.create.call_args.kwargs
-        self.assertEqual(kwargs["action"], "proc.tasks.TaskExecution.finish")
-        self.assertEqual(kwargs["item"], "item-x")
-
-
-class TaskExecutionUpdateTotalStatusTest(TestCase):
-    """Testes para TaskExecution.update_total_status."""
-
-    @patch("proc.tasks.get_total_status_data")
-    @patch("proc.tasks.TaskTracker")
-    def test_first_call_records_full_status_then_only_changes(
-        self, mock_tracker_cls, mock_get_total_status_data
-    ):
-        task_exec, mock_tracker = _new_task_exec(mock_tracker_cls)
-        task_exec.journal_proc_id = 42
-
-        mock_get_total_status_data.return_value = {
-            "journal": [{"total": 1, "status": {"migration_status": "DONE"}}],
-            "article": [{"migration_status": "TODO", "qa_ws_status": "TODO", "total": 10}],
-        }
-        task_exec.update_total_status("Start", issue_proc_id=7)
-        mock_get_total_status_data.assert_called_once_with(42, 7)
-
-        mock_get_total_status_data.return_value = {
-            "journal": [{"total": 1, "status": {"migration_status": "DONE"}}],
-            "article": [
-                {"migration_status": "TODO", "qa_ws_status": "TODO", "total": 1},
-                {"migration_status": "DONE", "qa_ws_status": "TODO", "total": 9},
-            ],
-        }
-        task_exec.update_total_status("Migrated", issue_proc_id=7)
-        task_exec.update_total_status("Nothing", issue_proc_id=7)
-
-        self.assertEqual(_titles(task_exec), ["Start", "Migrated", "Nothing"])
-        start, migrated, nothing = _contents(task_exec)
-        self.assertEqual(
-            start,
-            {"status": {
-                "journal": {"migration=DONE": 1},
-                "article": {"migration=TODO | qa_ws=TODO": 10},
-            }},
-        )
-        self.assertEqual(
-            migrated,
-            {"status_changes": {"article": {
-                "migration=TODO | qa_ws=TODO": "10 -> 1",
-                "migration=DONE | qa_ws=TODO": "0 -> 9",
-            }}},
-        )
-        self.assertEqual(nothing, {"status_changes": "no changes"})
-
-        task_exec.finish()
-        summary = mock_tracker.finish.call_args.kwargs["detail"]["1_summary"]
-        self.assertEqual(
-            summary["status"]["1_before"],
-            {
-                "journal": {"migration=DONE": 1},
-                "article": {"migration=TODO | qa_ws=TODO": 10},
-            },
-        )
-        self.assertEqual(
-            summary["status"]["2_after"],
-            {
-                "journal": {"migration=DONE": 1},
-                "article": {
-                    "migration=TODO | qa_ws=TODO": 1,
-                    "migration=DONE | qa_ws=TODO": 9,
-                },
-            },
-        )
-        self.assertEqual(
-            summary["status"]["3_changes"],
-            {"article": {
-                "migration=TODO | qa_ws=TODO": "10 -> 1",
-                "migration=DONE | qa_ws=TODO": "0 -> 9",
-            }},
-        )
-
-    @patch("proc.tasks.get_total_status_data")
-    @patch("proc.tasks.TaskTracker")
-    def test_summary_status_no_changes_when_only_start(
-        self, mock_tracker_cls, mock_get_total_status_data
-    ):
-        task_exec, mock_tracker = _new_task_exec(mock_tracker_cls)
-        mock_get_total_status_data.return_value = {
-            "article": [{"migration_status": "DONE", "total": 3}],
-        }
-        task_exec.update_total_status("Start")
-
-        task_exec.finish()
-
-        status = mock_tracker.finish.call_args.kwargs["detail"]["1_summary"]["status"]
-        self.assertEqual(status["1_before"], {"article": {"migration=DONE": 3}})
-        self.assertEqual(status["2_after"], {"article": {"migration=DONE": 3}})
-        self.assertEqual(status["3_changes"], "no changes")
-
-
 class GetUserTest(TestCase):
-    """Testes para o helper _get_user."""
+    """Testes para proc.task_helpers.get_user."""
 
-    @patch("proc.tasks.User")
+    @patch("proc.task_helpers.User")
     def test_returns_user_by_id_when_user_id_truthy(self, mock_user):
         mock_user.objects.get.return_value = "USER_BY_ID"
 
-        result = tasks._get_user(user_id=1, username="ignored")
+        result = task_helpers.get_user(user_id=1, username="ignored")
 
         mock_user.objects.get.assert_called_once_with(pk=1)
         self.assertEqual(result, "USER_BY_ID")
 
-    @patch("proc.tasks.User")
+    @patch("proc.task_helpers.User")
     def test_returns_user_by_username_when_user_id_falsy(self, mock_user):
         mock_user.objects.get.return_value = "USER_BY_USERNAME"
 
-        result = tasks._get_user(user_id=None, username="bob")
+        result = task_helpers.get_user(user_id=None, username="bob")
 
         mock_user.objects.get.assert_called_once_with(username="bob")
         self.assertEqual(result, "USER_BY_USERNAME")
 
     def test_returns_none_when_both_falsy(self):
-        result = tasks._get_user(user_id=None, username=None)
+        result = task_helpers.get_user(user_id=None, username=None)
 
         self.assertIsNone(result)
 
-    @patch("proc.tasks.UnexpectedEvent")
-    @patch("proc.tasks.User")
+    @patch("proc.task_helpers.UnexpectedEvent")
+    @patch("proc.task_helpers.User")
     def test_returns_none_and_creates_unexpected_event_on_exception(
         self, mock_user, mock_unexpected_event
     ):
         mock_user.objects.get.side_effect = Exception("db down")
 
-        result = tasks._get_user(user_id=5, username=None)
+        result = task_helpers.get_user(user_id=5, username=None)
 
         self.assertIsNone(result)
         mock_unexpected_event.create.assert_called_once()
         kwargs = mock_unexpected_event.create.call_args.kwargs
         self.assertEqual(
             kwargs["detail"],
-            {"task": "proc.tasks._get_user", "user_id": 5, "username": None},
+            {"task": "proc.task_helpers.get_user", "user_id": 5, "username": None},
         )
 
 
 class GetCollectionsTest(TestCase):
-    """Testes para o helper _get_collections."""
+    """Testes para proc.task_helpers.get_collections."""
 
-    @patch("proc.tasks.Collection")
+    @patch("proc.task_helpers.Collection")
     def test_filters_by_acron_when_given(self, mock_collection):
         mock_qs = MagicMock()
         mock_collection.objects.filter.return_value = mock_qs
 
-        result = tasks._get_collections("scl")
+        result = task_helpers.get_collections("scl")
 
         mock_collection.objects.filter.assert_called_once_with(acron="scl")
         mock_qs.iterator.assert_called_once()
         self.assertEqual(result, mock_qs.iterator.return_value)
 
-    @patch("proc.tasks.Collection")
+    @patch("proc.task_helpers.Collection")
     def test_returns_all_when_acron_not_given(self, mock_collection):
         mock_collection.objects.iterator.return_value = "ALL_ITER"
 
-        result = tasks._get_collections(None)
+        result = task_helpers.get_collections(None)
 
         mock_collection.objects.filter.assert_not_called()
         mock_collection.objects.iterator.assert_called_once()
         self.assertEqual(result, "ALL_ITER")
 
-    @patch("proc.tasks.UnexpectedEvent")
-    @patch("proc.tasks.Collection")
+    @patch("proc.task_helpers.UnexpectedEvent")
+    @patch("proc.task_helpers.Collection")
     def test_returns_empty_list_and_creates_unexpected_event_on_exception(
         self, mock_collection, mock_unexpected_event
     ):
         mock_collection.objects.iterator.side_effect = Exception("boom")
 
-        result = tasks._get_collections(None)
+        result = task_helpers.get_collections(None)
 
         self.assertEqual(result, [])
         mock_unexpected_event.create.assert_called_once()
         kwargs = mock_unexpected_event.create.call_args.kwargs
-        self.assertEqual(kwargs["detail"]["task"], "proc.tasks._get_collections")
+        self.assertEqual(kwargs["detail"]["task"], "proc.task_helpers.get_collections")
 
 
 class FixPublicationStatusTest(TestCase):
@@ -616,7 +182,7 @@ class TaskFetchAndCreateJournalTest(TestCase):
 
     @patch("proc.tasks.TaskExecution")
     @patch("proc.tasks.fetch_and_create_journal")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_happy_path_fetches_and_finishes(
         self, mock_get_user, mock_fetch, mock_task_exec_cls
     ):
@@ -645,7 +211,7 @@ class TaskFetchAndCreateJournalTest(TestCase):
 
     @patch("proc.tasks.TaskExecution")
     @patch("proc.tasks.fetch_and_create_journal")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_exception_calls_finish_with_exception(
         self, mock_get_user, mock_fetch, mock_task_exec_cls
     ):
@@ -674,7 +240,7 @@ class TaskFixIssueArticlesTest(TestCase):
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.Article")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_default_flags_only_reconciles_ppx_without_deleting(
         self, mock_get_user, mock_issue_proc, mock_article, mock_article_proc
     ):
@@ -712,7 +278,7 @@ class TaskFixIssueArticlesTest(TestCase):
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.Article")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_delete_sps_pkg_flags_trigger_sps_pkg_exclude_invalid_records(
         self, mock_get_user, mock_issue_proc, mock_article, mock_article_proc, mock_sps_pkg
     ):
@@ -741,7 +307,7 @@ class TaskFixIssueArticlesTest(TestCase):
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.Article")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_delete_article_flags_trigger_article_exclude_invalid_records(
         self, mock_get_user, mock_issue_proc, mock_article, mock_article_proc
     ):
@@ -769,7 +335,7 @@ class TaskFixIssueArticlesTest(TestCase):
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.Article")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_delete_article_proc_flags_trigger_article_proc_exclude_invalid_records(
         self, mock_get_user, mock_issue_proc, mock_article, mock_article_proc
     ):
@@ -793,7 +359,7 @@ class TaskFixIssueArticlesTest(TestCase):
 
     @patch("proc.tasks.UnexpectedEvent")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_exception_returns_error_dict_without_creating_unexpected_event(
         self, mock_get_user, mock_issue_proc, mock_unexpected_event
     ):
@@ -818,7 +384,7 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
     @patch("proc.tasks.Article")
     @patch("proc.tasks.Issue")
     @patch("proc.tasks.Journal")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_happy_path_keeps_most_recent_and_redirects_others(
         self,
         mock_get_user,
@@ -873,7 +439,7 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
     @patch("proc.tasks.Article")
     @patch("proc.tasks.Issue")
     @patch("proc.tasks.Journal")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_journal_id_none_skips_journal_lookup(
         self,
         mock_get_user,
@@ -901,7 +467,7 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
     @patch("proc.tasks.Article")
     @patch("proc.tasks.Issue")
     @patch("proc.tasks.Journal")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_inner_issue_deletion_exception_is_isolated_and_recorded(
         self,
         mock_get_user,
@@ -947,7 +513,7 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
     @patch("proc.tasks.Article")
     @patch("proc.tasks.Issue")
     @patch("proc.tasks.Journal")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_outer_exception_for_one_group_does_not_stop_others(
         self,
         mock_get_user,
@@ -991,7 +557,7 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
     @patch("proc.tasks.TaskExecution")
     @patch("proc.tasks.Issue")
     @patch("proc.tasks.Journal")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_top_level_exception_calls_finish_with_exception(
         self, mock_get_user, mock_journal, mock_issue, mock_task_exec_cls
     ):
@@ -1011,8 +577,8 @@ class TaskTrackClassicWebsiteArticlePidsTest(TestCase):
     """Testes para task_track_classic_website_article_pids."""
 
     @patch("proc.tasks.task_track_classic_website_article_pids_for_collection")
-    @patch("proc.tasks._get_collections")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_collections")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.TaskExecution")
     def test_schedules_task_for_each_collection(
         self, mock_task_exec_cls, mock_get_user, mock_get_collections, mock_subtask
@@ -1038,8 +604,8 @@ class TaskTrackClassicWebsiteArticlePidsTest(TestCase):
         mock_task_exec.finish.assert_called_once_with()
 
     @patch("proc.tasks.task_track_classic_website_article_pids_for_collection")
-    @patch("proc.tasks._get_collections")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_collections")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.TaskExecution")
     def test_exception_calls_finish_with_exception(
         self, mock_task_exec_cls, mock_get_user, mock_get_collections, mock_subtask
@@ -1060,11 +626,11 @@ class TaskTrackClassicWebsiteArticlePidsForCollectionTest(TestCase):
 
     @patch("proc.tasks.task_check_article_webpages")
     @patch("proc.tasks.WebSiteConfiguration")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks.ClassicWebsiteArticlePidTracker")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("proc.task_helpers.ClassicWebsiteArticlePidTracker")
     @patch("proc.tasks.Collection")
-    @patch("proc.tasks._get_user")
-    @patch("proc.tasks.TaskExecution")
+    @patch("proc.task_helpers.get_user")
+    @patch("tracker.execution.resumable.TaskExecution")
     def test_skips_article_proc_without_article_and_schedules_for_others(
         self,
         mock_task_exec_cls,
@@ -1092,9 +658,11 @@ class TaskTrackClassicWebsiteArticlePidsForCollectionTest(TestCase):
             ap_with_article,
         ]
 
-        website_qa = MagicMock(purpose="QA")
-        website_public = MagicMock(purpose="PUBLIC")
-        mock_wsc.objects.filter.return_value = [website_qa, website_public]
+        # tipos dos websites habilitados (lidos uma vez por execução)
+        mock_wsc.objects.filter.return_value.values_list.return_value = [
+            "QA",
+            "PUBLIC",
+        ]
 
         tasks.task_track_classic_website_article_pids_for_collection(
             username="bob", user_id=1, collection_acron="scl", timeout=5, force_update=True
@@ -1128,8 +696,8 @@ class TaskTrackClassicWebsiteArticlePidsForCollectionTest(TestCase):
         mock_task_exec.finish.assert_called_once_with()
 
     @patch("proc.tasks.Collection")
-    @patch("proc.tasks._get_user")
-    @patch("proc.tasks.TaskExecution")
+    @patch("proc.task_helpers.get_user")
+    @patch("tracker.execution.resumable.TaskExecution")
     def test_exception_calls_finish_with_exception(
         self, mock_task_exec_cls, mock_get_user, mock_collection
     ):
@@ -1149,7 +717,7 @@ class TaskTrackClassicWebsiteArticlePidsForCollectionTest(TestCase):
 class TaskCheckArticleWebpagesTest(TestCase):
     """Testes para task_check_article_webpages."""
 
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.ArticleProc")
     def test_happy_path_sets_pid_status_for_each_valid_response(
         self, mock_article_proc, mock_get_user
@@ -1197,7 +765,7 @@ class TaskCheckArticleWebpagesTest(TestCase):
             },
         )
 
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.ArticleProc")
     def test_only_valid_response_triggers_set_pid_status(
         self, mock_article_proc, mock_get_user
@@ -1221,7 +789,7 @@ class TaskCheckArticleWebpagesTest(TestCase):
         article_proc.set_pid_status.assert_called_once_with("USER", "X")
 
     @patch("proc.tasks.UnexpectedEvent")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.ArticleProc")
     def test_creates_unexpected_event_when_article_proc_lookup_fails_before_event_created(
         self, mock_article_proc, mock_get_user, mock_unexpected_event
@@ -1238,7 +806,7 @@ class TaskCheckArticleWebpagesTest(TestCase):
         )
 
     @patch("proc.tasks.UnexpectedEvent")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.ArticleProc")
     def test_event_finish_called_with_exception_when_error_occurs_after_event_creation(
         self, mock_article_proc, mock_get_user, mock_unexpected_event
@@ -1266,7 +834,7 @@ class TaskCheckArticlePageAvailabilityTest(TestCase):
 
     @patch("proc.tasks.UnexpectedEvent")
     @patch("proc.tasks.ArticleWebPage")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_happy_path_calls_check_page(
         self, mock_get_user, mock_webpage, mock_unexpected_event
     ):
@@ -1299,7 +867,7 @@ class TaskCheckArticlePageAvailabilityTest(TestCase):
 class TaskUpdateArticleProcAvailabilityTest(TestCase):
     """Testes para task_update_article_proc_availability."""
 
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.ArticleCollection")
     @patch("proc.tasks.ArticleProc")
     def test_sets_pid_status_when_article_collection_is_available(
@@ -1321,7 +889,7 @@ class TaskUpdateArticleProcAvailabilityTest(TestCase):
             "USER", migration_choices.PID_STATUS_PUBLIC_VALID
         )
 
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.ArticleCollection")
     @patch("proc.tasks.ArticleProc")
     def test_does_not_set_pid_status_when_not_available(
@@ -1342,7 +910,7 @@ class TaskUpdateArticleProcAvailabilityTest(TestCase):
         article_proc.set_pid_status.assert_not_called()
 
     @patch("proc.tasks.UnexpectedEvent")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.ArticleProc")
     def test_exception_creates_unexpected_event(
         self, mock_article_proc, mock_get_user, mock_unexpected_event
@@ -1367,15 +935,18 @@ class TaskCheckArticlesAvailabilityTest(TestCase):
     """Testes para task_check_articles_availability."""
 
     @patch("proc.tasks.task_check_article_webpages")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks._get_user")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("proc.tasks.get_user")
     def test_builds_filter_kwargs_and_schedules_check_for_each_article(
         self, mock_get_user, mock_article_proc, mock_check_webpages
     ):
         mock_get_user.return_value = "USER"
-        ap1 = MagicMock(id=1, collection_id=10)
-        ap1.article.id = 100
-        mock_article_proc.objects.filter.return_value = [ap1]
+        # seleção: [article_proc_id, article_id, collection_id] (ver
+        # proc.resumable); o sem Article (id=2) é ignorado
+        mock_article_proc.objects.filter.return_value.order_by.return_value.values_list.return_value = [
+            (1, 100, 10),
+            (2, None, 10),
+        ]
 
         tasks.task_check_articles_availability(
             username="bob",
@@ -1410,8 +981,8 @@ class TaskCheckArticlesAvailabilityTest(TestCase):
         )
 
     @patch("proc.tasks.task_check_article_webpages")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks._get_user")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("proc.tasks.get_user")
     def test_issn_filters_build_or_query(
         self, mock_get_user, mock_article_proc, mock_check_webpages
     ):
@@ -1430,30 +1001,30 @@ class TaskCheckArticlesAvailabilityTest(TestCase):
         )
         self.assertEqual(args[0], expected_q)
 
-    @patch("proc.tasks.UnexpectedEvent")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks._get_user")
-    def test_exception_creates_unexpected_event(
-        self, mock_get_user, mock_article_proc, mock_unexpected_event
-    ):
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("proc.tasks.get_user")
+    def test_exception_interrupts_the_execution(self, mock_get_user, mock_article_proc):
+        from tracker.models import TaskTracker
+
         mock_get_user.return_value = "USER"
         mock_article_proc.objects.filter.side_effect = Exception("boom")
 
         tasks.task_check_articles_availability(username="bob", collection_acron="scl")
 
-        mock_unexpected_event.create.assert_called_once()
-        kwargs = mock_unexpected_event.create.call_args.kwargs
-        self.assertEqual(
-            kwargs["detail"]["task"], "proc.tasks.task_check_articles_availability"
+        tracker = TaskTracker.objects.get(
+            name="proc.tasks.task_check_articles_availability"
         )
-        self.assertEqual(kwargs["detail"]["collection_acron"], "scl")
+        self.assertEqual(tracker.status, "interrupted")
+        self.assertEqual(tracker.item, "scl")
+        self.assertEqual(tracker.detail["exception_message"], "boom")
+        self.assertEqual(tracker.detail["2_params"]["collection_acron"], "scl")
 
 
 class TaskCheckMigratedArticleTest(TestCase):
     """Testes para task_check_migrated_article."""
 
     @patch("proc.tasks.UnexpectedEvent")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.ArticleProc")
     def test_missing_article_raises_value_error_and_creates_unexpected_event(
         self, mock_article_proc, mock_get_user, mock_unexpected_event
@@ -1473,7 +1044,7 @@ class TaskCheckMigratedArticleTest(TestCase):
             kwargs["detail"]["task"], "proc.tasks.task_check_migrated_article"
         )
 
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.ArticleProc")
     def test_sets_pid_status_for_each_valid_response(
         self, mock_article_proc, mock_get_user
@@ -1503,7 +1074,7 @@ class TaskCheckMigratedArticleTest(TestCase):
         article_proc.set_pid_status.assert_any_call("USER", "CLASSIC_MATCHED")
         article_proc.set_pid_status.assert_any_call("USER", "PUBLIC_VALID")
 
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     @patch("proc.tasks.ArticleProc")
     def test_does_not_set_pid_status_when_responses_invalid(
         self, mock_article_proc, mock_get_user
