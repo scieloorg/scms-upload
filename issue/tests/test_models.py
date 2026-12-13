@@ -117,6 +117,44 @@ class IssueUpdateTest(TestCase):
         self.assertEqual(issue.creator, self.user)
         self.assertEqual(issue.updated_by, self.other_user)
 
+    def test_update_sets_and_preserves_publication_months(self):
+        issue = Issue()
+        issue.update(
+            self.user,
+            self.journal,
+            volume="49",
+            supplement=None,
+            number="1",
+            publication_year="2025",
+            publication_initial_month_number=1,
+            publication_final_month_number=3,
+        )
+        # sem meses informados: mantém os já gravados
+        issue.update(
+            self.user,
+            self.journal,
+            volume="49",
+            supplement=None,
+            number="1",
+            publication_year="2025",
+        )
+        issue.refresh_from_db()
+        self.assertEqual(issue.publication_initial_month_number, 1)
+        self.assertEqual(issue.publication_final_month_number, 3)
+
+    def test_update_uses_initial_month_when_final_is_missing(self):
+        issue = Issue()
+        issue.update(
+            self.user,
+            self.journal,
+            volume="49",
+            supplement=None,
+            number="1",
+            publication_year="2025",
+            publication_initial_month_number=6,
+        )
+        self.assertEqual(issue.publication_final_month_number, 6)
+
     def test_update_preserves_existing_order_and_pid_suffix(self):
         issue = Issue()
         issue.update(

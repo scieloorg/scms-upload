@@ -393,9 +393,8 @@ class TestFetchAndProcessIssues(TestCase):
     def test_process_issue_result_creates_issue_and_issue_proc(
         self, mock_journal_proc_filter, mock_issue_get_or_create
     ):
-        # season/month presentes no resultado da API: dispara o save()
-        # otimizado (issue.save() só é chamado quando há campo extra a
-        # persistir além do que Issue.create_or_update já gravou).
+        # season/month presentes no resultado da API: os meses de publicação
+        # são passados para Issue.create_or_update (sem save() adicional).
         mock_issue = MagicMock()
         mock_issue_get_or_create.return_value = mock_issue
 
@@ -419,9 +418,10 @@ class TestFetchAndProcessIssues(TestCase):
             with patch("proc.source_core_api.IssueProc.create_from_journal_proc_and_issue") as mock_create_issue_proc:
                 process_issue_result(self.user, self.journal, result_data)
 
-                self.assertEqual(mock_issue.season, "Jan-Mar")
-                self.assertEqual(mock_issue.month, "1")
-                mock_issue.save.assert_called_once()
+                kwargs = mock_issue_get_or_create.call_args.kwargs
+                self.assertEqual(kwargs["publication_initial_month_number"], 1)
+                self.assertEqual(kwargs["publication_final_month_number"], 3)
+                mock_issue.save.assert_not_called()
                 mock_create_issue_proc.assert_called_once_with(
                     self.user, mock_journal_proc, mock_issue
                 )
@@ -431,7 +431,8 @@ class TestFetchAndProcessIssues(TestCase):
     def test_process_issue_result_skips_save_when_no_season_or_month(
         self, mock_journal_proc_filter, mock_issue_get_or_create
     ):
-        # sem season/month no resultado da API, issue.save() é evitado
+        # sem season/month no resultado da API, os meses não são informados
+        # (Issue.update mantém os já gravados)
         # (Issue.create_or_update já persistiu os demais campos).
         mock_issue = MagicMock()
         mock_issue_get_or_create.return_value = mock_issue
@@ -454,6 +455,9 @@ class TestFetchAndProcessIssues(TestCase):
             with patch("proc.source_core_api.IssueProc.create_from_journal_proc_and_issue") as mock_create_issue_proc:
                 process_issue_result(self.user, self.journal, result_data)
 
+                kwargs = mock_issue_get_or_create.call_args.kwargs
+                self.assertIsNone(kwargs["publication_initial_month_number"])
+                self.assertIsNone(kwargs["publication_final_month_number"])
                 mock_issue.save.assert_not_called()
                 mock_create_issue_proc.assert_called_once_with(
                     self.user, mock_journal_proc, mock_issue

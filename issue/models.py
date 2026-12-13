@@ -180,6 +180,8 @@ class Issue(CommonControlField, IssuePublicationDate):
         total_documents=None,
         order=None,
         issue_pid_suffix=None,
+        publication_initial_month_number=None,
+        publication_final_month_number=None,
     ):
         try:
             self.journal = journal
@@ -191,6 +193,12 @@ class Issue(CommonControlField, IssuePublicationDate):
             self.issue_pid_suffix = issue_pid_suffix or self.issue_pid_suffix or self.generate_issue_pid_suffix()
             self.is_continuous_publishing_model = is_continuous_publishing_model
             self.total_documents = total_documents
+            # meses de publicação: só são alterados quando informados
+            if publication_initial_month_number:
+                self.publication_initial_month_number = publication_initial_month_number
+                self.publication_final_month_number = (
+                    publication_final_month_number or publication_initial_month_number
+                )
             if self.creator_id:
                 self.updated_by = user
             else:
@@ -221,6 +229,8 @@ class Issue(CommonControlField, IssuePublicationDate):
         total_documents=None,
         order=None,
         issue_pid_suffix=None,
+        publication_initial_month_number=None,
+        publication_final_month_number=None,
     ):
         try:
             obj = cls.get(
@@ -243,6 +253,8 @@ class Issue(CommonControlField, IssuePublicationDate):
             total_documents,
             order,
             issue_pid_suffix,
+            publication_initial_month_number,
+            publication_final_month_number,
         )
         return obj
 

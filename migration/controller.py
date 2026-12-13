@@ -17,6 +17,7 @@ from core.controller import parse_yyyymmdd
 from htmlxml.models import HTMLXML
 from institution.models import Institution
 from issue.models import TOC, Issue, TocSection
+from issue.publication_months import get_months_from_season, get_publication_months
 from journal.models import (
     Journal,
     JournalCollection,
@@ -338,7 +339,26 @@ def create_or_update_issue(
     return issue
 
 
+def _get_issue_publication_months(classic_website_issue):
+    """
+    Retorna (mês inicial, mês final) do fascículo do site clássico.
+
+    Os meses são obtidos da legenda bibliográfica (v43, subcampo m, ex.:
+    "Jan./Mar."), em qualquer idioma em que sejam reconhecidos; se a legenda
+    não tem mês, usa o mês da data de publicação (v65, AAAAMMDD).
+    """
+    for item in classic_website_issue.bibliographic_strip or []:
+        initial, final = get_months_from_season((item or {}).get("months"))
+        if initial:
+            return initial, final
+    publication_date = classic_website_issue.publication_date or ""
+    return get_publication_months(None, publication_date[4:6])
+
+
 def _get_issue_params(user, journal, classic_website_issue):
+    initial_month, final_month = _get_issue_publication_months(
+        classic_website_issue
+    )
     return dict(
         user=user,
         journal=journal,
@@ -352,6 +372,8 @@ def _get_issue_params(user, journal, classic_website_issue):
         total_documents=classic_website_issue.total_documents,
         order=int(classic_website_issue.order[-4:]),
         issue_pid_suffix=classic_website_issue.order[-4:],
+        publication_initial_month_number=initial_month,
+        publication_final_month_number=final_month,
     )
 
 
