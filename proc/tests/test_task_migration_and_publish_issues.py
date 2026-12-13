@@ -19,6 +19,16 @@ import proc.tasks as tasks
 from proc.models import BaseProc
 
 
+def share_mock(test_case, target, mock):
+    """
+    Simula ``target`` com ``mock`` até o fim do teste: a task e a seleção
+    (proc.task_helpers) usam o mesmo modelo, que precisa ser o mesmo mock.
+    """
+    patcher = patch(target, new=mock)
+    patcher.start()
+    test_case.addCleanup(patcher.stop)
+
+
 def _make_task_tracker_mock(mock_task_tracker_cls):
     """Cria um TaskTracker mockado com os atributos usados por TaskExecution."""
     mock_task_tracker = MagicMock()
@@ -33,6 +43,8 @@ def _make_queryset_mock(items):
     qs = MagicMock()
     qs.count.return_value = len(items)
     qs.__iter__.return_value = iter(items)
+    # seleção das tarefas retomáveis (ver proc.resumable): só os ids
+    qs.values_list.return_value = [item.id for item in items]
     return qs
 
 
@@ -40,7 +52,7 @@ class TaskMigrateAndPublishIssuesTest(TestCase):
     """Testes para task_migrate_and_publish_issues (ponto de entrada de migração de fascículos)."""
 
     @patch.object(tasks.task_migrate_and_publish_issues_by_collection, "delay")
-    @patch("proc.tasks._get_collections")
+    @patch("proc.tasks.get_collections")
     def test_schedules_task_for_each_collection_with_overridden_collection_acron(
         self, mock_get_collections, mock_delay
     ):
@@ -72,7 +84,7 @@ class TaskMigrateAndPublishIssuesTest(TestCase):
         self.assertFalse(first_kwargs["force_migrate_document_records"])
 
     @patch.object(tasks.task_migrate_and_publish_issues_by_collection, "delay")
-    @patch("proc.tasks._get_collections")
+    @patch("proc.tasks.get_collections")
     def test_no_collections_schedules_nothing(self, mock_get_collections, mock_delay):
         mock_get_collections.return_value = []
 
@@ -82,7 +94,7 @@ class TaskMigrateAndPublishIssuesTest(TestCase):
 
     @patch("proc.tasks.UnexpectedEvent")
     @patch.object(tasks.task_migrate_and_publish_issues_by_collection, "delay")
-    @patch("proc.tasks._get_collections")
+    @patch("proc.tasks.get_collections")
     def test_exception_is_captured_by_unexpected_event(
         self, mock_get_collections, mock_delay, mock_unexpected_event
     ):
@@ -108,6 +120,9 @@ def _setup_issue_procs(mock_issue_proc_cls, items):
         BaseProc.get_status_to_publish
     )
     mock_issue_proc_cls.objects.filter.return_value = _make_queryset_mock(items)
+    # as tarefas retomáveis buscam cada item pelo id (ver proc.resumable)
+    by_id = {item.id: item for item in items}
+    mock_issue_proc_cls.objects.get.side_effect = lambda id: by_id[id]
 
 
 def _issue_proc_mock(id, migration_status="DONE", qa_ws_status="TODO", public_ws_status="TODO"):
@@ -126,10 +141,10 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
     @patch("proc.tasks.migrate_issue")
     @patch("proc.tasks.get_api_data")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.create_or_update_migrated_issue")
+    @patch("proc.task_helpers.create_or_update_migrated_issue")
     @patch("proc.tasks.Collection")
-    @patch("proc.tasks.migration_controller")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.migration_controller")
+    @patch("tracker.execution.record.TaskTracker")
     def test_happy_path_schedules_publish_issue_for_qa_and_public(
         self,
         mock_task_tracker_cls,
@@ -141,13 +156,14 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
         mock_migrate_issue,
         mock_apply_async,
     ):
+        share_mock(self, "proc.task_helpers.IssueProc", mock_issue_proc_cls)
         mock_fix_publication_status = mock_issue_proc_cls.fix_publication_status
         _make_task_tracker_mock(mock_task_tracker_cls)
 
         mock_classic_website = MagicMock()
         mock_migration_controller.get_classic_website.return_value = mock_classic_website
 
-        mock_collection = MagicMock()
+        mock_collection = MagicMock(acron="scl")
         mock_collection_cls.objects.get.return_value = mock_collection
 
         issue_proc_1 = _issue_proc_mock(1)
@@ -194,10 +210,10 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
     @patch("proc.tasks.migrate_issue")
     @patch("proc.tasks.get_api_data")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.create_or_update_migrated_issue")
+    @patch("proc.task_helpers.create_or_update_migrated_issue")
     @patch("proc.tasks.Collection")
-    @patch("proc.tasks.migration_controller")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.migration_controller")
+    @patch("tracker.execution.record.TaskTracker")
     def test_no_items_short_circuits_without_migrating_or_publishing(
         self,
         mock_task_tracker_cls,
@@ -209,6 +225,7 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
         mock_migrate_issue,
         mock_apply_async,
     ):
+        share_mock(self, "proc.task_helpers.IssueProc", mock_issue_proc_cls)
         mock_fix_publication_status = mock_issue_proc_cls.fix_publication_status
         mock_task_tracker = _make_task_tracker_mock(mock_task_tracker_cls)
         mock_collection_cls.objects.get.return_value = MagicMock()
@@ -232,10 +249,10 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
     @patch("proc.tasks.migrate_issue")
     @patch("proc.tasks.get_api_data")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.create_or_update_migrated_issue")
+    @patch("proc.task_helpers.create_or_update_migrated_issue")
     @patch("proc.tasks.Collection")
-    @patch("proc.tasks.migration_controller")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.migration_controller")
+    @patch("tracker.execution.record.TaskTracker")
     def test_exception_in_one_item_does_not_stop_loop(
         self,
         mock_task_tracker_cls,
@@ -247,6 +264,7 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
         mock_migrate_issue,
         mock_apply_async,
     ):
+        share_mock(self, "proc.task_helpers.IssueProc", mock_issue_proc_cls)
         mock_fix_publication_status = mock_issue_proc_cls.fix_publication_status
         mock_task_tracker = _make_task_tracker_mock(mock_task_tracker_cls)
         mock_collection_cls.objects.get.return_value = MagicMock()
@@ -285,10 +303,10 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
     @patch("proc.tasks.migrate_issue")
     @patch("proc.tasks.get_api_data")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.create_or_update_migrated_issue")
+    @patch("proc.task_helpers.create_or_update_migrated_issue")
     @patch("proc.tasks.Collection")
-    @patch("proc.tasks.migration_controller")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.migration_controller")
+    @patch("tracker.execution.record.TaskTracker")
     def test_outer_exception_is_captured_by_task_exec_finish(
         self,
         mock_task_tracker_cls,
@@ -300,6 +318,7 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
         mock_migrate_issue,
         mock_apply_async,
     ):
+        share_mock(self, "proc.task_helpers.IssueProc", mock_issue_proc_cls)
         mock_fix_publication_status = mock_issue_proc_cls.fix_publication_status
         mock_task_tracker = _make_task_tracker_mock(mock_task_tracker_cls)
         mock_migration_controller.get_classic_website.side_effect = RuntimeError(
@@ -318,10 +337,10 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
         self.assertIsInstance(finish_kwargs["exception"], RuntimeError)
 
     def _run_with_status(self, items, **kwargs):
-        with patch("proc.tasks.TaskTracker") as mock_task_tracker_cls, patch(
-            "proc.tasks.migration_controller"
+        with patch("tracker.execution.record.TaskTracker") as mock_task_tracker_cls, patch(
+            "proc.task_helpers.migration_controller"
         ), patch("proc.tasks.Collection"), patch(
-            "proc.tasks.create_or_update_migrated_issue"
+            "proc.task_helpers.create_or_update_migrated_issue"
         ), patch(
             "proc.tasks.IssueProc"
         ) as mock_issue_proc_cls, patch(
@@ -332,6 +351,7 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
             tasks.task_publish_issue, "apply_async"
         ) as mock_apply_async:
             _make_task_tracker_mock(mock_task_tracker_cls)
+            share_mock(self, "proc.task_helpers.IssueProc", mock_issue_proc_cls)
             _setup_issue_procs(mock_issue_proc_cls, items)
 
             def migrate(user, issue_proc, force_update):
@@ -395,9 +415,9 @@ class TaskPublishIssuesTest(TestCase):
 
     @patch.object(tasks.task_publish_issue, "apply_async")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks._get_collections")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.get_api_data")
+    @patch("proc.task_helpers.get_collections")
+    @patch("tracker.execution.record.TaskTracker")
     def test_schedules_publish_issue_for_qa_and_public_per_collection(
         self,
         mock_task_tracker_cls,
@@ -440,9 +460,9 @@ class TaskPublishIssuesTest(TestCase):
 
     @patch.object(tasks.task_publish_issue, "apply_async")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks._get_collections")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.get_api_data")
+    @patch("proc.task_helpers.get_collections")
+    @patch("tracker.execution.record.TaskTracker")
     def test_skips_website_kind_when_api_data_missing_or_has_error(
         self,
         mock_task_tracker_cls,
@@ -461,13 +481,14 @@ class TaskPublishIssuesTest(TestCase):
 
         mock_issue_proc_cls.items_to_publish.assert_not_called()
         mock_apply_async.assert_not_called()
-        mock_task_tracker_cls.create.assert_not_called()
+        # a execução é registrada (uma só, ver proc.resumable), sem itens
+        mock_task_tracker_cls.create.assert_called_once()
 
     @patch.object(tasks.task_publish_issue, "apply_async")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks._get_collections")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.get_api_data")
+    @patch("proc.task_helpers.get_collections")
+    @patch("tracker.execution.record.TaskTracker")
     def test_exception_scheduling_one_item_does_not_stop_others(
         self,
         mock_task_tracker_cls,

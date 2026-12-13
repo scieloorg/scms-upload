@@ -14,7 +14,7 @@ class AvailabilityTaskTests(TestCase):
             (tasks.task_check_migrated_article, {}),
         ):
             with self.subTest(task=task.name), patch.object(
-                tasks, "_get_user", return_value="USER"
+                tasks, "get_user", return_value="USER"
             ), patch.object(tasks, "ArticleProc") as model, patch.object(
                 tasks.UnexpectedEvent, "create"
             ) as unexpected:

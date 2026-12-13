@@ -734,7 +734,7 @@ class ProblemReportGenerationTest(TestCase):
 class ScheduleFromEntryTasksTest(TestCase):
     @patch("proc.tasks.task_generate_problem_report.apply_async")
     @patch("proc.tasks.task_migrate_and_publish_journals_by_collection")
-    @patch("proc.tasks._get_collections", return_value=[])
+    @patch("proc.tasks.get_collections", return_value=[])
     def test_journals_entry_task_schedules_report(self, _c, _by_collection, mock_apply):
         from proc.tasks import task_migrate_and_publish_journals
 
@@ -756,7 +756,7 @@ class ScheduleFromEntryTasksTest(TestCase):
         self.assertLess(abs((timezone.now() - started).total_seconds()), 60)
 
     @patch("proc.tasks.task_generate_problem_report.apply_async")
-    @patch("proc.tasks._get_collections", return_value=[])
+    @patch("proc.tasks.get_collections", return_value=[])
     def test_can_be_disabled(self, _c, mock_apply):
         from proc.tasks import task_migrate_and_publish_issues
 
