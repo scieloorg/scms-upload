@@ -19,7 +19,13 @@
             </dd>
         </div>
         <div>
-            <dt>{% trans "Assignee" %}</dt>
+            <dt>
+                {% if show_correction_details %}
+                    {% trans "Responsible for corrections" %}
+                {% else %}
+                    {% trans "Assignee" %}
+                {% endif %}
+            </dt>
             <dd>{{ object.assignee|default:"—" }}</dd>
         </div>
         <div>
@@ -68,18 +74,6 @@
     {% elif show_correction_details %}
         <section class="document-correction" aria-labelledby="correction-request-heading">
             <h3 id="correction-request-heading">{% trans "Correction request" %}</h3>
-
-            <p class="document-correction-assignee">
-                <span class="upload-field-label">{% trans "Responsible for corrections" %}:</span>
-                <span>{{ object.assignee|default:"—" }}</span>
-            </p>
-
-            {% if latest_decision %}
-                <p class="document-correction-metadata">
-                    {{ latest_decision.creator }} —
-                    <time datetime="{{ latest_decision.created|date:'c' }}">{{ latest_decision.created }}</time>
-                </p>
-            {% endif %}
 
             <div class="document-correction-instructions">
                 {{ object.qa_comment|default:"—"|linebreaks }}
@@ -177,23 +171,3 @@
         </dl>
     </section>
 </div>
-
-<section class="document-section">
-    <div class="upload-section-heading">
-        <h2>{% trans "Latest decision" %}</h2>
-        <a class="upload-link" href="?tab=history">
-            {% trans "View history" %} {% icon name="arrow-right" %}
-        </a>
-    </div>
-
-    {% if latest_activity %}
-        <p>{{ latest_activity.decision_display }}</p>
-        <p class="document-summary-note">{{ latest_activity.created }} · {{ latest_activity.creator }}</p>
-
-        {% if latest_activity.detail.comment and object.status != "pending-correction" %}
-            <p>{{ latest_activity.detail.comment|linebreaksbr }}</p>
-        {% endif %}
-    {% else %}
-        <p class="document-empty">{% trans "No decisions recorded." %}</p>
-    {% endif %}
-</section>

@@ -232,7 +232,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "other_validation_counts": other_counts,
         }
 
-    def get_overview_context(self, decisions):
+    def get_overview_context(self):
         review_counts = self.object.xml_error_report.filter(
             creation=choices.REPORT_CREATION_DONE, xml_error__isnull=False
         ).aggregate(
@@ -249,7 +249,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
 
         return {
             **review_counts,
-            "latest_activity": decisions.first(),
             "previous_public_version": self.get_previous_publication_context(),
             "has_newer_version_in_qa": self.has_newer_version_published_in_qa(),
             "submitted_package_filename": (
@@ -428,7 +427,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
             ),
         }
 
-    def get_document_context(self, active_tab, decisions):
+    def get_document_context(self, active_tab):
         work_status = self.object.work_status
         awaiting_change_submission = self.object.is_awaiting_editorial_submission
         validation_in_progress = not awaiting_change_submission and (
@@ -472,9 +471,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "work_status_label": self.object.work_status_label(),
             "qa_publication": publication[QA],
             "public_publication": publication[PUBLIC],
-            "latest_decision": decisions.filter(
-                detail__decision=choices.PACKAGE_STATUS_PENDING_CORRECTION
-            ).first(),
             "linked": self.object.linked.all(),
             "package_id": self.object.pk,
             "category": self.object.category,
@@ -536,14 +532,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
             active_tab == "versions" and not has_versions
         ):
             active_tab = "overview"
-        decisions = (
-            self.object.upload_proc_result.filter(
-                name="process_qa_decision", completed=True
-            )
-            .select_related("creator")
-            .order_by("-created", "-pk")
-        )
-        data = {**kwargs, **self.get_document_context(active_tab, decisions), **version_context}
+        data = {**kwargs, **self.get_document_context(active_tab), **version_context}
         data["document_sections"] = get_document_sections(
             self.object.pk, active_tab, has_versions=has_versions
         )
@@ -554,7 +543,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
             if not validation_in_progress:
                 data.update(self.get_validation_responses(data["validation_counts"]))
         if active_tab == "overview":
-            data.update(self.get_overview_context(decisions))
+            data.update(self.get_overview_context())
         elif active_tab == "history":
             data.update(self.get_history_context(validation_in_progress))
         elif active_tab == "validations":
