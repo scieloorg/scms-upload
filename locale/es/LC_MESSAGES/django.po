@@ -5692,3 +5692,9 @@ msgstr "Paquete recibido"
 
 msgid "Previous version published"
 msgstr "Versión anterior publicada"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Open previous version in production"
+msgstr "Abrir la versión anterior en producción"

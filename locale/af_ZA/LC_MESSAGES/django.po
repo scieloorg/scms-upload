@@ -5670,3 +5670,9 @@ msgstr "Pakket ontvang"
 
 msgid "Previous version published"
 msgstr "Vorige weergawe gepubliseer"
+
+msgid "Previous"
+msgstr "Vorige"
+
+msgid "Open previous version in production"
+msgstr "Maak die vorige weergawe in produksie oop"

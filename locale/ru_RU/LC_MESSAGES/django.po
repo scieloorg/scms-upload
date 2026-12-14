@@ -5655,3 +5655,9 @@ msgstr "Пакет получен"
 
 msgid "Previous version published"
 msgstr "Предыдущая версия опубликована"
+
+msgid "Previous"
+msgstr "Предыдущая"
+
+msgid "Open previous version in production"
+msgstr "Открыть предыдущую версию на рабочем сайте"

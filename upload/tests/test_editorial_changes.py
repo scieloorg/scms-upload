@@ -11,7 +11,7 @@ from django.utils.translation import gettext, override
 from lxml import etree
 
 from article import choices as article_choices
-from article.models import Article, RequestArticleChange
+from article.models import Article, ArticleWebPage, RequestArticleChange
 from upload import choices
 from upload.models import Package, PackageZip
 from upload.tasks import task_receive_packages
@@ -58,6 +58,16 @@ def test_work_status_follows_editorial_change_submission(client, report_scope):
     revision.accept_document_version(original.pk)
     assert revision.work_status == choices.DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION
     assert original.work_status == choices.DOCUMENT_WORK_STATUS_ARCHIVED
+
+    published_url = "https://public.example.org/article/"
+    ArticleWebPage.objects.create(
+        article=original.article, creator=scope.superuser,
+        purpose="PUBLIC", fmt="html", url=published_url,
+    )
+    url = reverse("wagtailsnippets_upload_package:inspect", args=[revision.pk])
+    assert client.get(url).context["previous_public_version"]["url"] == published_url
+    listing = client.get(reverse("wagtailsnippets_upload_package:list"))
+    assert published_url.encode() in listing.content
 
 
 @pytest.mark.parametrize("public_fails_once", [False, True])
