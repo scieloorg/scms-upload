@@ -397,7 +397,9 @@ class PackageAdminInspectView(TeamScopedInspectView):
         }
 
     def get_document_context(self, active_tab, decisions):
-        validation_in_progress = (
+        work_status = self.object.work_status
+        awaiting_change_submission = self.object.is_awaiting_editorial_submission
+        validation_in_progress = not awaiting_change_submission and (
             self.object.status
             in (
                 choices.PACKAGE_STATUS_SUBMITTED,
@@ -422,7 +424,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
                     + f"?package_id={self.object.pk}&purpose={purpose}"
                 )
 
-        work_status = self.object.work_status
         data = {
             "document_identity": self.object.document_identity,
             "article_change_requests": self.object.article_change_requests,
@@ -431,6 +432,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "document_sections": get_document_sections(self.object.pk, active_tab),
             "awaiting_new_package": (
                 work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+                and not awaiting_change_submission
             ),
             "show_correction_details": (
                 work_status == choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION

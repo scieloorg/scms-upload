@@ -6,21 +6,20 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.test import RequestFactory
-from django.utils.translation import gettext
+from django.urls import reverse
+from django.utils.translation import gettext, override
 from lxml import etree
 
 from article import choices as article_choices
 from article.models import Article, RequestArticleChange
 from upload import choices
-from upload.models import Package, PackageZip, XMLError, XMLErrorReport
+from upload.models import Package, PackageZip
 from upload.tasks import task_receive_packages
 from upload.validation.article_changes import validate_change_pair
 from upload.views.submissions import retry_processing
 
 
-def test_work_status_follows_editorial_change_submission(
-    report_scope, report_factory, result_factory
-):
+def test_work_status_follows_editorial_change_submission(client, report_scope):
     scope = report_scope
     original = scope.package_1
     original.article = Article.objects.create(
@@ -29,24 +28,29 @@ def test_work_status_follows_editorial_change_submission(
     original.status = choices.PACKAGE_STATUS_PUBLISHED
     original.public_ws_status = choices.PUBLISHED
     original.save()
-    result_factory(report_factory(XMLErrorReport), XMLError)
-    assert original.work_status == choices.DOCUMENT_WORK_STATUS_WORKING
 
     change = RequestArticleChange.objects.create(
-        article=original.article, creator=scope.superuser,
+        article=original.article,
+        creator=scope.superuser,
         change_type=article_choices.RCT_ERRATUM,
     )
     assert original.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+    client.force_login(scope.superuser)
+    with override("en"):
+        url = reverse("wagtailsnippets_upload_package:inspect", args=[original.pk])
+        assert b"Awaiting new package \xe2\x80\x94 Erratum" in client.get(url).content
 
     change.cancel(scope.superuser)
-    assert original.work_status == choices.DOCUMENT_WORK_STATUS_WORKING
+    assert original.work_status == choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK
 
     change.pk = None
     change.status = article_choices.RCS_PENDING
     change.save()
     submission = PackageZip.objects.create(creator=scope.company_user)
     revision = Package.objects.create(
-        creator=scope.company_user, journal=original.journal, pkg_zip=submission,
+        creator=scope.company_user,
+        journal=original.journal,
+        pkg_zip=submission,
         status=choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
     )
     change.receive_submission(scope.company_user, submission)

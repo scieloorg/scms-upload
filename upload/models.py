@@ -790,8 +790,19 @@ class Package(CommonControlField, ClusterableModel):
             self.status, choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK
         )
 
+    @property
+    def is_awaiting_editorial_submission(self):
+        return bool(getattr(self, "pending_change_type", None)) and (
+            self.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+        )
+
     def work_status_label(self):
-        return choices.DOCUMENT_WORK_STATUS_LABELS.get(self.work_status, "")
+        status = self.work_status
+        label = choices.DOCUMENT_WORK_STATUS_LABELS.get(status, "")
+        if self.is_awaiting_editorial_submission:
+            change_label = dict(article_choices.REQUEST_CHANGE_TYPE)[self.pending_change_type]
+            return f"{label} — {change_label}"
+        return label
 
     work_status_label.short_description = _("Work status")
 
