@@ -965,6 +965,8 @@ class Package(CommonControlField, ClusterableModel):
             return
 
         self.calculate_validation_numbers()
+        if self.critical_errors:
+            self.xml_review_closed_for_resubmission = True
         self.evaluate_validation_numbers(blocking_error_status)
         self.process_system_decision(task_upload_workflow_publish_article)
 
@@ -1512,8 +1514,12 @@ class Package(CommonControlField, ClusterableModel):
         ).exists()
 
     @property
+    def xml_review_is_closed(self):
+        return self.xml_review_closed_for_resubmission or bool(self.critical_errors)
+
+    @property
     def can_finish_deposit(self):
-        if self.xml_review_closed_for_resubmission:
+        if self.xml_review_is_closed:
             return False
         if self.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS:
             return True
@@ -1525,7 +1531,7 @@ class Package(CommonControlField, ClusterableModel):
     @transaction.atomic
     def finish_deposit(self, task_upload_workflow_publish_article):
         self.refresh_from_db(from_queryset=Package.objects.select_for_update())
-        if self.xml_review_closed_for_resubmission or self.status not in (
+        if self.xml_review_is_closed or self.status not in (
             choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
             *PUBLICATION_STATES_ALLOWING_RESUBMISSION,
         ):
@@ -3135,11 +3141,15 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
             self.creation == choices.REPORT_CREATION_DONE
             and not self.xml_producer_ack
             and self.package_id
-            and self.package.xml_review_closed_for_resubmission
+            and self.package.xml_review_is_closed
         )
 
     def is_review_read_only_for(self, user):
-        if not self.package_id or self.package.xml_review_closed_for_resubmission:
+        if not self.package_id or self.package.xml_review_is_closed:
+            return True
+        if XMLError.objects.filter(
+            report__package_id=self.package_id, status=choices.VALIDATION_RESULT_CRITICAL
+        ).exists():
             return True
 
         return not (

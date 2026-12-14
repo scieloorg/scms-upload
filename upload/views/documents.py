@@ -242,7 +242,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
                 "pk", filter=Q(xml_producer_ack=True), distinct=True
             ),
         )
-        if self.object.xml_review_closed_for_resubmission:
+        if self.object.xml_review_is_closed:
             review_counts["waived_review_count"] = review_counts["pending_review_count"]
             review_counts["pending_review_count"] = 0
 

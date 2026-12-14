@@ -110,7 +110,7 @@ def with_document_work_status(queryset):
                 for package_status, work_status in DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS.items()
             ),
             When(
-                xml_review_closed_for_resubmission=True,
+                Q(xml_review_closed_for_resubmission=True) | Q(critical_errors__gt=0),
                 then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE),
             ),
             When(
