@@ -251,12 +251,34 @@ class PackageAdminInspectView(TeamScopedInspectView):
             **review_counts,
             "latest_activity": decisions.first(),
             "previous_public_version": self.get_previous_publication_context(),
+            "has_newer_version_in_qa": self.has_newer_version_published_in_qa(),
             "submitted_package_filename": (
                 os.path.basename(self.object.pkg_zip.file.name)
                 if self.object.pkg_zip_id and self.object.pkg_zip.file
                 else ""
             ),
         }
+
+    def has_newer_version_published_in_qa(self):
+        if (
+            self.object.status != choices.PACKAGE_STATUS_ARCHIVED
+            or self.object.qa_ws_status != choices.PUBLISHED
+            or not self.object.article_id
+        ):
+            return False
+
+        versions = Package.document_versions(
+            get_scoped_package_queryset(self.request.user), self.object
+        ).filter(
+            pk__gt=self.object.pk,
+            article_id=self.object.article_id,
+            qa_ws_status=choices.PUBLISHED,
+        )
+        original_qa_collections = self.object.get_confirmed_publication_collections(QA)
+        return any(
+            original_qa_collections <= version.get_confirmed_publication_collections(QA)
+            for version in versions
+        )
 
     def get_previous_publication_context(self):
         if (

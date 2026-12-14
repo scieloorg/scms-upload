@@ -25,13 +25,18 @@
         <div>
             <dt>QA</dt>
             <dd>
-                {% if website_urls.QA %}
-                    <a class="upload-link" href="{{ website_urls.QA }}" target="_blank" rel="noopener noreferrer" title="{% trans 'Open QA' %}" aria-label="{% trans 'Open QA' %}: {{ qa_publication.label }}">
-                        {{ qa_publication.label|default:"—" }} {% icon name="link-external" %}
-                    </a>
-                {% else %}
-                    {{ qa_publication.label|default:"—" }}
+                {% if has_newer_version_in_qa %}
+                    {% trans "Latest version in QA" as newer_qa_label %}
                 {% endif %}
+                {% with qa_label=newer_qa_label|default:qa_publication.label|default:"—" %}
+                    {% if website_urls.QA %}
+                        <a class="upload-link" href="{{ website_urls.QA }}" target="_blank" rel="noopener noreferrer" title="{% trans 'Open QA' %}" aria-label="{% trans 'Open QA' %}: {{ qa_label }}">
+                            {{ qa_label }} {% icon name="link-external" %}
+                        </a>
+                    {% else %}
+                        {{ qa_label }}
+                    {% endif %}
+                {% endwith %}
             </dd>
         </div>
         <div>

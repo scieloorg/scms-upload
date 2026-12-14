@@ -5673,3 +5673,6 @@ msgstr "Внутренний идентификатор"
 
 msgid "Previous version"
 msgstr "Предыдущая версия"
+
+msgid "Latest version in QA"
+msgstr "Последняя версия в QA"

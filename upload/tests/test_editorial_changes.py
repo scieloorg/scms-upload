@@ -27,6 +27,7 @@ def test_work_status_follows_editorial_change_submission(client, report_scope):
     )
     original.status = choices.PACKAGE_STATUS_PUBLISHED
     original.public_ws_status = choices.PUBLISHED
+    original.qa_ws_status = choices.PUBLISHED
     original.save()
 
     change = RequestArticleChange.objects.create(
@@ -69,6 +70,22 @@ def test_work_status_follows_editorial_change_submission(client, report_scope):
     versions = client.get(f"{url}?tab=versions").context
     assert versions["document_versions"][0] == revision
     assert versions["current_version_id"] == revision.pk
+    original_url = reverse("wagtailsnippets_upload_package:inspect", args=[original.pk])
+    assert not client.get(original_url).context["has_newer_version_in_qa"]
+    Package.objects.filter(pk=revision.pk).update(qa_ws_status=choices.PUBLISHED)
+    qa_url = "https://qa.example.org/article/"
+    ArticleWebPage.objects.create(
+        article=original.article,
+        creator=scope.superuser,
+        purpose="QA",
+        fmt="html",
+        url=qa_url,
+    )
+    with override("en"):
+        overview = client.get(original_url)
+    assert overview.context["has_newer_version_in_qa"]
+    assert b"Latest version in QA" in overview.content
+    assert qa_url.encode() in overview.content
     listing = client.get(reverse("wagtailsnippets_upload_package:list"))
     assert published_url.encode() in listing.content
 
