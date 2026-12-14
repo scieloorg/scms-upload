@@ -83,6 +83,8 @@
 
 </section>
 
+{% include "upload/documents/change_requests.html" %}
+
 {% if blocking_errors %}
 <section class="document-section document-issue-card document-issue-card--danger" aria-labelledby="document-blocking-heading">
     <div class="upload-section-heading">
@@ -102,8 +104,6 @@
 {% trans "Production" as production_label %}
 {% trans "Retry publishing in Production" as retry_production_label %}
 {% include "upload/documents/inspect/publication_diagnostic.html" with situation=public_publication purpose="PUBLIC" destination=production_label retry_label=retry_production_label only %}
-
-{% include "upload/documents/change_requests.html" %}
 
 {% if not validation_in_progress %}
     {% include "upload/documents/inspect/summary.html" %}
