@@ -62,6 +62,13 @@ def requires_correction_for_critical_errors(validator, package):
     )
 
 
+def permits_exception_to_critical_correction(validator, package):
+    """A aprovação excepcional pode dispensar a correção exigida pelos erros críticos."""
+    return requires_correction_for_critical_errors(
+        validator, package
+    ) and not is_strict_publication_rule(validator.publication_rule)
+
+
 def requires_approval_of_all_collections(release):
     """
     A liberação automática do artigo em mais de uma coleção exige que as

@@ -3436,7 +3436,9 @@ class UploadValidator(CommonControlField):
 
         return self.check_xml_warnings_percentage(package.xml_warnings_percentage)
 
-    def allows_manual_publication(self, package):
+    def allows_manual_publication(
+        self, package, *, allow_critical_publication_exception=False
+    ):
         """
         A regra da coleção aceita o pacote: validação terminada, sem erros
         bloqueantes, sem exigir a correção e dentro dos limites de erros
@@ -3448,7 +3450,11 @@ class UploadValidator(CommonControlField):
         if flow_checks.has_blocking_errors(package):
             return False
         if flow_checks.requires_correction(self.get_pos_validation_status(package)):
-            return False
+            if not (
+                allow_critical_publication_exception
+                and flow_checks.permits_exception_to_critical_correction(self, package)
+            ):
+                return False
         return self.is_acceptable_package(package)
 
     def get_pos_validation_status(self, package, blocking_error_status=None):
@@ -3556,12 +3562,17 @@ class CollectionsUploadValidator:
             return []
         return collections
 
-    def get_manual_publication_collections(self, package):
+    def get_manual_publication_collections(
+        self, package, *, allow_critical_publication_exception=False
+    ):
         """Coleções cujas regras aceitam a publicação manual do pacote"""
         return [
             validator.collection
             for validator in self.validators
-            if validator.collection and validator.allows_manual_publication(package)
+            if validator.collection and validator.allows_manual_publication(
+                package,
+                allow_critical_publication_exception=allow_critical_publication_exception,
+            )
         ]
 
     def get_decisions(self, package, blocking_error_status=None):
