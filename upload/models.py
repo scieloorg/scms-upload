@@ -1696,7 +1696,9 @@ class Package(CommonControlField, ClusterableModel):
                     self.validate_exceptional_publication_decision(user)
 
                 if not qa:
-                    public_collections = self.get_manual_publication_collections()
+                    public_collections = self.get_manual_publication_collections(
+                        allow_critical_publication_exception=is_exceptional_approval
+                    )
                     detail["public_collections"] = [
                         item.acron for item in public_collections
                     ]
@@ -1722,6 +1724,8 @@ class Package(CommonControlField, ClusterableModel):
                 public = not qa and self.is_manual_publication_approved
                 if not qa and not public:
                     detail["waiting_for_related_packages"] = True
+                    if is_exceptional_approval:
+                        detail["critical_publication_approved"] = True
                     operation.finish(user, completed=True, detail=detail)
                     return True
 
@@ -1732,11 +1736,20 @@ class Package(CommonControlField, ClusterableModel):
                     force_update=True,
                     public_collections=public_collections,
                 )
+                if is_exceptional_approval and flow_checks.PUBLIC not in (
+                    response.get("websites") or []
+                ):
+                    detail.update(response)
+                    raise ValidationError(
+                        _("The rules of the package collections do not allow its publication")
+                    )
                 self.update_status_and_add_comments(
                     user, response.get("result"), response.get("new_status")
                 )
 
                 detail.update(response or {})
+                if is_exceptional_approval:
+                    detail["critical_publication_approved"] = True
                 operation.finish(user, completed=True, detail=detail)
 
                 self.run_task_upload_workflow_publish_article(

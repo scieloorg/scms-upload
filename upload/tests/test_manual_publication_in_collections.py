@@ -161,12 +161,41 @@ def test_critical_approval_requires_justification(package, collections):
     package.critical_errors = 1
     package.save()
     rules = _rules(collections, scl=choices.MANUAL_PUBLICATION)
+
+
+def test_critical_approval_requires_a_public_destination_and_respects_collection_rules(
+    package, collections
+):
+    package.critical_errors = 1
+    package.xml_review_closed_for_resubmission = True
+    package.save()
+    rules = _rules(
+        collections,
+        psi=choices.STRICT_AUTO_PUBLICATION,
+        scl=choices.MANUAL_PUBLICATION,
+    )
+    for validator in rules.validators:
+        validator.decision_for_critical_errors = choices.PACKAGE_STATUS_PENDING_CORRECTION
     task = Mock()
 
+    package.qa_comment = "Approved after editorial review"
+    package.save(update_fields=["qa_comment"])
+    package.sps_pkg.registered_in_core = False
     assert not _process_qa_decision(package, collections, rules, task)
     task.apply_async.assert_not_called()
-    decision = package.upload_proc_result.get(name="process_qa_decision")
-    assert decision.detail["exception_message"] == "Justify your decision about the package"
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+
+    package.sps_pkg.registered_in_core = True
+    assert _process_qa_decision(package, collections, rules, task)
+    assert task.apply_async.call_args.kwargs["kwargs"]["collection_websites"] == {
+        "psi": [],
+        "scl": ["PUBLIC"],
+    }
+    event = package.upload_proc_result.get(completed=True, name="process_qa_decision")
+    assert event.detail["comment"] == package.qa_comment
+    assert package.public_ws_status != choices.PUBLISHED
+    assert package.critical_errors == 1
+    assert package.xml_review_is_closed
 
 
 def test_publication_retry_respects_the_rules_of_each_collection(
