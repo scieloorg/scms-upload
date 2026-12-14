@@ -360,11 +360,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
         )
 
         return {
-            "document_versions": with_document_work_status(
-                Package.document_versions(
-                    get_scoped_package_queryset(self.request.user), self.object
-                )
-            ),
             "history_filter": history_filter,
             "timeline_events": [
                 self.get_event_context(

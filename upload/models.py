@@ -818,14 +818,6 @@ class Package(CommonControlField, ClusterableModel):
         return self.get_category_display()
 
     @property
-    def editorial_history_label(self):
-        if self.change_role == choices.CPR_ORIGINAL:
-            return _("Original amended via %(category)s") % {
-                "category": self.get_category_display()
-            }
-        return self.editorial_label
-
-    @property
     @display(description=_("Table of contents sections"))
     def toc_sections(self):
         try:
