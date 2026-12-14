@@ -250,10 +250,6 @@
     color: var(--w-color-text-link-default);
 }
 
-.document-other-results {
-    margin-block-start: 0.75rem;
-}
-
 .overview-review-counts {
     display: flex;
     flex-wrap: wrap;

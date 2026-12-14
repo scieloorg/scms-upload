@@ -177,10 +177,9 @@ class PackageAdminInspectView(TeamScopedInspectView):
             return []
         return [field for field in super().get_fields() if field != "file"]
 
-    def get_validation_responses(self, validation_counts):
+    def get_content_review_summary(self):
         finding_labels = dict(choices.VALIDATION_RESULT_DISPLAY)
         totals = Counter()
-        reviewable_totals = Counter()
         responses = {status: Counter() for status in finding_labels}
         # New findings default to "will fix" before the updater records a response.
         for result in (
@@ -193,7 +192,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
             .annotate(total=Count("pk"), answered=Count("updated_by"))
         ):
             status = result["status"]
-            reviewable_totals[(status or "").lower()] += result["total"]
             if status not in finding_labels:
                 status = choices.VALIDATION_RESULT_UNKNOWN
             totals[status] += result["total"]
@@ -215,21 +213,15 @@ class PackageAdminInspectView(TeamScopedInspectView):
                         },
                         "answered": answered,
                         "unanswered": totals[status] - sum(answered),
+                        "response_applies": status != choices.VALIDATION_RESULT_CRITICAL,
                     }
                 )
-
-        other_counts = []
-        for item in validation_counts:
-            other_total = item["total"] - reviewable_totals[item["status"]]
-            if other_total > 0:
-                other_counts.append({**item, "total": other_total})
 
         return {
             "validation_response_headers": [
                 label for _reaction, label in PRODUCER_RESPONSE_LABELS
             ],
             "validation_response_rows": rows,
-            "other_validation_counts": other_counts,
         }
 
     def get_overview_context(self):
@@ -395,31 +387,46 @@ class PackageAdminInspectView(TeamScopedInspectView):
             ),
         }
 
-    def get_validation_context(self, validation_in_progress):
-        counts = Counter()
-        for model in (PkgValidationResult, XMLError, XMLInfo):
-            for result in (
-                model.objects.filter(report__package=self.object)
-                .order_by()
-                .values("status")
-                .annotate(total=Count("pk"))
-            ):
-                counts[result["status"]] += result["total"]
+    def count_validation_results_by_status(self, result_model):
+        results = (
+            result_model.objects.filter(report__package=self.object)
+            .order_by()
+            .values("status")
+            .annotate(total=Count("pk"))
+        )
+        return Counter({result["status"]: result["total"] for result in results})
+
+    def get_validation_summaries(self, validation_in_progress):
+        package_counts = self.count_validation_results_by_status(PkgValidationResult)
+        content_counts = (
+            self.count_validation_results_by_status(XMLError)
+            + self.count_validation_results_by_status(XMLInfo)
+        )
+        creation = (
+            choices.REPORT_CREATION_WIP
+            if validation_in_progress
+            else choices.REPORT_CREATION_DONE
+        )
+
         return {
-            "validation_total": sum(counts.values()),
-            "validation_counts": [
-                {"status": status.lower(), "label": label, "total": counts[status]}
-                for status, label in choices.VALIDATION_RESULT_DISPLAY
-                if counts[status]
-            ],
-            "validation_outcome": BaseValidationReport.validation_state(
-                counts,
-                (
-                    choices.REPORT_CREATION_WIP
-                    if validation_in_progress
-                    else choices.REPORT_CREATION_DONE
-                ),
+            "package_validation_state": BaseValidationReport.validation_state(
+                package_counts, creation
             ),
+            "content_validation_state": BaseValidationReport.validation_state(
+                content_counts, creation
+            ),
+            "package_validation_rows": [
+                {
+                    "status": status.lower(),
+                    "label": label,
+                    "total": package_counts[status],
+                }
+                for status, label in choices.VALIDATION_RESULT_DISPLAY
+                if package_counts[status] and status not in (
+                    choices.VALIDATION_RESULT_SUCCESS,
+                    choices.VALIDATION_RESULT_INFO,
+                )
+            ],
         }
 
     def get_document_context(self, active_tab):
@@ -536,11 +543,10 @@ class PackageAdminInspectView(TeamScopedInspectView):
         )
         validation_in_progress = data["validation_in_progress"]
 
-        if active_tab in ("overview", "validations"):
-            data.update(self.get_validation_context(validation_in_progress))
-            if not validation_in_progress:
-                data.update(self.get_validation_responses(data["validation_counts"]))
         if active_tab == "overview":
+            data.update(self.get_validation_summaries(validation_in_progress))
+            if not validation_in_progress:
+                data.update(self.get_content_review_summary())
             data.update(self.get_overview_context())
         elif active_tab == "history":
             data.update(self.get_history_context(validation_in_progress))

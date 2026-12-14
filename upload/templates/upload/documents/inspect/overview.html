@@ -82,8 +82,9 @@
     {% endif %}
 
 </section>
-
 {% include "upload/documents/change_requests.html" %}
+
+{% include "upload/documents/inspect/summary.html" %}
 
 {% if blocking_errors %}
 <section class="document-section document-issue-card document-issue-card--danger" aria-labelledby="document-blocking-heading">
@@ -104,41 +105,3 @@
 {% trans "Production" as production_label %}
 {% trans "Retry publishing in Production" as retry_production_label %}
 {% include "upload/documents/inspect/publication_diagnostic.html" with situation=public_publication purpose="PUBLIC" destination=production_label retry_label=retry_production_label only %}
-
-{% if not validation_in_progress %}
-    {% include "upload/documents/inspect/summary.html" %}
-{% endif %}
-
-<section class="document-section">
-    <div class="upload-section-heading">
-        <h2>{% trans "Report review" %}</h2>
-        <a class="upload-link" href="?tab=validations">
-            {% trans "View reports" %} {% icon name="arrow-right" %}
-        </a>
-    </div>
-
-    {% if validation_in_progress %}
-        <p class="document-summary-note">{% trans "Review will be available after report generation finishes." %}</p>
-    {% else %}
-        <dl class="overview-review-counts upload-fields upload-statistics">
-            <div>
-                <dt>{% trans "Review pending" %}</dt>
-                <dd class="{% if pending_review_count %}overview-pending{% endif %}">{{ pending_review_count }}</dd>
-            </div>
-            <div>
-                <dt>{% trans "Review completed" %}</dt>
-                <dd>{{ completed_review_count }}</dd>
-            </div>
-            {% if waived_review_count %}
-                <div>
-                    <dt>{% trans "Response waived" %}</dt>
-                    <dd>{{ waived_review_count }}</dd>
-                </div>
-            {% endif %}
-        </dl>
-
-        {% if pending_review_count %}
-            <p class="document-summary-note">{% trans "Open the validation reports to review the findings and record your responses." %}</p>
-        {% endif %}
-    {% endif %}
-</section>

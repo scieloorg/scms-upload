@@ -1,11 +1,7 @@
 {% load i18n wagtailadmin_tags %}
 
-{% if not validation_in_progress %}
-    {% include "upload/documents/inspect/summary.html" %}
-{% endif %}
-
-<section class="document-section">
-    <h2>{% trans "Package validations" %}</h2>
+<section class="document-section" id="package-validation-reports">
+    <h2>{% trans "Package validation" %}</h2>
 
     <table class="listing upload-report-table report-links-table">
         <thead>
@@ -37,8 +33,8 @@
     </table>
 </section>
 
-<section class="document-section">
-    <h2>{% trans "XML Validations" %}</h2>
+<section class="document-section" id="content-validation-reports">
+    <h2>{% trans "Content validation" %}</h2>
     <p class="document-review-guidance">{% trans "Review the findings and record your responses. Saving responses does not correct the XML or approve publication." %}</p>
 
     <table class="listing upload-report-table report-review-table">

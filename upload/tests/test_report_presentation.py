@@ -6,7 +6,14 @@ from django.utils.translation import gettext
 
 from article.models import Article, ArticleTitle
 from upload import choices
-from upload.models import PkgValidationResult, ValidationReport, XMLError, XMLErrorReport
+from upload.models import (
+    PkgValidationResult,
+    ValidationReport,
+    XMLError,
+    XMLErrorReport,
+    XMLInfo,
+    XMLInfoReport,
+)
 
 
 def test_complete_long_text_is_saved_and_displayed(
@@ -95,8 +102,10 @@ def test_document_summary_matches_report(
     )
 
     assert response.status_code == 200
-    assert response.context["validation_outcome"] == kind
-    assert response.context["validation_total"] == 1
+    overview = client.get(
+        reverse("wagtailsnippets_upload_package:inspect", args=[report_scope.package_1.pk])
+    )
+    assert overview.context["package_validation_state"] == kind
     assert response.context["reports"][0].validation_summary["state"] == kind
     assert report.validation_summary["state"] == kind
     if kind != "processing":
@@ -111,7 +120,7 @@ def test_document_summary_matches_report(
     html = response.content.decode()
     if kind == "success":
         assert labels[kind] not in html
-        assert html.count('class="validation-count validation-count-ok"') == 2
+        assert html.count('class="validation-count validation-count-ok"') == 1
     elif kind == "processing":
         assert labels[kind] in html
     else:
@@ -134,9 +143,13 @@ def test_document_summary_counts_saved_producer_responses(
         for _ in range(3)
     ]
     result_factory(report, XMLError, status=None)
+    result_factory(report, XMLError, status=choices.VALIDATION_RESULT_CRITICAL)
     package_report = report_factory(ValidationReport)
     result_factory(
         package_report, PkgValidationResult, status=choices.VALIDATION_RESULT_WARNING
+    )
+    result_factory(
+        report_factory(XMLInfoReport), XMLInfo, status=choices.VALIDATION_RESULT_WARNING
     )
     url = reverse(
         "wagtailsnippets_upload_package:inspect", args=[report_scope.package_1.pk]
@@ -145,7 +158,7 @@ def test_document_summary_counts_saved_producer_responses(
     response = client.get(url, headers={"Accept-Language": "en"})
     assert [
         row["unanswered"] for row in response.context["validation_response_rows"]
-    ] == [1, 1, 3]
+    ] == [1, 1, 1, 3]
     assert response.context["pending_review_count"] == 1
 
     report.save_responses(
@@ -159,28 +172,41 @@ def test_document_summary_counts_saved_producer_responses(
     )
 
     assert client.get(url).context["pending_review_count"] == 0
-    for tab in ("overview", "validations"):
-        response = client.get(url, {"tab": tab}, headers={"Accept-Language": "en"})
-        assert response.status_code == 200
-        assert response.context["validation_total"] == 6
-        assert [
-            (
-                row["finding"]["status"],
-                row["finding"]["total"],
-                row["answered"],
-                row["unanswered"],
-            )
-            for row in response.context["validation_response_rows"]
-        ] == [
-            ("error", 1, [1, 0, 0], 0),
-            ("ukn", 1, [0, 0, 0], 1),
-            ("warning", 3, [0, 1, 1], 1),
-        ]
-        assert [item["total"] for item in response.context["other_validation_counts"]] == [1]
-        html = response.content.decode()
-        assert '<th scope="col">Unanswered</th>' in html
-        assert 'class="validation-count validation-count-error"' in html
-        assert 'class="validation-count validation-count-warning"' in html
+    detail = client.get(url, {"tab": "validations"}, headers={"Accept-Language": "en"})
+    html = detail.content.decode()
+    assert "Validation summary" not in html
+    assert "Package validation" in html and "Content validation" in html
+
+    response = client.get(url, headers={"Accept-Language": "en"})
+    assert response.status_code == 200
+    assert [
+        (
+            row["finding"]["status"],
+            row["finding"]["total"],
+            row["answered"],
+            row["unanswered"],
+            row["response_applies"],
+        )
+        for row in response.context["validation_response_rows"]
+    ] == [
+        ("critical", 1, [0, 0, 0], 1, False),
+        ("error", 1, [1, 0, 0], 0, True),
+        ("ukn", 1, [0, 0, 0], 1, True),
+        ("warning", 3, [0, 1, 1], 1, True),
+    ]
+    assert [
+        (str(row["label"]), row["total"])
+        for row in response.context["package_validation_rows"]
+    ] == [("Warning", 1)]
+    html = response.content.decode()
+    assert html.index("Package validation summary</h2>") < html.index(
+        "Content validation summary</h2>"
+    )
+    assert "Informational checks" not in html
+    assert '<th scope="col">Unanswered</th>' in html
+    assert html.count("Not applicable</span>") == 4
+    for status in ("critical", "error", "warning"):
+        assert f'class="validation-count validation-count-{status}"' in html
 
 
 @pytest.mark.parametrize(
