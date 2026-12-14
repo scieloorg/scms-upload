@@ -1421,6 +1421,8 @@ class Package(CommonControlField, ClusterableModel):
         """
         if self.is_manual_publication_approved:
             return self.get_manual_publication_collections()
+        if self.critical_errors:
+            return []
         return merge_collections(
             self.get_automatic_publication_collections(),
             self.get_published_collections(),
@@ -3420,6 +3422,8 @@ class UploadValidator(CommonControlField):
         return True
 
     def can_publish_automatically(self, package):
+        if package.critical_errors:
+            return False
         if not flow_checks.is_automatic_publication_rule(self.publication_rule):
             return False
         if not flow_checks.has_validation_results(
@@ -3429,9 +3433,6 @@ class UploadValidator(CommonControlField):
 
         if flow_checks.is_strict_publication_rule(self.publication_rule):
             return not package.has_errors
-
-        if flow_checks.requires_correction_for_critical_errors(self, package):
-            return False
 
         return self.check_xml_warnings_percentage(package.xml_warnings_percentage)
 

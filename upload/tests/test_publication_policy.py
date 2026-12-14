@@ -57,7 +57,7 @@ def prepared_in(package, collection):
     "policy, critical_decision, result, xml_warning, warning_limit, expected",
     [
         ("flexible", "pending-correction", "CRITICAL", False, 50, False),
-        ("flexible", "validated-with-errors", "CRITICAL", True, 50, True),
+        ("flexible", "validated-with-errors", "CRITICAL", True, 50, False),
         ("flexible", "validated-with-errors", "OK", True, 49, False),
         ("strict", "pending-correction", "INFO", False, 50, True),
         ("strict", "validated-with-errors", "WARNING", False, 50, False),
