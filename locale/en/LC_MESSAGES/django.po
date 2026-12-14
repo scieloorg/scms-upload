@@ -5629,3 +5629,6 @@ msgstr "This report no longer requires a response for this version. The document
 
 msgid "Reports still pending will not require a response for this version."
 msgstr "Reports still pending will not require a response for this version."
+
+msgid "Package received"
+msgstr "Package received"

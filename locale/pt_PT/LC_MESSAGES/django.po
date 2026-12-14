@@ -5658,3 +5658,6 @@ msgstr "Já não é necessário responder a este relatório nesta versão. O doc
 
 msgid "Reports still pending will not require a response for this version."
 msgstr "Não será necessário responder aos relatórios ainda pendentes nesta versão."
+
+msgid "Package received"
+msgstr "Pacote recebido"
