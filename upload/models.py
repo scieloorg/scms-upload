@@ -808,10 +808,6 @@ class Package(CommonControlField, ClusterableModel):
 
     @property
     def editorial_label(self):
-        if self.change_role == choices.CPR_ORIGINAL:
-            return _("Original updated via %(category)s") % {
-                "category": self.get_category_display()
-            }
         if self.change_role == choices.CPR_NOTICE:
             return {
                 choices.PC_ERRATUM: _("Erratum notice"),
