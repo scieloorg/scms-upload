@@ -5676,3 +5676,24 @@ msgstr "Предыдущая версия"
 
 msgid "Latest version in QA"
 msgstr "Последняя версия в QA"
+
+msgid "Package validation"
+msgstr "Проверка пакета"
+
+msgid "Content validation"
+msgstr "Проверка содержимого"
+
+msgid "Finding type"
+msgstr "Тип замечания"
+
+msgid "Not applicable"
+msgstr "Неприменимо"
+
+msgid "Consult the reports on package files and XML structure."
+msgstr "Ознакомьтесь с отчётами о файлах пакета и структуре XML."
+
+msgid "Package validation summary"
+msgstr "Сводка проверки пакета"
+
+msgid "Content validation summary"
+msgstr "Сводка проверки содержимого"

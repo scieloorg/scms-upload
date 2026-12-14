@@ -5679,3 +5679,24 @@ msgstr "Versão anterior"
 
 msgid "Latest version in QA"
 msgstr "Versão mais recente em QA"
+
+msgid "Package validation"
+msgstr "Validação do pacote"
+
+msgid "Content validation"
+msgstr "Validação de conteúdo"
+
+msgid "Finding type"
+msgstr "Tipo de apontamento"
+
+msgid "Not applicable"
+msgstr "Não se aplica"
+
+msgid "Consult the reports on package files and XML structure."
+msgstr "Consulte os relatórios sobre os arquivos do pacote e a estrutura do XML."
+
+msgid "Package validation summary"
+msgstr "Resumo da validação do pacote"
+
+msgid "Content validation summary"
+msgstr "Resumo da validação de conteúdo"

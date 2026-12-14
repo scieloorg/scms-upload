@@ -5703,3 +5703,24 @@ msgstr "Versione precedente"
 
 msgid "Latest version in QA"
 msgstr "Versione più recente in QA"
+
+msgid "Package validation"
+msgstr "Validazione del pacchetto"
+
+msgid "Content validation"
+msgstr "Validazione dei contenuti"
+
+msgid "Finding type"
+msgstr "Tipo di rilievo"
+
+msgid "Not applicable"
+msgstr "Non applicabile"
+
+msgid "Consult the reports on package files and XML structure."
+msgstr "Consulta i rapporti sui file del pacchetto e sulla struttura dell’XML."
+
+msgid "Package validation summary"
+msgstr "Riepilogo della validazione del pacchetto"
+
+msgid "Content validation summary"
+msgstr "Riepilogo della validazione dei contenuti"

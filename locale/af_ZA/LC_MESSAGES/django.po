@@ -5691,3 +5691,24 @@ msgstr "Vorige weergawe"
 
 msgid "Latest version in QA"
 msgstr "Jongste weergawe in QA"
+
+msgid "Package validation"
+msgstr "Pakketvalidering"
+
+msgid "Content validation"
+msgstr "Inhoudsvalidering"
+
+msgid "Finding type"
+msgstr "Soort bevinding"
+
+msgid "Not applicable"
+msgstr "Nie van toepassing nie"
+
+msgid "Consult the reports on package files and XML structure."
+msgstr "Raadpleeg die verslae oor die pakketlêers en XML-struktuur."
+
+msgid "Package validation summary"
+msgstr "Opsomming van pakketvalidering"
+
+msgid "Content validation summary"
+msgstr "Opsomming van inhoudsvalidering"
