@@ -5652,3 +5652,9 @@ msgstr "Este relatório não precisa mais ser respondido nesta versão. O docume
 
 msgid "Reports still pending will not require a response for this version."
 msgstr "Os relatórios ainda pendentes não precisarão ser respondidos nesta versão."
+
+msgid "In the XML"
+msgstr "No XML"
+
+msgid "In the catalog"
+msgstr "No catálogo"
