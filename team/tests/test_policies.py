@@ -145,11 +145,14 @@ class JournalCompanyContractPolicyTest(TestCase):
             username="outsider", email="outsider@example.com", password="pass"
         )
 
-    def test_collection_admin_does_not_manage_contracts(self):
+    def test_collection_admin_manages_contracts_of_collection_journals(self):
+        JournalCollection.objects.create(
+            journal=self.journal_a, collection=self.collection, creator=self.creator
+        )
         qs = JournalCompanyContractPolicy.scope_queryset(
             self.col_admin, JournalCompanyContract.objects.all()
         )
-        self.assertEqual(qs.count(), 0)
+        self.assertCountEqual(qs, [self.contract_a1, self.contract_a2])
 
     def test_journal_admin_sees_active_and_inactive_contracts_for_managed_journal_only(
         self,

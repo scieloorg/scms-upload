@@ -141,7 +141,7 @@ class JournalCompanyContractPolicy:
             return queryset.none()
 
         group_names = set(user.groups.values_list("name", flat=True))
-        unrestricted_scope = Q()
+        unrestricted_scope = Q(journal_id__in=collection_managed_journal_ids(user))
         active_scope = Q()
 
         if TeamGroups.JOURNAL_ADMIN in group_names:

@@ -50,3 +50,4 @@ class CompanyTeamMemberAdminForm(ManagedRelationAdminForm):
 class JournalCompanyContractAdminForm(ManagedRelationAdminForm):
     membership_model = JournalTeamMember
     relation_field = "journal"
+    collection_scope_ids = staticmethod(collection_managed_journal_ids)
