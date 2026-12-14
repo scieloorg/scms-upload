@@ -2,6 +2,7 @@
 
 <section class="document-section" id="package-validation-reports">
     <h2>{% trans "Package validation" %}</h2>
+    <p class="document-review-guidance">{% trans "Consult the reports on package files and XML structure." %}</p>
 
     <table class="listing upload-report-table report-links-table">
         <thead>
@@ -81,33 +82,25 @@
                     </tr>
                 {% endwith %}
             {% endfor %}
+            {% for report in xml_info_reports %}
+                {% with report_summary=report.validation_summary %}
+                    <tr id="{% if forloop.first %}xi{% else %}xi{{ report.id }}{% endif %}">
+                        <td class="report-name" data-label="{% trans 'Report' %}">
+                            <a class="upload-link report-title-link" href="{% url 'upload:xml_info_report' report.id %}">{{ report.display_heading }}</a>
+                            <time class="report-updated" datetime="{{ report.updated|date:'c' }}">{{ report.updated }}</time>
+                        </td>
+                        <td data-label="{% trans 'Result' %}">
+                            {% if report_summary.state == "processing" or not report_summary.counts %}
+                                {% include "upload/reports/state.html" with state=report_summary.state only %}
+                            {% endif %}
+                            {% if report_summary.counts %}
+                                {% include "upload/reports/counts.html" with counts=report_summary.counts only %}
+                            {% endif %}
+                        </td>
+                        <td data-label="{% trans 'Review' %}">—</td>
+                    </tr>
+                {% endwith %}
+            {% endfor %}
         </tbody>
     </table>
-</section>
-
-<section class="document-section">
-    {% for report in xml_info_reports %}
-        {% with report_summary=report.validation_summary %}
-            <div class="report-information" id="{% if forloop.first %}xi{% else %}xi{{ report.id }}{% endif %}">
-                <div>
-                    <h2><a class="upload-link report-title-link" href="{% url 'upload:xml_info_report' report.id %}">{{ report.display_heading }}</a></h2>
-
-                    {% if report_summary.state == "processing" %}
-                        {% include "upload/reports/state.html" with state=report_summary.state only %}
-                    {% endif %}
-
-                    <p class="report-updated">{% blocktrans count total=report_summary.success_total with display_total=report_summary.success_total|floatformat:"0g" %}{{ display_total }} check with result OK{% plural %}{{ display_total }} checks with result OK{% endblocktrans %}</p>
-
-                    {% if report_summary.state != "success" and report_summary.state != "processing" %}
-                        {% include "upload/reports/state.html" with state=report_summary.state only %}
-                    {% endif %}
-
-                </div>
-            </div>
-        {% endwith %}
-    {% empty %}
-        <h2>{% trans "Successful XML checks" %}</h2>
-    {% endfor %}
-
-    <p class="document-summary-note">{% trans "This report lists successful checks. Warnings and issues appear in the other reports." %}</p>
 </section>
