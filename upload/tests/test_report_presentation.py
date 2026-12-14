@@ -9,6 +9,31 @@ from upload import choices
 from upload.models import PkgValidationResult, ValidationReport, XMLError, XMLErrorReport
 
 
+def test_catalog_comparison_identifies_both_values_in_report(
+    client, report_factory, result_factory
+):
+    report = report_factory(XMLErrorReport)
+    result_factory(
+        report,
+        XMLError,
+        status=choices.VALIDATION_RESULT_BLOCKING,
+        data={"expected_value_source": "catalog"},
+        got_value="XML publisher",
+        expected_value="Registered publisher",
+    )
+    result_factory(report, XMLError, status=choices.VALIDATION_RESULT_WARNING)
+
+    response = client.get(
+        reverse("upload:xml_error_report", args=[report.pk]),
+        headers={"Accept-Language": "en"},
+    )
+
+    html = response.content.decode()
+    for value in ("In the XML", "In the catalog", "Registered publisher", "XML publisher"):
+        assert value in html
+    assert "Found value" in html and "Expected value" in html
+
+
 def test_complete_long_text_is_saved_and_displayed(
     client, report_case, report_factory, result_factory
 ):
