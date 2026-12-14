@@ -163,6 +163,18 @@
     color: var(--w-color-text-context);
 }
 
+.document-identity .document-version-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin-block-start: 0.5rem;
+}
+
+.document-version-meta .w-status {
+    margin: 0;
+}
+
 .document-inspect .document-issue-card--danger {
     border-inline-start: 0.25rem solid var(--w-color-critical-200);
 }

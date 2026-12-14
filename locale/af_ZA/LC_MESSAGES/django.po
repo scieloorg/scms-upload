@@ -5685,3 +5685,6 @@ msgstr "Huidige weergawe"
 
 msgid "Internal ID"
 msgstr "Interne ID"
+
+msgid "Previous version"
+msgstr "Vorige weergawe"

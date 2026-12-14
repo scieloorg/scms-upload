@@ -5670,3 +5670,6 @@ msgstr "Текущая версия"
 
 msgid "Internal ID"
 msgstr "Внутренний идентификатор"
+
+msgid "Previous version"
+msgstr "Предыдущая версия"

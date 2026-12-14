@@ -5697,3 +5697,6 @@ msgstr "Versione attuale"
 
 msgid "Internal ID"
 msgstr "ID interno"
+
+msgid "Previous version"
+msgstr "Versione precedente"

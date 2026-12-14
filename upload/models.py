@@ -770,6 +770,8 @@ class Package(CommonControlField, ClusterableModel):
             "document_type": article.get_article_type_display() if article else None,
             "title": strip_tags(title.text) if title and title.text else self.name,
             "identifier": self.name,
+            "package_id": self.pk,
+            "submitted_at": self.created,
             "batch": self.pkg_zip.name if self.pkg_zip_id else None,
         }
 
