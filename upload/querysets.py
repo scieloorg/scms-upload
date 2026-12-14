@@ -1,8 +1,9 @@
 from django.apps import apps
 from django.contrib.auth import get_user_model
-from django.db.models import Case, Exists, OuterRef, Q, Value, When
+from django.db.models import Case, Exists, OuterRef, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce
 
+from article import choices as article_choices
 from team.authorization import get_user_permission_journal_ids
 from team.models import (
     CollectionTeamMember,
@@ -103,11 +104,20 @@ def with_document_work_status(queryset):
     findings = xml_review_findings(OuterRef("pk"))
     pending = flow_checks.pending_xml_review_findings(findings)
     corrections = flow_checks.findings_marked_for_correction(findings)
+    pending_change = apps.get_model("article", "RequestArticleChange").objects.filter(
+        article_id=OuterRef("article_id"), status=article_choices.RCS_PENDING
+    ).order_by("-pk")
+
     return queryset.annotate(
+        pending_change_type=Subquery(pending_change.values("change_type")[:1]),
         document_work_status=Case(
             *(
                 When(status=package_status, then=Value(work_status))
                 for package_status, work_status in DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS.items()
+            ),
+            When(
+                pending_change_type__isnull=False,
+                then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE),
             ),
             When(
                 xml_review_closed_for_resubmission=True,
