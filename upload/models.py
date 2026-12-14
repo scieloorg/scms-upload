@@ -45,6 +45,7 @@ from proc.models import IssueProc, Operation
 from proc.source_core_api import IssueDataChecker
 from team.models import CollectionTeamMember, get_user_membership_ids
 from upload import choices, flow_checks
+from upload.authorization import user_can_act_on_package
 from upload.forms import (
     PackageDecisionForm,
     PackageZipForm,
@@ -1622,6 +1623,12 @@ class Package(CommonControlField, ClusterableModel):
                     detail=detail,
                 )
 
+    def validate_exceptional_publication_decision(self, user):
+        if not user_can_act_on_package(user, PUBLISH_PACKAGE, self):
+            raise PermissionDenied
+        if not (self.qa_comment or "").strip():
+            raise ValidationError(_("Justify your decision about the package"))
+
     def process_qa_decision(
         self,
         user,
@@ -1651,6 +1658,12 @@ class Package(CommonControlField, ClusterableModel):
 
                 qa = self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
                 public_collections = None
+                is_exceptional_approval = self.is_exceptional_publication_decision(
+                    self.qa_decision
+                )
+                if is_exceptional_approval:
+                    self.validate_exceptional_publication_decision(user)
+
                 if not qa:
                     # a aprovação manual respeita as regras de cada coleção
                     # e o artigo publicado sempre pode ser atualizado

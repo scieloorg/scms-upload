@@ -157,6 +157,18 @@ def test_manual_approval_is_refused_when_no_collection_rule_accepts_it(
     assert operation.detail["collection_decisions"]["psi"]["manual_publication"] is False
 
 
+def test_critical_approval_requires_justification(package, collections):
+    package.critical_errors = 1
+    package.save()
+    rules = _rules(collections, scl=choices.MANUAL_PUBLICATION)
+    task = Mock()
+
+    assert not _process_qa_decision(package, collections, rules, task)
+    task.apply_async.assert_not_called()
+    decision = package.upload_proc_result.get(name="process_qa_decision")
+    assert decision.detail["exception_message"] == "Justify your decision about the package"
+
+
 def test_publication_retry_respects_the_rules_of_each_collection(
     package, collections
 ):
