@@ -444,7 +444,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "article_change_requests": self.object.article_change_requests,
             "validation_in_progress": validation_in_progress,
             "active_tab": active_tab,
-            "document_sections": get_document_sections(self.object.pk, active_tab),
             "awaiting_new_package": (
                 work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
                 and not awaiting_change_submission
@@ -496,10 +495,29 @@ class PackageAdminInspectView(TeamScopedInspectView):
             data.update(show_xml=True, xml=self.object.xml)
         return data
 
+    def get_document_versions_context(self, versions, active_tab):
+        latest_versions = list(versions.values_list("pk", "status")[:2])
+        has_versions = len(latest_versions) > 1
+        context = {"has_versions": has_versions, "current_version_id": None}
+        if has_versions:
+            latest_id, latest_status = latest_versions[0]
+            if latest_status != choices.PACKAGE_STATUS_ARCHIVED:
+                context["current_version_id"] = latest_id
+            if active_tab == "versions":
+                context["document_versions"] = with_document_work_status(versions)
+        return context
+
     def get_context_data(self, **kwargs):
         self.page_subtitle = str(self.object)
         active_tab = self.request.GET.get("tab", "overview")
-        if active_tab not in dict(DOCUMENT_SECTIONS):
+        versions = Package.document_versions(
+            get_scoped_package_queryset(self.request.user), self.object
+        )
+        version_context = self.get_document_versions_context(versions, active_tab)
+        has_versions = version_context["has_versions"]
+        if active_tab not in dict(DOCUMENT_SECTIONS) or (
+            active_tab == "versions" and not has_versions
+        ):
             active_tab = "overview"
         decisions = (
             self.object.upload_proc_result.filter(
@@ -508,7 +526,10 @@ class PackageAdminInspectView(TeamScopedInspectView):
             .select_related("creator")
             .order_by("-created", "-pk")
         )
-        data = {**kwargs, **self.get_document_context(active_tab, decisions)}
+        data = {**kwargs, **self.get_document_context(active_tab, decisions), **version_context}
+        data["document_sections"] = get_document_sections(
+            self.object.pk, active_tab, has_versions=has_versions
+        )
         validation_in_progress = data["validation_in_progress"]
 
         if active_tab in ("overview", "validations"):

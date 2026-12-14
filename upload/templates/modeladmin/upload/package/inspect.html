@@ -27,6 +27,8 @@
             {% include "upload/documents/inspect/files.html" %}
         {% elif active_tab == "history" %}
             {% include "upload/documents/inspect/history.html" %}
+        {% elif active_tab == "versions" %}
+            {% include "upload/documents/inspect/versions.html" %}
         {% endif %}
     </div>
 {% endblock %}

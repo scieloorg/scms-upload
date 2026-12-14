@@ -66,6 +66,9 @@ def test_work_status_follows_editorial_change_submission(client, report_scope):
     )
     url = reverse("wagtailsnippets_upload_package:inspect", args=[revision.pk])
     assert client.get(url).context["previous_public_version"]["url"] == published_url
+    versions = client.get(f"{url}?tab=versions").context
+    assert versions["document_versions"][0] == revision
+    assert versions["current_version_id"] == revision.pk
     listing = client.get(reverse("wagtailsnippets_upload_package:list"))
     assert published_url.encode() in listing.content
 
