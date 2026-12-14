@@ -5661,3 +5661,12 @@ msgstr "Предыдущая"
 
 msgid "Open previous version in production"
 msgstr "Открыть предыдущую версию на рабочем сайте"
+
+msgid "Versions"
+msgstr "Версии"
+
+msgid "Current version"
+msgstr "Текущая версия"
+
+msgid "Internal ID"
+msgstr "Внутренний идентификатор"

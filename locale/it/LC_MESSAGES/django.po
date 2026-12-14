@@ -5688,3 +5688,12 @@ msgstr "Precedente"
 
 msgid "Open previous version in production"
 msgstr "Apri la versione precedente in produzione"
+
+msgid "Versions"
+msgstr "Versioni"
+
+msgid "Current version"
+msgstr "Versione attuale"
+
+msgid "Internal ID"
+msgstr "ID interno"
