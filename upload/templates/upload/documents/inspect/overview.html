@@ -37,7 +37,15 @@
         <div>
             <dt>{% trans "Production" %}</dt>
             <dd>
-                {% if website_urls.PUBLIC %}
+                {% if previous_public_version %}
+                    {% if previous_public_version.url %}
+                        <a class="upload-link" href="{{ previous_public_version.url }}" target="_blank" rel="noopener noreferrer">
+                            {% trans "Previous version published" %} {% icon name="link-external" %}
+                        </a>
+                    {% else %}
+                        {% trans "Previous version published" %}
+                    {% endif %}
+                {% elif website_urls.PUBLIC %}
                     <a class="upload-link" href="{{ website_urls.PUBLIC }}" target="_blank" rel="noopener noreferrer" title="{% trans 'Open in Production' %}" aria-label="{% trans 'Open in Production' %}: {{ public_publication.label }}">
                         {{ public_publication.label|default:"—" }} {% icon name="link-external" %}
                     </a>

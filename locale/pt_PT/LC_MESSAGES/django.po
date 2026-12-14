@@ -5661,3 +5661,6 @@ msgstr "Não será necessário responder aos relatórios ainda pendentes nesta v
 
 msgid "Package received"
 msgstr "Pacote recebido"
+
+msgid "Previous version published"
+msgstr "Versão anterior publicada"

@@ -5652,3 +5652,6 @@ msgstr "Для этой версии не нужно отвечать на ос�
 
 msgid "Package received"
 msgstr "Пакет получен"
+
+msgid "Previous version published"
+msgstr "Предыдущая версия опубликована"

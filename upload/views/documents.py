@@ -45,6 +45,7 @@ from upload.querysets import (
     documents_for_queue,
     get_scoped_package_queryset,
     with_document_work_status,
+    with_previous_publication,
 )
 from upload.utils.package_utils import render_html
 
@@ -249,12 +250,26 @@ class PackageAdminInspectView(TeamScopedInspectView):
         return {
             **review_counts,
             "latest_activity": decisions.first(),
+            "previous_public_version": self.get_previous_publication_context(),
             "submitted_package_filename": (
                 os.path.basename(self.object.pkg_zip.file.name)
                 if self.object.pkg_zip_id and self.object.pkg_zip.file
                 else ""
             ),
         }
+
+    def get_previous_publication_context(self):
+        if (
+            self.object.public_ws_status == choices.PUBLISHED
+            or not self.object.previous_package_id
+        ):
+            return None
+
+        scoped_packages = get_scoped_package_queryset(self.request.user)
+        version_id, url = with_previous_publication(scoped_packages).values_list(
+            "previous_public_version_id", "previous_publication_url"
+        ).get(pk=self.object.pk)
+        return {"url": url} if version_id else None
 
     def get_event_context(self, event, processing_in_progress=False):
         is_decision = event.name == "process_qa_decision"

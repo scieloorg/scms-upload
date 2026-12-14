@@ -5667,3 +5667,6 @@ msgstr "Verslae wat nog oop is, hoef nie vir hierdie weergawe beantwoord te word
 
 msgid "Package received"
 msgstr "Pakket ontvang"
+
+msgid "Previous version published"
+msgstr "Vorige weergawe gepubliseer"

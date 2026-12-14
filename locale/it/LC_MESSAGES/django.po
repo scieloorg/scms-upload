@@ -5679,3 +5679,6 @@ msgstr "Per questa versione non sarà necessario rispondere ai rapporti ancora i
 
 msgid "Package received"
 msgstr "Pacchetto ricevuto"
+
+msgid "Previous version published"
+msgstr "Versione precedente pubblicata"
