@@ -123,6 +123,15 @@ def with_document_work_status(queryset):
                 for package_status, work_status in DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS.items()
             ),
             When(
+                Q(
+                    critical_errors__gt=0,
+                    qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+                    blocking_errors=0,
+                )
+                & Exists(current_critical_publication_approval(OuterRef("pk"))),
+                then=Value(choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK),
+            ),
+            When(
                 Q(xml_review_closed_for_resubmission=True) | Q(critical_errors__gt=0),
                 then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE),
             ),

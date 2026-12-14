@@ -193,9 +193,33 @@ def test_critical_approval_requires_a_public_destination_and_respects_collection
     }
     event = package.upload_proc_result.get(completed=True, name="process_qa_decision")
     assert event.detail["comment"] == package.qa_comment
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK
     assert package.public_ws_status != choices.PUBLISHED
     assert package.critical_errors == 1
     assert package.xml_review_is_closed
+
+
+def test_correction_invalidates_previous_critical_approval(package, collections):
+    package.critical_errors = 1
+    package.qa_comment = "Exceptional approval"
+    package.save()
+    rules = _rules(collections, scl=choices.MANUAL_PUBLICATION)
+    assert _process_qa_decision(package, collections, rules, Mock())
+
+    package.qa_decision = choices.PACKAGE_STATUS_PENDING_CORRECTION
+    package.save()
+    assert _process_qa_decision(package, collections, rules, Mock())
+
+    package.qa_decision = choices.PACKAGE_STATUS_READY_TO_PUBLISH
+    package.save()
+    package.sps_pkg.registered_in_core = False
+    assert not _process_qa_decision(package, collections, rules, Mock())
+    assert package.upload_proc_result.filter(
+        name="process_qa_decision", completed=True,
+        detail__decision=choices.PACKAGE_STATUS_PENDING_CORRECTION,
+    ).exists()
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+    assert package.get_collections_with_current_critical_approval() == []
 
 
 def test_publication_retry_respects_the_rules_of_each_collection(
