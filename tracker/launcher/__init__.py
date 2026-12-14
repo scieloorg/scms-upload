@@ -1,6 +1,6 @@
 """
 Interface web do admin para disparar tasks Celery com um formulário
-(menu "Tarefas agendadas → Executar tarefas", só para superusuários).
+(item "Executar tarefas" no menu de tarefas, só para superusuários).
 
 - ``fields``: os campos do formulário (``Field``);
 - ``registry``: ``LaunchableTask``, ``Section`` e ``register``; cada app

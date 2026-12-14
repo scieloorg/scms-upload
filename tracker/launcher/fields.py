@@ -6,6 +6,7 @@ como o valor enviado vira o argumento da task.
 """
 
 from dataclasses import dataclass
+from datetime import date
 
 from django import forms
 from django.utils.translation import gettext_lazy as _
@@ -16,6 +17,8 @@ TEXT = "text"
 LIST = "list"
 # ano com 4 dígitos
 YEAR = "year"
+# data -> texto AAAA-MM-DD
+DATE = "date"
 INT = "int"
 CHOICE = "choice"
 MULTIPLE_CHOICE = "multiple_choice"
@@ -51,6 +54,12 @@ class Field:
         options = {"label": self.label, "required": False, "help_text": self.help_text}
         if self.kind == BOOL:
             return forms.BooleanField(initial=bool(self.initial), **options)
+        if self.kind == DATE:
+            return forms.DateField(
+                initial=self.initial,
+                widget=forms.DateInput(attrs={"type": "date"}),
+                **options,
+            )
         if self.kind == INT:
             return forms.IntegerField(min_value=1, initial=self.initial, **options)
         if self.kind == CHOICE:
@@ -82,6 +91,8 @@ class Field:
             return bool(value)
         if self.kind == LIST:
             return split_values(value) or None
+        if isinstance(value, date):
+            return value.isoformat()
         if isinstance(value, (list, tuple)):
             return list(value) or None
         if isinstance(value, str):

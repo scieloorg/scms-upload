@@ -1,7 +1,7 @@
 """
 Testes de ``tracker.launcher``: campos, registro e formulário. As views e o
-menu são testados com as tasks registradas por proc
-(``proc/tests/test_task_launcher.py``).
+menu são testados com as tasks que cada app registra
+(``<app>/tests/test_task_launcher.py``).
 """
 
 from unittest.mock import patch
@@ -12,6 +12,7 @@ from tracker.launcher import Field, LaunchableTask, Section
 from tracker.launcher.fields import (
     BOOL,
     CHOICE,
+    DATE,
     INT,
     LIST,
     MULTIPLE_CHOICE,
@@ -31,6 +32,7 @@ FIELDS = {
     "name": Field(TEXT, "Name", max_length=5),
     "names": Field(LIST, "Names"),
     "year": Field(YEAR, "Year"),
+    "since": Field(DATE, "Since"),
     "limit": Field(INT, "Limit"),
     "color": Field(CHOICE, "Color", choices=color_choices, empty_label="Any"),
     "colors": Field(MULTIPLE_CHOICE, "Colors", choices=color_choices),
@@ -46,7 +48,7 @@ TASK = LaunchableTask(
     description="",
     fields=FIELDS,
     sections=(
-        Section("Scope", ("name", "names", "year", "limit", "color", "colors")),
+        Section("Scope", ("name", "names", "year", "since", "limit", "color", "colors")),
         Section("Options", ("force", "delete"), warning="Deletes records"),
     ),
 )
@@ -68,6 +70,7 @@ class LaunchTaskFormTest(SimpleTestCase):
                 "name": None,
                 "names": None,
                 "year": None,
+                "since": None,
                 "limit": None,
                 "color": None,
                 "colors": None,
@@ -82,6 +85,7 @@ class LaunchTaskFormTest(SimpleTestCase):
                 "name": " abc ",
                 "names": "x; y, x",
                 "year": "2020",
+                "since": "2024-01-31",
                 "limit": "3",
                 "color": "red",
                 "colors": ["blue", "red"],
@@ -93,6 +97,7 @@ class LaunchTaskFormTest(SimpleTestCase):
         self.assertEqual(kwargs["name"], "abc")
         self.assertEqual(kwargs["names"], ["x", "y"])
         self.assertEqual(kwargs["year"], "2020")
+        self.assertEqual(kwargs["since"], "2024-01-31")
         self.assertEqual(kwargs["limit"], 3)
         self.assertEqual(kwargs["color"], "red")
         self.assertEqual(kwargs["colors"], ["blue", "red"])
@@ -100,10 +105,18 @@ class LaunchTaskFormTest(SimpleTestCase):
 
     def test_invalid_values(self):
         form = TASK.build_form(
-            data={"name": "too long", "year": "20", "limit": "0", "color": "green"}
+            data={
+                "name": "too long",
+                "year": "20",
+                "since": "2024-02-31",
+                "limit": "0",
+                "color": "green",
+            }
         )
         self.assertFalse(form.is_valid())
-        self.assertEqual(set(form.errors), {"name", "year", "limit", "color"})
+        self.assertEqual(
+            set(form.errors), {"name", "year", "since", "limit", "color"}
+        )
 
     def test_choice_offers_the_empty_option(self):
         form = TASK.build_form()
