@@ -1519,6 +1519,12 @@ class Package(CommonControlField, ClusterableModel):
     def xml_review_is_closed(self):
         return self.xml_review_closed_for_resubmission or bool(self.critical_errors)
 
+    def is_exceptional_publication_decision(self, decision):
+        return (
+            decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH
+            and bool(self.critical_errors)
+        )
+
     @property
     def can_finish_deposit(self):
         if self.xml_review_is_closed:

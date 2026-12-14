@@ -252,11 +252,16 @@ class PackageDecisionForm(CoreAdminModelForm):
         if not decision:
             self.add_error("qa_decision", _("Choose an action for this document"))
 
-        if decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
+        if (
+            decision == choices.PACKAGE_STATUS_PENDING_CORRECTION
+            or self.instance.is_exceptional_publication_decision(decision)
+        ):
             if not (cleaned_data.get("qa_comment") or "").strip():
                 self.add_error(
                     "qa_comment", _("Justify your decision about the package")
                 )
+
+        if decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
             if not cleaned_data.get("correction_assignee"):
                 self.add_error(
                     "correction_assignee", _("Choose who will correct the document")
