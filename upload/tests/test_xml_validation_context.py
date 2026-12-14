@@ -78,6 +78,13 @@ def test_packtools_checks_issue_and_section_against_registered_journal(registere
 
     assert set(checked) == {"registered issue", "registered table of contents section"}
     assert all((item["response"] == "OK") == registered for item in checked.values())
+    section = checked["registered table of contents section"]
+    assert checker.expected_value_is_from_catalog("subject", section)
+    assert checker.expected_value_is_from_catalog(
+        "bibliographic strip", checked["registered issue"]
+    )
+    checker.params["article_toc_section_rules"] = {"toc_sections": {"en": ["Other"]}}
+    assert not checker.expected_value_is_from_catalog("subject", section)
     assert checker.params["journal_data"]["abbrev_journal_title"] == journal.short_title
     assert ("nlm_journal_title" in checker.params["journal_data"]) == registered
     license_results = list(xml_validations.validate_permissions(xml, params))
@@ -87,4 +94,15 @@ def test_packtools_checks_issue_and_section_against_registered_journal(registere
         and item["title"] == "license code"
         and item["response"] == "OK"
         for item in license_results
+    )
+    journal.license_code = None
+    checker_without_license = XMLDataChecker(package, journal, issue)
+    params.update(checker_without_license.params)
+    unchecked = next(
+        item
+        for item in xml_validations.validate_permissions(xml, params)
+        if item and item["title"] == "license code"
+    )
+    assert not checker_without_license.expected_value_is_from_catalog(
+        "permissions", unchecked
     )
