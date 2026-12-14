@@ -15,7 +15,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, models, transaction
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.translation import gettext
@@ -909,13 +909,7 @@ class Package(CommonControlField, ClusterableModel):
     @classmethod
     def active_document_attempts(cls, queryset):
         """Keep the caller's scope when listing active submissions."""
-        published = queryset.filter(
-            document_root_id=OuterRef("document_root_id"),
-            public_ws_status=choices.PUBLISHED,
-        ).exclude(pk=OuterRef("pk"))
-        return queryset.exclude(status=choices.PACKAGE_STATUS_ARCHIVED).annotate(
-            has_published_version=Exists(published)
-        )
+        return queryset.exclude(status=choices.PACKAGE_STATUS_ARCHIVED)
 
     @classmethod
     def document_versions(cls, queryset, package):
