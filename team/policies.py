@@ -6,6 +6,7 @@ from .constants import TeamGroups
 from .models import (
     CollectionTeamMember,
     CompanyTeamMember,
+    JournalCompanyContract,
     JournalTeamMember,
     TeamRole,
     active_contract_queryset,
@@ -22,6 +23,13 @@ def collection_managed_journal_ids(user):
     return JournalCollection.objects.filter(collection_id__in=collections).values_list(
         "journal_id", flat=True
     )
+
+
+def collection_managed_company_ids(user):
+    # Inactive contracts remain visible so the collection can manage their teams.
+    return JournalCompanyContract.objects.filter(
+        journal_id__in=collection_managed_journal_ids(user)
+    ).values_list("company_id", flat=True)
 
 
 class CollectionTeamMemberPolicy:
@@ -117,7 +125,7 @@ class CompanyTeamMemberPolicy:
             return queryset.none()
 
         group_names = set(user.groups.values_list("name", flat=True))
-        scope = Q()
+        scope = Q(company_id__in=collection_managed_company_ids(user))
         if TeamGroups.COMPANY_ADMIN in group_names:
             managed_company_ids = CompanyTeamMember.objects.filter(
                 user=user,

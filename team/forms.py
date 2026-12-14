@@ -7,7 +7,7 @@ from team.models import (
     JournalTeamMember,
     TeamRole,
 )
-from team.policies import collection_managed_journal_ids
+from team.policies import collection_managed_company_ids, collection_managed_journal_ids
 
 
 class ManagedRelationAdminForm(WagtailAdminModelForm):
@@ -45,6 +45,7 @@ class JournalTeamMemberAdminForm(ManagedRelationAdminForm):
 class CompanyTeamMemberAdminForm(ManagedRelationAdminForm):
     membership_model = CompanyTeamMember
     relation_field = "company"
+    collection_scope_ids = staticmethod(collection_managed_company_ids)
 
 
 class JournalCompanyContractAdminForm(ManagedRelationAdminForm):
