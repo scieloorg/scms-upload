@@ -222,6 +222,24 @@ def test_correction_invalidates_previous_critical_approval(package, collections)
     assert package.get_collections_with_current_critical_approval() == []
 
 
+def test_critical_retry_rechecks_rules_after_dispatch(package, collections):
+    package.critical_errors = 1
+    package.qa_comment = "Exceptional approval"
+    package.save()
+    rules = _rules(collections, scl=choices.MANUAL_PUBLICATION)
+    assert _process_qa_decision(package, collections, rules, Mock())
+    package.record_publication_dispatch(package.creator, {"scl": ["PUBLIC"]})
+
+    with (
+        patch.object(Package, "get_collections", return_value=[collections["scl"]]),
+        patch.object(Package, "upload_validator", new_callable=PropertyMock) as validator,
+    ):
+        validator.return_value = rules
+        assert package.get_pending_collection_websites(["PUBLIC"]) == {"scl": ["PUBLIC"]}
+        validator.return_value = _strict_rules(collections)
+        assert package.get_pending_collection_websites(["PUBLIC"]) == {"scl": []}
+
+
 def test_publication_retry_respects_the_rules_of_each_collection(
     package, collections
 ):

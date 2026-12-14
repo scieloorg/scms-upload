@@ -2374,12 +2374,19 @@ class Package(CommonControlField, ClusterableModel):
         Nova tentativa: sites de cada coleção (acrônimo: sites) em que a
         publicação ainda não foi confirmada; a coleção que confirmou não
         recebe a publicação de novo. Sem ciclo registrado para o site, os
-        sites decididos para cada coleção (get_collection_websites)
+        sites decididos para cada coleção (get_collection_websites).
+        Com erro crítico, a aprovação excepcional e as regras atuais
+        continuam obrigatórias mesmo quando já houve despacho.
         """
         decided = self.get_collection_websites(websites)
         pending = {
             kind: self.get_pending_publication_collections(kind) for kind in websites
         }
+        if self.critical_errors and pending.get(flow_checks.PUBLIC) is not None:
+            pending[flow_checks.PUBLIC].intersection_update(
+                acron for acron, sites in decided.items() if flow_checks.PUBLIC in sites
+            )
+
         result = {}
         for collection in self.get_collections():
             acron = collection.acron

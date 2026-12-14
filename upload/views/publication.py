@@ -84,6 +84,17 @@ def retry_publication(request):
         )
         return redirect(destination)
 
+    if (
+        purpose == PUBLIC
+        and package.critical_errors
+        and not any(collection_websites.values())
+    ):
+        messages.error(
+            request,
+            _("The rules of the package collections do not allow its publication"),
+        )
+        return redirect(destination)
+
     attempt = UploadProcResult.create(
         request.user,
         package,
