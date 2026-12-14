@@ -254,17 +254,11 @@
     margin-block-start: 0.75rem;
 }
 
-.document-overview-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-}
-
 .overview-review-counts {
     display: flex;
     flex-wrap: wrap;
     gap: 1.25rem 2rem;
-    margin: 0 0 1rem;
+    margin: 1rem 0 0;
 }
 
 .overview-review-counts dd {
@@ -273,10 +267,6 @@
 
 .overview-review-counts .overview-pending {
     color: var(--w-color-text-link-default);
-}
-
-.overview-metadata {
-    margin: 0;
 }
 
 .history-filters {
@@ -386,11 +376,6 @@
 }
 
 @media (max-width: 50rem) {
-    .document-overview-grid {
-        grid-template-columns: 1fr;
-        gap: 0;
-    }
-
     .document-situation {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }

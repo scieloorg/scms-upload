@@ -251,11 +251,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
             **review_counts,
             "previous_public_version": self.get_previous_publication_context(),
             "has_newer_version_in_qa": self.has_newer_version_published_in_qa(),
-            "submitted_package_filename": (
-                os.path.basename(self.object.pkg_zip.file.name)
-                if self.object.pkg_zip_id and self.object.pkg_zip.file
-                else ""
-            ),
         }
 
     def has_newer_version_published_in_qa(self):
@@ -499,6 +494,9 @@ class PackageAdminInspectView(TeamScopedInspectView):
                 self.object.files_list()["files"] if document_file_available else []
             ),
             "document_package_filename": os.path.basename(self.object.file.name or ""),
+            "submitted_package_creator": (
+                self.object.pkg_zip.creator if self.object.pkg_zip_id else self.object.creator
+            ),
         }
         if self.object.pkg_zip_id and self.object.pkg_zip.file:
             data["submitted_package_filename"] = os.path.basename(

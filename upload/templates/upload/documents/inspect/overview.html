@@ -109,65 +109,36 @@
     {% include "upload/documents/inspect/summary.html" %}
 {% endif %}
 
-<div class="document-overview-grid">
-    <section class="document-section">
-        <div class="upload-section-heading">
-            <h2>{% trans "Report review" %}</h2>
-            <a class="upload-link" href="?tab=validations">
-                {% trans "View reports" %} {% icon name="arrow-right" %}
-            </a>
-        </div>
+<section class="document-section">
+    <div class="upload-section-heading">
+        <h2>{% trans "Report review" %}</h2>
+        <a class="upload-link" href="?tab=validations">
+            {% trans "View reports" %} {% icon name="arrow-right" %}
+        </a>
+    </div>
 
-        {% if validation_in_progress %}
-            <p class="document-summary-note">{% trans "Review will be available after report generation finishes." %}</p>
-        {% else %}
-            <dl class="overview-review-counts upload-fields upload-statistics">
-                <div>
-                    <dt>{% trans "Review pending" %}</dt>
-                    <dd class="{% if pending_review_count %}overview-pending{% endif %}">{{ pending_review_count }}</dd>
-                </div>
-                <div>
-                    <dt>{% trans "Review completed" %}</dt>
-                    <dd>{{ completed_review_count }}</dd>
-                </div>
-                {% if waived_review_count %}
-                    <div>
-                        <dt>{% trans "Response waived" %}</dt>
-                        <dd>{{ waived_review_count }}</dd>
-                    </div>
-                {% endif %}
-            </dl>
-
-            {% if pending_review_count %}
-                <p class="document-summary-note">{% trans "Open the validation reports to review the findings and record your responses." %}</p>
-            {% endif %}
-        {% endif %}
-    </section>
-
-    <section class="document-section">
-        <div class="upload-section-heading">
-            <h2>{% trans "Submitted package" %}</h2>
-            <a class="upload-link" href="?tab=files">
-                {% trans "Files and data" %} {% icon name="arrow-right" %}
-            </a>
-        </div>
-
-        <dl class="overview-metadata upload-metadata">
-            {% if submitted_package_filename %}
-                <div>
-                    <dt>{% trans "File" %}</dt>
-                    <dd>{{ submitted_package_filename }}</dd>
-                </div>
-            {% endif %}
-
+    {% if validation_in_progress %}
+        <p class="document-summary-note">{% trans "Review will be available after report generation finishes." %}</p>
+    {% else %}
+        <dl class="overview-review-counts upload-fields upload-statistics">
             <div>
-                <dt>{% trans "Date" %}</dt>
-                <dd>{{ object.pkg_zip.created|default:object.created }}</dd>
+                <dt>{% trans "Review pending" %}</dt>
+                <dd class="{% if pending_review_count %}overview-pending{% endif %}">{{ pending_review_count }}</dd>
             </div>
             <div>
-                <dt>{% trans "Creator" %}</dt>
-                <dd>{{ object.pkg_zip.creator|default:object.creator }}</dd>
+                <dt>{% trans "Review completed" %}</dt>
+                <dd>{{ completed_review_count }}</dd>
             </div>
+            {% if waived_review_count %}
+                <div>
+                    <dt>{% trans "Response waived" %}</dt>
+                    <dd>{{ waived_review_count }}</dd>
+                </div>
+            {% endif %}
         </dl>
-    </section>
-</div>
+
+        {% if pending_review_count %}
+            <p class="document-summary-note">{% trans "Open the validation reports to review the findings and record your responses." %}</p>
+        {% endif %}
+    {% endif %}
+</section>
