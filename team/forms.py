@@ -1,3 +1,4 @@
+from django.db.models import Q
 from wagtail.admin.forms import WagtailAdminModelForm
 
 from team.models import (
@@ -6,11 +7,13 @@ from team.models import (
     JournalTeamMember,
     TeamRole,
 )
+from team.policies import collection_managed_journal_ids
 
 
 class ManagedRelationAdminForm(WagtailAdminModelForm):
     membership_model = None
     relation_field = None
+    collection_scope_ids = None
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -22,7 +25,10 @@ class ManagedRelationAdminForm(WagtailAdminModelForm):
                 **{f"{self.relation_field}__isnull": False},
             ).values_list(self.relation_field, flat=True)
             field = self.fields[self.relation_field]
-            field.queryset = field.queryset.filter(pk__in=relation_ids)
+            scope = Q(pk__in=relation_ids)
+            if self.collection_scope_ids:
+                scope |= Q(pk__in=self.collection_scope_ids(self.for_user))
+            field.queryset = field.queryset.filter(scope)
 
 
 class CollectionTeamMemberAdminForm(ManagedRelationAdminForm):
@@ -33,6 +39,7 @@ class CollectionTeamMemberAdminForm(ManagedRelationAdminForm):
 class JournalTeamMemberAdminForm(ManagedRelationAdminForm):
     membership_model = JournalTeamMember
     relation_field = "journal"
+    collection_scope_ids = staticmethod(collection_managed_journal_ids)
 
 
 class CompanyTeamMemberAdminForm(ManagedRelationAdminForm):

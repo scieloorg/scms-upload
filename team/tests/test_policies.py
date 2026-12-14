@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from collection.models import Collection
-from journal.models import Journal, OfficialJournal
+from journal.models import Journal, JournalCollection, OfficialJournal
 from team.models import (
     CollectionTeamMember,
     Company,
@@ -274,11 +274,14 @@ class JournalTeamMemberPolicyTest(TestCase):
             username="outsider2", email="outsider2@example.com", password="pass"
         )
 
-    def test_collection_admin_does_not_manage_journal_team_members(self):
+    def test_collection_admin_manages_members_of_collection_journals(self):
+        JournalCollection.objects.create(
+            journal=self.journal_a, collection=self.collection, creator=self.creator
+        )
         qs = JournalTeamMemberPolicy.scope_queryset(
             self.col_admin, JournalTeamMember.objects.all()
         )
-        self.assertEqual(qs.count(), 0)
+        self.assertCountEqual(qs, [self.member_admin_a, self.member_team_a])
 
     def test_journal_admin_sees_only_members_of_managed_journal(self):
         qs = JournalTeamMemberPolicy.scope_queryset(

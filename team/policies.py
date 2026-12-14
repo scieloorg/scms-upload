@@ -1,5 +1,7 @@
 from django.db.models import Q
 
+from journal.models import JournalCollection
+
 from .constants import TeamGroups
 from .models import (
     CollectionTeamMember,
@@ -8,6 +10,18 @@ from .models import (
     TeamRole,
     active_contract_queryset,
 )
+
+
+def collection_managed_journal_ids(user):
+    collections = CollectionTeamMember.objects.filter(
+        user=user,
+        role=TeamRole.MANAGER,
+        is_active_member=True,
+        collection__isnull=False,
+    ).values_list("collection_id", flat=True)
+    return JournalCollection.objects.filter(collection_id__in=collections).values_list(
+        "journal_id", flat=True
+    )
 
 
 class CollectionTeamMemberPolicy:
@@ -79,7 +93,7 @@ class JournalTeamMemberPolicy:
             return queryset
 
         group_names = set(user.groups.values_list("name", flat=True))
-        scope = Q()
+        scope = Q(journal_id__in=collection_managed_journal_ids(user))
         if TeamGroups.JOURNAL_ADMIN in group_names:
             managed_journal_ids = JournalTeamMember.objects.filter(
                 user=user,

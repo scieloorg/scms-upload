@@ -135,6 +135,7 @@ APP_ACCESS = {
             "models": {
                 "collectionteammember": MANAGE_ACTIONS,
                 "company": MANAGE_ACTIONS,
+                "journalteammember": MANAGE_ACTIONS,
             },
         },
         TeamGroups.COLLECTION_MEMBER: {
