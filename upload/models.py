@@ -941,11 +941,9 @@ class Package(CommonControlField, ClusterableModel):
             pass
 
     def start(self, user, name):
-        # self.save()
-        # operation = Operation.start(user, name)
-        # self.operations.add(operation)
-        # return operation
-        return UploadProcResult.start(user, self, name)
+        # Operation.start apaga os eventos posteriores à execução anterior,
+        # inclusive as decisões do analista e as confirmações de publicação.
+        return UploadProcResult.create(user, self, name)
 
     def finish_reception(
         self, task_upload_workflow_publish_article=None, blocking_error_status=None
