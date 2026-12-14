@@ -76,6 +76,7 @@ from upload.publication_results import (
 )
 from upload.querysets import (
     DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS,
+    current_critical_publication_approval,
     get_scoped_package_queryset,
     review_assignee_queryset,
     with_document_work_status,
@@ -1399,16 +1400,46 @@ class Package(CommonControlField, ClusterableModel):
             if collection.acron in acrons
         ]
 
-    def get_manual_publication_collections(self):
+    def get_manual_publication_collections(
+        self, *, allow_critical_publication_exception=False
+    ):
+        """Determina as coleções para publicação manual em produção.
+
+        Na aprovação excepcional, avalia quais coleções aceitam o pacote
+        com erro crítico. Na retentativa, considera as coleções da aprovação
+        registrada que ainda atendem às regras.
+
+        Para pacotes sem erros críticos, inclui as coleções que aceitam o
+        pacote e as que já publicaram o artigo.
         """
-        Coleções em que a aprovação manual pode publicar o pacote no site
-        público: as coleções cujas regras aceitam o pacote e as coleções em
-        que o artigo já está publicado (atualização)
-        """
+        if self.critical_errors:
+            if allow_critical_publication_exception:
+                return self.upload_validator.get_manual_publication_collections(
+                    self, allow_critical_publication_exception=True
+                )
+            return self.get_collections_with_current_critical_approval()
+
         return merge_collections(
             self.upload_validator.get_manual_publication_collections(self),
             self.get_published_collections(),
         )
+
+    def get_collections_with_current_critical_approval(self):
+        if self.qa_decision != choices.PACKAGE_STATUS_READY_TO_PUBLISH:
+            return []
+        approval = current_critical_publication_approval(self.pk).first()
+        if not approval:
+            return []
+
+        approved_acronyms = set(approval.detail["public_collections"])
+        eligible_collections = self.upload_validator.get_manual_publication_collections(
+            self, allow_critical_publication_exception=True
+        )
+        return [
+            collection
+            for collection in eligible_collections
+            if collection.acron in approved_acronyms
+        ]
 
     def get_public_publication_collections(self):
         """
@@ -1665,8 +1696,6 @@ class Package(CommonControlField, ClusterableModel):
                     self.validate_exceptional_publication_decision(user)
 
                 if not qa:
-                    # a aprovação manual respeita as regras de cada coleção
-                    # e o artigo publicado sempre pode ser atualizado
                     public_collections = self.get_manual_publication_collections()
                     detail["public_collections"] = [
                         item.acron for item in public_collections

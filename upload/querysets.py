@@ -99,6 +99,19 @@ def xml_review_findings(package_id):
     )
 
 
+def current_critical_publication_approval(package_id):
+    """A aprovação só vale enquanto for a última decisão concluída do pacote."""
+    decisions = apps.get_model("upload", "UploadProcResult").objects.filter(
+        name="process_qa_decision", completed=True
+    )
+    later_decisions = decisions.filter(proc_id=OuterRef("proc_id"), pk__gt=OuterRef("pk"))
+    return decisions.filter(
+        ~Exists(later_decisions),
+        proc_id=package_id,
+        detail__critical_publication_approved=True,
+    )
+
+
 def with_document_work_status(queryset):
     findings = xml_review_findings(OuterRef("pk"))
     pending = flow_checks.pending_xml_review_findings(findings)
