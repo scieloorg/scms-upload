@@ -7,6 +7,12 @@
             {% icon name="doc-full" %} {% trans "Open" %}
         </a>
 
+        {% if instance.previous_package_id %}
+            <a href="{% url 'wagtailsnippets_upload_package:inspect' instance.pk %}?tab=versions" class="button button-secondary button--icon">
+                {% icon name="history" %} {% trans "Versions" %}
+            </a>
+        {% endif %}
+
         {% for action in actions %}
             <a href="{{ action.url }}" class="button button-secondary button--icon" title="{{ action.label }}" aria-label="{{ action.label }}">
                 {% icon name=action.icon_name %} {% include "upload/documents/action_label.html" %}
