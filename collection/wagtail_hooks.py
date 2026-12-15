@@ -33,6 +33,7 @@ class CollectionFilterSet(WagtailFilterSet):
 
 class CollectionViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     model = Collection
+    inspect_view_enabled = True
     collection_field = "id"
     menu_label = _("Collections")
     menu_icon = "doc-full"
@@ -54,8 +55,12 @@ class CollectionViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet
     )
 
 
-class WebSiteConfigurationViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
+class WebSiteConfigurationViewSet(
+    TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet
+):
     model = WebSiteConfiguration
+    inspect_view_enabled = True
+    inspect_view_fields = ("collection", "url", "purpose", "enabled")
     collection_field = "collection"
     menu_label = _("QA and public sites")
     menu_icon = "doc-full"
