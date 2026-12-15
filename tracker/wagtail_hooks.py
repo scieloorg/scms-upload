@@ -3,12 +3,13 @@ from wagtail.admin.ui.tables import UpdatedAtColumn
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
 
-from core.users.permission_policies import SuperuserOnlySnippetViewSetMixin
+from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from tracker.models import TaskTracker, UnexpectedEvent
 
 
-class UnexpectedEventViewSet(SuperuserOnlySnippetViewSetMixin, SnippetViewSet):
+class UnexpectedEventViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = UnexpectedEvent
+    allow_unscoped_queryset = True
     menu_icon = "warning"
     menu_label = _("Unexpected Events")
     menu_order = 200
@@ -49,8 +50,9 @@ class UnexpectedEventViewSet(SuperuserOnlySnippetViewSetMixin, SnippetViewSet):
     ]
 
 
-class TaskTrackerViewSet(SuperuserOnlySnippetViewSetMixin, SnippetViewSet):
+class TaskTrackerViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = TaskTracker
+    allow_unscoped_queryset = True
     menu_icon = "tasks"
     menu_label = _("Event Tracker")
     menu_order = 200
