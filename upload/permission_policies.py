@@ -1,27 +1,29 @@
-from core.users.permission_policies import TeamModelPermissionPolicy
-from team.authorization import user_has_active_journal_scope
-from team.models import CollectionTeamMember, TeamRole
+from wagtail.permission_policies import ModelPermissionPolicy
+
+from team.permissions import get_model_permission_code
+from team.policies.journal import (
+    get_journal_ids_for_permission,
+    has_active_collection_or_journal_scope,
+)
+from upload.permissions import SUBMISSION_PERMISSION
 
 
-class UploadModelPermissionPolicy(TeamModelPermissionPolicy):
+class UploadModelPermissionPolicy(ModelPermissionPolicy):
     def __init__(self, model, denied_actions=()):
         super().__init__(model)
         self.denied_actions = frozenset(denied_actions)
 
     def user_has_permission(self, user, action):
-        if action in self.denied_actions:
+        if action in self.denied_actions or not user or not user.is_active:
             return False
-        if not user_has_active_journal_scope(user):
+
+        permission = get_model_permission_code(self.model, action)
+        if permission == SUBMISSION_PERMISSION and not user.is_superuser:
+            return bool(get_journal_ids_for_permission(user, permission))
+        if not has_active_collection_or_journal_scope(user):
             return False
 
         return super().user_has_permission(user, action)
-
-    def user_has_any_permission(self, user, actions):
-        allowed_actions = set(actions) - self.denied_actions
-        if not allowed_actions or not user_has_active_journal_scope(user):
-            return False
-
-        return super().user_has_any_permission(user, allowed_actions)
 
     def users_with_any_permission(self, actions):
         allowed_actions = set(actions) - self.denied_actions
