@@ -43,8 +43,9 @@ from package.models import SPSPkg, update_zip_file
 from pid_provider.models import PidProviderXML
 from proc.models import IssueProc, Operation
 from proc.source_core_api import IssueDataChecker
-from team.models import CollectionMembership, get_user_membership_ids
+from team.models import CollectionMembership
 from upload import choices, flow_checks
+from upload.authorization import user_can_submit_for_journals
 from upload.forms import (
     PackageDecisionForm,
     PackageZipForm,
@@ -879,13 +880,12 @@ class Package(CommonControlField, ClusterableModel):
             return True
         if self.creator_id != user.pk:
             return False
-        journal = self.effective_journal
-        journal_id = journal.pk if journal else None
-        # Unknown journals are revalidated from the stored XML by the receiving path.
 
-        return journal_id is None or journal_id in get_user_membership_ids(user).get(
-            "journal_list_ids", []
-        )
+        # Unknown journals are revalidated from the stored XML by the receiving path.
+        journal = self.effective_journal
+        if not journal or journal.pk is None:
+            return True
+        return user_can_submit_for_journals(user, [journal.pk])
 
     def can_retry_processing(self, user):
         return self.has_interrupted_reception and self.can_receive_package(user)

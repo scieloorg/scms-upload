@@ -1,5 +1,24 @@
-from team.authorization import get_user_permission_journal_ids
-from upload.permissions import FINISH_DEPOSIT, PUBLISH_PACKAGE, REQUEST_CORRECTION
+from team.policies.journal import get_journal_ids_for_permission
+from upload.permissions import (
+    FINISH_DEPOSIT,
+    PUBLISH_PACKAGE,
+    REQUEST_CORRECTION,
+    SUBMISSION_PERMISSION,
+)
+
+
+def user_can_submit_for_journals(user, journal_ids):
+    """
+    Indica se o usuário pode depositar para todos os periódicos informados.
+    """
+    if not user or not user.is_authenticated or not user.is_active:
+        return False
+    if user.is_superuser:
+        return True
+
+    allowed_ids = get_journal_ids_for_permission(user, SUBMISSION_PERMISSION)
+
+    return allowed_ids.issuperset(journal_ids)
 
 
 def user_can_act_on_package(user, permission, package):
@@ -11,7 +30,7 @@ def user_can_act_on_package(user, permission, package):
     journal = package.effective_journal
     journal_id = journal.pk if journal else None
 
-    return journal_id in get_user_permission_journal_ids(user, "upload", permission)
+    return journal_id in get_journal_ids_for_permission(user, f"upload.{permission}")
 
 
 def user_can_decide_package(user, package):
@@ -19,6 +38,7 @@ def user_can_decide_package(user, package):
         user_can_act_on_package(user, permission, package)
         for permission in (REQUEST_CORRECTION, PUBLISH_PACKAGE)
     )
+
 
 
 def user_can_submit_responses(user, package):

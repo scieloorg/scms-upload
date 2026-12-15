@@ -1,13 +1,14 @@
 from datetime import timedelta
 
 import pytest
+from django.contrib.auth.models import AnonymousUser
 from django.utils import timezone
 
 from article.models import Article
 from issue.models import Issue
 from team.models import Company, CompanyTeamMember, JournalCompanyContract
 from upload import choices
-from upload.authorization import user_can_act_on_package
+from upload.authorization import user_can_act_on_package, user_can_submit_for_journals
 from upload.models import Package
 from upload.permissions import PUBLISH_PACKAGE
 from upload.querysets import (
@@ -66,6 +67,20 @@ def test_permissions_and_reception_follow_the_same_journal(
         is expected_scope
     )
 
+
+def test_submission_requires_scope_for_all_journals(report_scope):
+    scope = report_scope
+    journal_ids = [scope.journal_1.pk, scope.journal_2.pk]
+
+    assert user_can_submit_for_journals(scope.company_user, journal_ids[:1])
+    assert not user_can_submit_for_journals(scope.company_user, journal_ids)
+    assert not user_can_submit_for_journals(scope.company_user, [None])
+    assert not user_can_submit_for_journals(AnonymousUser(), journal_ids[:1])
+    assert user_can_submit_for_journals(scope.superuser, journal_ids)
+    assert user_can_submit_for_journals(scope.superuser, [None])
+
+    scope.company_user.is_active = False
+    assert not user_can_submit_for_journals(scope.company_user, journal_ids[:1])
 
 def test_company_scope_keeps_colleague_and_journal_in_the_same_company(
     report_scope, django_user_model
