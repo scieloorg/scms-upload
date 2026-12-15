@@ -5,6 +5,7 @@ from team.permissions import (
     get_model_permission_code,
 )
 
+ADD_AND_CHANGE = ("add", "change")
 PID_CONFIGURATION_MODELS = ("pidprovidersetting", "pidproviderconfig")
 PROCESSING_APPS = (
     "migration",
@@ -17,6 +18,9 @@ PROCESSING_APPS = (
     "institution",
     "location",
 )
+
+OPERATIONS_APPS = ("django_celery_beat", "tracker", "pid_provider")
+
 
 
 def _get_common_team_permission_codes():
@@ -71,6 +75,41 @@ def _get_extra_collection_team_permission_codes(permissions):
         "pid_provider.view_pidproviderconfig",
         "upload.view_uploadsetting",
         *_get_app_action_codes(permissions, PROCESSING_APPS),
+    }
+
+
+
+def _get_extra_collection_manager_permission_codes(permissions):
+    """
+    Retorna os códigos acrescentados ao perfil de membro de coleção
+    para formar o perfil de gestor de coleção.
+    """
+    return {
+        *_get_model_action_codes(
+            "team",
+            "collectionmembership",
+            "journalmembership",
+            "companymembership",
+            "company",
+            actions=ADD_AND_CHANGE,
+        ),
+        *_get_model_action_codes(
+            "collection", "websiteconfiguration", actions=ADD_AND_CHANGE
+        ),
+        *_get_model_action_codes(
+            "journal", "journalcollection", actions=ADD_AND_CHANGE
+        ),
+        *_get_model_action_codes("issue", "toc", actions=ADD_AND_CHANGE),
+        *_get_model_action_codes(
+            "upload", "uploadvalidator", actions=(*ADD_AND_CHANGE, "delete")
+        ),
+        *_get_model_action_codes(
+            "upload", "package", "packagezip", actions=("change",)
+        ),
+        *_get_model_action_codes(
+            "upload", "validationreport", "xmlinforeport", actions=("add",)
+        ),
+        *_get_app_action_codes(permissions, OPERATIONS_APPS),
     }
 
 
