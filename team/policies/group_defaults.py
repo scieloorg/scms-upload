@@ -5,6 +5,41 @@ from team.permissions import get_model_permission_code
 PID_CONFIGURATION_MODELS = ("pidprovidersetting", "pidproviderconfig")
 
 
+def _get_common_team_permission_codes():
+    """
+    Retorna os códigos de permissão comuns às equipes de coleção,
+    periódico e empresa.
+    """
+    return {
+        "wagtailadmin.access_admin",
+        "collection.view_collection",
+        "upload.finish_deposit",
+        "upload.assign_package",
+        *_get_model_action_codes("journal", "journal", "journalcollection"),
+        *_get_model_action_codes("issue", "issue", "toc"),
+        *_get_model_action_codes("article", "article", "articlewebpage"),
+        *_get_model_action_codes(
+            "team", "company", "companymembership", "journalcompanycontract"
+        ),
+        *_get_model_action_codes(
+            "upload", "package", "packagezip", actions=("view", "add")
+        ),
+        *_get_model_action_codes(
+            "upload", "pkgvalidationresult", "xmlerror", "uploadvalidator"
+        ),
+        *_get_model_action_codes(
+            "upload",
+            "validationreport",
+            "xmlerrorreport",
+            "xmlinforeport",
+            "qapackage",
+            "readytopublishpackage",
+            actions=("view", "change"),
+        ),
+    }
+
+
+
 def _get_model_action_codes(app_label, *model_names, actions=("view",)):
     """
     Monta os códigos Django das ações solicitadas para os modelos do app.
