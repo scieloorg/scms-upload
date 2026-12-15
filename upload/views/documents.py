@@ -14,9 +14,8 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_GET
 from wagtail.admin.ui.tables import TitleColumn
 from wagtail.admin.widgets import Button, ListingButton
-from wagtail.snippets.views.snippets import IndexView as SnippetIndexView
 
-from core.users.permission_policies import TeamScopedInspectView
+from core.users.permission_policies import ScopedFilterIndexView, TeamScopedInspectView
 from upload.admin_buttons import (
     DOCUMENT_SECTIONS,
     get_document_downloads,
@@ -86,7 +85,7 @@ QUEUE_ICONS = {
 }
 
 
-class PackageIndexView(SnippetIndexView):
+class PackageIndexView(ScopedFilterIndexView):
     def get_list_more_buttons(self, instance):
         buttons = super().get_list_more_buttons(instance)
         buttons.extend(

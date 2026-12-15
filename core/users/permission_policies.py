@@ -1,12 +1,14 @@
 from django.contrib.admin.utils import unquote
 from django.core.exceptions import ImproperlyConfigured
 from django.shortcuts import get_object_or_404
+from django.utils.functional import cached_property
 from wagtail.permission_policies import ModelPermissionPolicy
 from wagtail.snippets.views.snippets import (
     CopyView,
     DeleteView,
     EditView,
     HistoryView,
+    IndexView,
     InspectView,
     RevisionsCompareView,
     RevisionsUnscheduleView,
@@ -14,7 +16,7 @@ from wagtail.snippets.views.snippets import (
     UsageView,
 )
 
-from core.users.scoped_queryset import scope_by_membership
+from core.users.scoped_queryset import get_scoped_choices_queryset, scope_by_membership
 from team.permissions import get_model_permission_code
 
 SNIPPET_ACTIONS = {"edit": "change", "delete": "delete", "copy": "add"}
@@ -94,8 +96,23 @@ class TeamScopedUnpublishView(TeamScopedViewBase, UnpublishView):
     pass
 
 
-class ScopedSnippetViewsMixin:
+class ScopedFilterIndexView(IndexView):
+    @cached_property
+    def filters(self):
+        filters = super().filters
+        if filters is None:
+            return None
 
+        for field in filters.form.fields.values():
+            if getattr(field, "queryset", None) is not None:
+                field.queryset = get_scoped_choices_queryset(
+                    self.request.user, field.queryset
+                )
+        return filters
+
+
+class ScopedSnippetViewsMixin:
+    index_view_class = ScopedFilterIndexView
     edit_view_class = TeamScopedEditView
     delete_view_class = TeamScopedDeleteView
     inspect_view_class = TeamScopedInspectView
@@ -163,6 +180,7 @@ class TeamScopedSnippetViewSetMixin(ScopedSnippetViewsMixin):
             journal_field=self.journal_field,
             collection_field=self.collection_field,
         ).distinct()
+
 
 class SuperuserOnlySnippetViewSetMixin(TeamScopedSnippetViewSetMixin):
     allow_unscoped_queryset = True
