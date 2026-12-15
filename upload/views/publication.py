@@ -22,10 +22,6 @@ from upload.tasks import task_republish_articles, task_upload_workflow_publish_a
 
 @transaction.atomic
 def retry_publication(request):
-    if not request.user.has_perm(f"upload.{PUBLISH_PACKAGE}"):
-        messages.error(request, _("Operation not available"))
-        return redirect("wagtailsnippets_upload_package:list")
-
     package_id = request.POST.get("package_id") or request.GET.get("package_id")
     package = get_object_or_404(
         Package.objects.filter(
@@ -44,7 +40,7 @@ def retry_publication(request):
         return redirect(destination)
 
     purpose, situation = retry
-    requested_purpose = request.GET.get("purpose")
+    requested_purpose = request.POST.get("purpose") or request.GET.get("purpose")
     if requested_purpose and requested_purpose != purpose:
         messages.error(request, _("The publication destination has changed."))
         return redirect(destination)
@@ -70,6 +66,7 @@ def retry_publication(request):
                 ),
                 "submit_label": _("Yes"),
                 "package": package,
+                "purpose": purpose,
                 "cancel_url": destination,
             },
         )

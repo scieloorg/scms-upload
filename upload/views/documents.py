@@ -24,7 +24,6 @@ from upload.admin_buttons import (
     get_package_action_buttons,
     get_package_website_links,
 )
-from upload.authorization import user_can_act_on_package
 from upload.filters import DocumentFilterSet
 from upload.flow_checks import PUBLIC, QA, get_publication_retry
 from upload.models import (
@@ -413,7 +412,9 @@ class PackageAdminInspectView(TeamScopedInspectView):
         if (
             active_tab == "overview"
             and not validation_in_progress
-            and user_can_act_on_package(self.request.user, PUBLISH_PACKAGE, self.object)
+            and get_scoped_package_queryset(self.request.user, PUBLISH_PACKAGE)
+            .filter(pk=self.object.pk)
+            .exists()
         ):
             retry = get_publication_retry(self.object, situations=publication)
             if retry:
