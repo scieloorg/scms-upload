@@ -12,6 +12,7 @@ from journal.models import Journal
 from team.models import (
     CollectionMembership,
     Company,
+    CompanyMembership,
     JournalMembership,
 )
 from team.policies.membership import scope_memberships
@@ -115,3 +116,40 @@ def test_journal_manager_can_select_a_company_before_its_first_contract(
     fields = response.context["form"].fields
     assert list(fields["journal"].queryset) == [journal]
     assert list(fields["company"].queryset) == [company]
+
+
+def test_company_manager_sees_only_own_company_in_selectors(client, manager):
+    manager.groups.add(Group.objects.get(name="Gestores de empresa"))
+    own = Company.objects.create(name="XML Beta", creator=manager)
+    other = Company.objects.create(name="XML Alfa", creator=manager)
+    CompanyMembership.objects.create(company=own, user=manager)
+    client.force_login(manager)
+
+    response = client.post("/admin/autocomplete/search/", {"type": "team.Company"})
+    assert response.json()["items"] == [{"pk": own.pk, "title": own.name}]
+    assert (
+        client.get(
+            "/admin/autocomplete/objects/",
+            {"type": "team.Company", "pks": other.pk},
+            follow=True,
+        ).status_code
+        == 404
+    )
+    assert (
+        client.get(
+            reverse("wagtailsnippets_team_journalcompanycontract:add")
+        ).status_code
+        == 302
+    )
+
+
+def test_team_manager_cannot_select_superuser(client, collection_manager, admin_user):
+    manager, _ = collection_manager
+    client.force_login(manager)
+    response = client.post(
+        "/admin/autocomplete/search/",
+        {"type": "users.User", "query": admin_user.username},
+    )
+    assert response.json()["items"] == []
+    response = client.get(reverse("wagtailsnippets_team_collectionmembership:add"))
+    assert admin_user not in response.context["form"].fields["user"].queryset
