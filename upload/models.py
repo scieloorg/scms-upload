@@ -852,8 +852,8 @@ class Package(CommonControlField, ClusterableModel):
         return f"{self.package_name} {self.status}"
 
     @staticmethod
-    def autocomplete_custom_queryset_filter(search_term: str):
-        return Package.objects.filter(
+    def autocomplete_custom_queryset_filter(search_term, request):
+        return get_scoped_package_queryset(request.user).filter(
             Q(pkg_zip__name__icontains=search_term)
             | Q(name__icontains=search_term)
             | Q(file__icontains=search_term)
