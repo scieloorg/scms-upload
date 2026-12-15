@@ -8,6 +8,7 @@ from wagtail import hooks
 from wagtail.admin.menu import Menu, SubmenuMenuItem
 from wagtail.admin.navigation import get_site_for_user
 from wagtail.admin.site_summary import SummaryItem
+from wagtail.contrib.settings.registry import SettingMenuItem
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
@@ -20,9 +21,10 @@ from files_storage.wagtail_hooks import MinioConfigurationViewSet
 from issue.wagtail_hooks import IssueSnippetViewSet, TOCSnippetViewSet
 from journal.models import Journal
 from journal.wagtail_hooks import JournalCollectionViewSet, JournalViewSet
+from pid_provider.models import PidProviderSetting
+from pid_provider.wagtail_hooks import PidProviderConfigViewSet
 from team.permissions import CHANGE_GROUP_PERMISSION
 from upload.models import UploadSetting
-
 
 MAIN_MENU_ORDER = (
     "catalog",
@@ -67,12 +69,18 @@ class SharedSettingsViewSetGroup(SnippetViewSetGroup):
     menu_label = _("Shared settings")
     menu_name = "shared-settings"
     menu_icon = "cogs"
-    items = (WebSiteConfigurationViewSet, MinioConfigurationViewSet)
+    items = (
+        WebSiteConfigurationViewSet,
+        MinioConfigurationViewSet,
+        PidProviderConfigViewSet,
+    )
 
     def get_menu_item(self, order=None):
         item = super().get_menu_item(order=order)
+        audit = SettingMenuItem(PidProviderSetting)
+        audit.label = _("PID registration audit")
         item.menu = Menu(
-            items=[*item.menu.initial_menu_items, SettingsSummaryMenuItem()]
+            items=[*item.menu.initial_menu_items, audit, SettingsSummaryMenuItem()]
         )
         return item
 
@@ -82,7 +90,7 @@ def remove_shared_settings_from_system_menu(_request, items):
     items[:] = [
         item
         for item in items
-        if getattr(item, "model", None) not in (UploadSetting,)
+        if getattr(item, "model", None) not in (PidProviderSetting, UploadSetting)
     ]
 
 
@@ -162,6 +170,7 @@ def remove_menu_items(request, menu_items):
             for item in menu_items
             if item.name not in SYSTEM_MENU_LABELS and item.name != "help"
         ]
+
 
 @hooks.register("construct_main_menu", order=1)
 def organize_menu_items(_request, menu_items):
