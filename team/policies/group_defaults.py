@@ -2,6 +2,8 @@ from django.apps import apps
 
 from team.permissions import (
     COLLECTION_SCOPE,
+    COMPANY_SCOPE,
+    JOURNAL_SCOPE,
     get_model_permission_code,
 )
 
@@ -20,6 +22,51 @@ PROCESSING_APPS = (
 )
 
 OPERATIONS_APPS = ("django_celery_beat", "tracker", "pid_provider")
+
+
+
+def get_team_group_defaults(permissions):
+    """
+    Mapeia cada nome de grupo criado por team.0005 para a dupla
+    (nome final, conjunto de códigos de permissão).
+    """
+    common = _get_common_team_permission_codes()
+    editorial = common | {
+        "team.view_journalmembership",
+        "upload.access_packages",
+        "upload.request_correction",
+        "article.request_article_change",
+    }
+    collection = editorial | _get_extra_collection_team_permission_codes(permissions)
+    journal = editorial | {f"team.{JOURNAL_SCOPE}"}
+    company = common | {f"team.{COMPANY_SCOPE}"}
+
+    return {
+        "COLLECTION_TEAM_MEMBER": ("Membros de coleção", collection),
+        "COLLECTION_TEAM_ADMIN": (
+            "Gestores de coleção",
+            collection | _get_extra_collection_manager_permission_codes(permissions),
+        ),
+        "JOURNAL_TEAM_MEMBER": ("Membros de periódico", journal),
+        "JOURNAL_TEAM_ADMIN": (
+            "Gestores de periódico",
+            journal
+            | _get_model_action_codes(
+                "team",
+                "journalmembership",
+                "journalcompanycontract",
+                actions=ADD_AND_CHANGE,
+            ),
+        ),
+        "COMPANY_MEMBER": ("Membros de empresa", company),
+        "COMPANY_TEAM_ADMIN": (
+            "Gestores de empresa",
+            company
+            | _get_model_action_codes(
+                "team", "companymembership", actions=ADD_AND_CHANGE
+            ),
+        ),
+    }
 
 
 
