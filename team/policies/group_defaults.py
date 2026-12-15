@@ -4,10 +4,12 @@ from team.permissions import (
     COLLECTION_SCOPE,
     COMPANY_SCOPE,
     JOURNAL_SCOPE,
+    MANAGE_TEAMS,
     get_model_permission_code,
 )
 
 ADD_AND_CHANGE = ("add", "change")
+MANAGE = ("view", *ADD_AND_CHANGE)
 PID_CONFIGURATION_MODELS = ("pidprovidersetting", "pidproviderconfig")
 PROCESSING_APPS = (
     "migration",
@@ -20,9 +22,7 @@ PROCESSING_APPS = (
     "institution",
     "location",
 )
-
 OPERATIONS_APPS = ("django_celery_beat", "tracker", "pid_provider")
-
 
 
 def get_team_group_defaults(permissions):
@@ -69,6 +69,32 @@ def get_team_group_defaults(permissions):
     }
 
 
+def get_instance_admin_permission_codes():
+    """
+    Retorna os códigos de permissão padrão do grupo Administradores.
+    """
+    return {
+        "wagtailadmin.access_admin",
+        f"team.{MANAGE_TEAMS}",
+        *_get_model_action_codes("auth", "group", actions=(*MANAGE, "delete")),
+        *_get_model_action_codes("users", "user", actions=MANAGE),
+        *_get_model_action_codes(
+            "team",
+            "collectionmembership",
+            "journalmembership",
+            "companymembership",
+            "company",
+            "journalcompanycontract",
+            actions=MANAGE,
+        ),
+        *_get_model_action_codes("collection", "websiteconfiguration", actions=MANAGE),
+        *_get_model_action_codes("files_storage", "minioconfiguration", actions=MANAGE),
+        *_get_model_action_codes("upload", "uploadsetting", actions=MANAGE),
+        *_get_model_action_codes(
+            "pid_provider", "pidprovidersetting", "pidproviderconfig", actions=MANAGE
+        ),
+    }
+
 
 def _get_common_team_permission_codes():
     """
@@ -104,7 +130,6 @@ def _get_common_team_permission_codes():
     }
 
 
-
 def _get_extra_collection_team_permission_codes(permissions):
     """
     Retorna os códigos acrescentados à base editorial de todos os
@@ -123,7 +148,6 @@ def _get_extra_collection_team_permission_codes(permissions):
         "upload.view_uploadsetting",
         *_get_app_action_codes(permissions, PROCESSING_APPS),
     }
-
 
 
 def _get_extra_collection_manager_permission_codes(permissions):
@@ -158,7 +182,6 @@ def _get_extra_collection_manager_permission_codes(permissions):
         ),
         *_get_app_action_codes(permissions, OPERATIONS_APPS),
     }
-
 
 
 def _get_model_action_codes(app_label, *model_names, actions=("view",)):
