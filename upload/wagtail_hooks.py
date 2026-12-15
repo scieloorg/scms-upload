@@ -9,7 +9,7 @@ from wagtail.snippets.views.snippets import SnippetViewSetGroup
 from core.admin_menu import SectionedSnippetViewSetGroup
 from core.users.permission_policies import ScopedSnippetViewsMixin
 from core.views import CommonControlFieldViewSet
-from team.models import TeamRole
+from team.policies.collection import get_collection_ids_for_permission
 from upload.bulk_actions.republish import (
     RepublishPublicBulkAction,
     RepublishQABulkAction,
@@ -36,10 +36,7 @@ from upload.models import (
     XMLInfoReport,
     choices,
 )
-from upload.permission_policies import (
-    UploadModelPermissionPolicy,
-    ValidationRulePermissionPolicy,
-)
+from upload.permission_policies import UploadModelPermissionPolicy
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
 from upload.querysets import (
     documents_for_queue,
@@ -453,20 +450,19 @@ class UploadValidatorViewSet(BaseUploadViewSet):
         "collection__name",
     )
 
-    @property
-    def permission_policy(self):
-        return ValidationRulePermissionPolicy(self.model)
+    inspect_view_enabled = True
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
         if request.user.is_superuser:
             return queryset
 
+        action = self.get_permission_action(request)
         return queryset.filter(
-            collection__collectionteammember__user=request.user,
-            collection__collectionteammember__role=TeamRole.MANAGER,
-            collection__collectionteammember__is_active_member=True,
-        ).distinct()
+            collection_id__in=get_collection_ids_for_permission(
+                request.user, f"upload.{action}_uploadvalidator"
+            )
+        )
 
 
 class UploadTrackingViewSetGroup(SnippetViewSetGroup):
