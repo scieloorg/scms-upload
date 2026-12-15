@@ -1,3 +1,4 @@
+from django.contrib.auth.models import Permission
 from django.utils.translation import gettext_lazy as _
 from wagtail import hooks
 from wagtail.actions.edit import EditAction
@@ -27,8 +28,36 @@ from team.policies.contract import scope_contracts
 from team.policies.membership import scope_memberships
 
 
+ADMIN_PERMISSION_APPS = (
+    "team",
+    "upload",
+    "journal",
+    "collection",
+    "article",
+    "issue",
+    "files_storage",
+    "pid_provider",
+    "migration",
+    "proc",
+    "django_celery_beat",
+    "tracker",
+    "package",
+    "htmlxml",
+    "publication",
+)
+
 ACTIVATE_MEMBERSHIP_ACTION = "team.activate_membership"
 DEACTIVATE_MEMBERSHIP_ACTION = "team.deactivate_membership"
+
+
+@hooks.register("register_permissions")
+def register_upload_permissions():
+    """
+    Disponibiliza na tela de grupos do Wagtail apenas as permissões dos apps
+    gerenciáveis pela aplicação.
+    """
+    return Permission.objects.filter(content_type__app_label__in=ADMIN_PERMISSION_APPS)
+
 
 
 @hooks.register("register_log_actions")
