@@ -219,3 +219,35 @@ def test_instance_administrator_manages_sites_without_collection_membership(
         site.collection for site in sites
     }
     assert not CollectionMembership.objects.filter(user=manager).exists()
+
+
+def test_membership_form_and_search_exclude_group_and_direct_administrators(
+    collection_manager, client, django_user_model
+):
+    manager, _ = collection_manager
+    allowed = django_user_model.objects.create_user(username="candidate-member")
+    group_admin = django_user_model.objects.create_user(
+        username="candidate-group-admin"
+    )
+    group_admin.groups.add(Group.objects.get(name="Administradores"))
+    direct_admin = django_user_model.objects.create_user(
+        username="candidate-direct-admin"
+    )
+    direct_admin.user_permissions.add(
+        Permission.objects.get(content_type__app_label="auth", codename="change_group")
+    )
+    django_user_model.objects.create_user(
+        username="candidate-inactive", is_active=False
+    )
+    client.force_login(manager)
+
+    response = client.post(
+        "/admin/autocomplete/search/", {"type": "users.User", "query": "candidate"}
+    )
+    assert [item["pk"] for item in response.json()["items"]] == [allowed.pk]
+
+    response = client.get(reverse("wagtailsnippets_team_collectionmembership:add"))
+    users = response.context["form"].fields["user"].queryset
+    assert allowed in users
+    assert group_admin not in users
+    assert direct_admin not in users
