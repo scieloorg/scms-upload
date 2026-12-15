@@ -5658,3 +5658,7 @@ msgstr "Já não é necessário responder a este relatório nesta versão. O doc
 
 msgid "Reports still pending will not require a response for this version."
 msgstr "Não será necessário responder aos relatórios ainda pendentes nesta versão."
+
+#: upload/models.py
+msgid "This document version is archived."
+msgstr "Esta versão do documento está arquivada."
