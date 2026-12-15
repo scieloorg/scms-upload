@@ -1,18 +1,15 @@
 import django_filters
-from django.urls import include, path
+from django.shortcuts import redirect
+from django.urls import include, path, reverse
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 from wagtail import hooks
 from wagtail.snippets.models import register_snippet
-from django.contrib.auth import get_user_model
-from django.shortcuts import redirect
-from wagtail.permission_policies.base import BasePermissionPolicy
-from django.urls import reverse
+from wagtail.snippets.views.snippets import CreateView as SnippetCreateView
+from wagtail.snippets.views.snippets import EditView as SnippetEditView
+from wagtail.snippets.views.snippets import IndexView as SnippetIndexView
+from wagtail.snippets.views.snippets import InspectView as SnippetInspectView
 from wagtail.snippets.views.snippets import (
-    CreateView as SnippetCreateView,
-    EditView as SnippetEditView,
-    IndexView as SnippetIndexView,
-    InspectView as SnippetInspectView,
     SnippetViewSet,
     SnippetViewSetGroup,
 )
@@ -24,6 +21,7 @@ from core.users.permission_policies import (
 from core.views import CommonControlFieldViewSet
 from htmlxml.models import HTMLXML
 from package.models import SPSPkg
+from proc.permissions import ProblemReportPermissionPolicy
 
 from .models import ArticleProc, IssueProc, JournalProc, ProblemReport, ProcReport
 
@@ -324,26 +322,6 @@ class ProcReportViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet
     ]
 
 
-class SuperuserOnlyPermissionPolicy(BasePermissionPolicy):
-    """
-    Relatórios de problemas são exclusivos de administradores: só
-    superusuários ativos veem o menu, a lista, o detalhe, o download e
-    podem gerar ou apagar relatórios.
-    """
-
-    def user_has_permission(self, user, action):
-        return bool(user.is_authenticated and user.is_active and user.is_superuser)
-
-    def user_has_any_permission(self, user, actions):
-        return self.user_has_permission(user, None)
-
-    def users_with_any_permission(self, actions):
-        return get_user_model().objects.filter(is_active=True, is_superuser=True)
-
-    def users_with_permission(self, action):
-        return self.users_with_any_permission([action])
-
-
 class ProblemReportIndexView(SnippetIndexView):
     """
     O botão "Add" vira "Gerar relatório" (situação atual, sob demanda).
@@ -392,7 +370,7 @@ class ProblemReportViewSet(SnippetViewSet):
 
     @property
     def permission_policy(self):
-        return SuperuserOnlyPermissionPolicy(self.model)
+        return ProblemReportPermissionPolicy(self.model)
 
     index_view_class = ProblemReportIndexView
     add_view_class = ProblemReportCreateView
