@@ -5650,6 +5650,10 @@ msgstr "Для этой версии ответ на отчёт больше н�
 msgid "Reports still pending will not require a response for this version."
 msgstr "Для этой версии не нужно отвечать на оставшиеся отчёты."
 
+#: core/users/settings_views.py
+msgid "Global settings"
+msgstr "Глобальные настройки"
+
 #: upload/models.py
 msgid "This document version is archived."
 msgstr "Эта версия документа находится в архиве."

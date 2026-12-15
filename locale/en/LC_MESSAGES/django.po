@@ -5630,6 +5630,10 @@ msgstr "This report no longer requires a response for this version. The document
 msgid "Reports still pending will not require a response for this version."
 msgstr "Reports still pending will not require a response for this version."
 
+#: core/users/settings_views.py
+msgid "Global settings"
+msgstr "Global settings"
+
 #: upload/models.py
 msgid "This document version is archived."
 msgstr "This document version is archived."

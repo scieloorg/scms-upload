@@ -5687,6 +5687,10 @@ msgstr "Este informe ya no requiere respuesta para esta versión. El documento e
 msgid "Reports still pending will not require a response for this version."
 msgstr "Los informes pendientes no requerirán respuesta para esta versión."
 
+#: core/users/settings_views.py
+msgid "Global settings"
+msgstr "Configuración global"
+
 #: upload/models.py
 msgid "This document version is archived."
 msgstr "Esta versión del documento está archivada."
