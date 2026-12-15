@@ -1,6 +1,9 @@
 from django.apps import apps
 
-from team.permissions import has_global_team_management_permission
+from team.permissions import (
+    can_view_model_choices,
+    has_global_team_management_permission,
+)
 from team.policies.scopes import get_team_management_scope_ids
 from team.querysets import get_company_ids_under_contracts
 
@@ -19,6 +22,15 @@ def scope_companies(user, queryset, action):
 
     return queryset.filter(pk__in=get_company_ids_in_team_scope(scope))
 
+
+def get_selectable_companies(user, queryset):
+    """
+    Retorna as empresas disponíveis em filtros e seletores.
+    """
+    if not can_view_model_choices(user, queryset.model):
+        return queryset.none()
+
+    return scope_companies(user, queryset, "view")
 
 
 def get_company_ids_in_team_scope(scope):
