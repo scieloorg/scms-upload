@@ -7,17 +7,21 @@ from django.views import defaults as default_views
 from django.views.generic import TemplateView
 from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
+from wagtail.admin.auth import require_admin_access
 from wagtail.documents import urls as wagtaildocs_urls
-from wagtailautocomplete.urls.admin import urlpatterns as autocomplete_admin_urls
+from wagtailautocomplete.views import create as autocomplete_create
 
 from core.api.wagtail.api import api_router
+from team import views as team_views
 
 from core.search import views as search_views  # noqa isort:skip
 
 urlpatterns = [
     # Autocomplete endpoint
     # Manter fora das rotas com traducoes
-    re_path(r"^admin/autocomplete/", include(autocomplete_admin_urls)),
+    re_path(r"^admin/autocomplete/search/", team_views.autocomplete_search),
+    re_path(r"^admin/autocomplete/objects/", team_views.autocomplete_objects),
+    re_path(r"^admin/autocomplete/create/", require_admin_access(autocomplete_create)),
     path("", TemplateView.as_view(template_name="home/home_page.html"), name="home"),
     path(
         "about/", TemplateView.as_view(template_name="pages/about.html"), name="about"

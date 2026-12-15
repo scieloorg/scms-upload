@@ -1,6 +1,6 @@
 from django.core.exceptions import ValidationError
-from django.http import HttpResponseBadRequest, JsonResponse
-from django.views.decorators.http import require_POST
+from django.http import HttpResponseBadRequest, HttpResponseNotFound, JsonResponse
+from django.views.decorators.http import require_GET, require_POST
 from wagtail.admin.auth import require_admin_access
 from wagtailautocomplete import views as autocomplete_views
 
@@ -36,5 +36,32 @@ def autocomplete_search(request):
         ]
     except (ValueError, ValidationError):
         return HttpResponseBadRequest()
+
+    return JsonResponse({"items": items})
+
+
+@require_admin_access
+@require_GET
+def autocomplete_objects(request):
+    """
+    Recupera por ID os registros selecionados no autocomplete do admin,
+    retornando 404 caso algum registro esteja fora do escopo do usuário.
+    """
+    model_label = request.GET.get("type", "")
+    queryset = get_autocomplete_queryset(request.user, model_label)
+    if queryset is None:
+        return autocomplete_views.objects(request, public=False)
+
+    pks = request.GET.get("pks", "").split(",")
+
+    try:
+        items = [
+            autocomplete_views.render_page(item) for item in queryset.filter(pk__in=pks)
+        ]
+    except (ValueError, ValidationError):
+        return HttpResponseBadRequest()
+
+    if len(items) != len(pks):
+        return HttpResponseNotFound()
 
     return JsonResponse({"items": items})
