@@ -1,20 +1,20 @@
 from datetime import timedelta
 
 import pytest
-from django.contrib.auth.models import AnonymousUser
+from django.contrib.auth.models import AnonymousUser, Group
 from django.utils import timezone
 
 from article.models import Article
 from issue.models import Issue
-from team.models import Company, CompanyTeamMember, JournalCompanyContract
+from team.models import Company, CompanyMembership, JournalCompanyContract
 from upload import choices
 from upload.authorization import user_can_act_on_package, user_can_submit_for_journals
 from upload.models import Package
 from upload.permissions import PUBLISH_PACKAGE
 from upload.querysets import (
     correction_assignee_queryset,
-    get_scoped_package_queryset,
     package_journal_filter,
+    packages_for_submissions,
     review_assignee_queryset,
 )
 
@@ -82,6 +82,7 @@ def test_submission_requires_scope_for_all_journals(report_scope):
     scope.company_user.is_active = False
     assert not user_can_submit_for_journals(scope.company_user, journal_ids[:1])
 
+
 def test_company_scope_keeps_colleague_and_journal_in_the_same_company(
     report_scope, django_user_model
 ):
@@ -96,8 +97,11 @@ def test_company_scope_keeps_colleague_and_journal_in_the_same_company(
         (second_company, scope.company_user),
         (second_company, colleague_b),
     ):
-        CompanyTeamMember.objects.create(
-            company=company, user=member, is_active_member=True, creator=scope.superuser
+        member.groups.add(Group.objects.get(name="Membros de empresa"))
+        CompanyMembership.objects.create(
+            company=company,
+            user=member,
+            is_active=True,
         )
     JournalCompanyContract.objects.create(
         company=second_company,
@@ -115,7 +119,7 @@ def test_company_scope_keeps_colleague_and_journal_in_the_same_company(
         )
     ]
 
-    visible = get_scoped_package_queryset(scope.company_user).filter(
+    visible = packages_for_submissions(scope.company_user).filter(
         pk__in=[p.pk for p in packages]
     )
 
@@ -131,24 +135,22 @@ def test_company_scope_requires_active_colleagues_and_current_contracts(
 ):
     scope = report_scope
     colleague = django_user_model.objects.create_user(username="company-colleague")
-    member = CompanyTeamMember.objects.create(
+    colleague.groups.add(Group.objects.get(name="Membros de empresa"))
+    member = CompanyMembership.objects.create(
         company=scope.company,
         user=colleague,
-        is_active_member=True,
-        creator=scope.superuser,
+        is_active=True,
     )
     contract = JournalCompanyContract.objects.get(
         company=scope.company, journal=scope.journal_1
     )
     package = Package.objects.create(creator=colleague, journal=scope.journal_1)
 
-    assert (
-        get_scoped_package_queryset(scope.company_user).filter(pk=package.pk).exists()
-    )
+    assert packages_for_submissions(scope.company_user).filter(pk=package.pk).exists()
 
     if restriction == "inactive_member":
-        member.is_active_member = False
-        member.save(update_fields=["is_active_member"])
+        member.is_active = False
+        member.save(update_fields=["is_active"])
     elif restriction == "inactive_user":
         colleague.is_active = False
         colleague.save(update_fields=["is_active"])
@@ -162,9 +164,7 @@ def test_company_scope_requires_active_colleagues_and_current_contracts(
         contract.save()
 
     assert (
-        not get_scoped_package_queryset(scope.company_user)
-        .filter(pk=package.pk)
-        .exists()
+        not packages_for_submissions(scope.company_user).filter(pk=package.pk).exists()
     )
 
 
@@ -174,11 +174,11 @@ def test_company_scope_resolves_missing_package_journal(
 ):
     scope = report_scope
     colleague = django_user_model.objects.create_user(username="company-colleague")
-    CompanyTeamMember.objects.create(
+    colleague.groups.add(Group.objects.get(name="Membros de empresa"))
+    CompanyMembership.objects.create(
         company=scope.company,
         user=colleague,
-        is_active_member=True,
-        creator=scope.superuser,
+        is_active=True,
     )
     issue = Issue.objects.create(
         creator=scope.superuser,
@@ -194,6 +194,4 @@ def test_company_scope_resolves_missing_package_journal(
         article=article,
     )
 
-    assert (
-        get_scoped_package_queryset(scope.company_user).filter(pk=package.pk).exists()
-    )
+    assert packages_for_submissions(scope.company_user).filter(pk=package.pk).exists()
