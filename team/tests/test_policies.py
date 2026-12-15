@@ -8,7 +8,8 @@ from wagtail.admin.menu import admin_menu
 from wagtail.models import ModelLogEntry
 
 from collection.models import Collection
-from journal.models import Journal
+from journal.models import Journal, JournalCollection
+from journal.wagtail_hooks import JournalCollectionViewSet
 from team.models import (
     CollectionMembership,
     Company,
@@ -153,3 +154,42 @@ def test_team_manager_cannot_select_superuser(client, collection_manager, admin_
     assert response.json()["items"] == []
     response = client.get(reverse("wagtailsnippets_team_collectionmembership:add"))
     assert admin_user not in response.context["form"].fields["user"].queryset
+
+
+def test_collection_filters_and_selectors_respect_membership(
+    client, collection_manager
+):
+    manager, collection = collection_manager
+    Collection.objects.create(acron="psi", name="PePSIC", creator=manager)
+    client.force_login(manager)
+
+    response = client.get(reverse("wagtailsnippets_team_collectionmembership:list"))
+    field = response.context["filters"].form.fields["collection"]
+    assert list(field.queryset) == [collection]
+
+    options = client.post(
+        "/admin/autocomplete/search/", {"type": "collection.Collection"}
+    ).json()["items"]
+    assert [option["pk"] for option in options] == [collection.pk]
+
+
+def test_shared_journal_does_not_expand_collection_list_or_form_scope(
+    collection_manager, rf
+):
+    manager, own = collection_manager
+    other = Collection.objects.create(acron="other", creator=manager)
+    journal = Journal.objects.create(title="Shared", creator=manager)
+    own_link = JournalCollection.objects.create(
+        journal=journal, collection=own, creator=manager
+    )
+    JournalCollection.objects.create(journal=journal, collection=other, creator=manager)
+    request = rf.get("/")
+    request.user = manager
+    viewset = JournalCollectionViewSet()
+
+    assert list(viewset.get_queryset(request)) == [own_link]
+
+    form = viewset.get_form_class()(for_user=manager)
+    assert list(form.fields["collection"].queryset) == [own]
+    assert form.fields["collection"].required
+    assert form.fields["journal"].required
