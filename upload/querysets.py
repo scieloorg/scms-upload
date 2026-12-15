@@ -3,6 +3,9 @@ from django.contrib.auth import get_user_model
 from django.db.models import Case, Exists, OuterRef, Q, Value, When
 from django.db.models.functions import Coalesce
 
+from team.policies.scopes import get_user_scope_ids
+from team.querysets import get_current_contracts_for_company_member
+
 from team.policies.journal import get_journal_ids_for_permission
 from team.models import (
     CollectionTeamMember,
@@ -61,7 +64,49 @@ def scope_package_queryset(qs, user, permission=None):
         journal_ids = get_journal_ids_for_permission(user, f"upload.{permission}")
         qs = qs.filter(package_journal_filter(journal_ids))
 
+    if permission == ASSIGN_PACKAGE:
+        qs = qs.filter(
+            Q(assignee=user)
+            | submission_access_filter(user, f"upload.{ASSIGN_PACKAGE}")
+        )
     return qs.distinct()
+
+
+def packages_for_submissions(user):
+    qs = get_scoped_package_queryset(user)
+    if user.is_superuser:
+        return qs
+    return qs.filter(
+        submission_access_filter(user, "upload.view_packagezip")
+    ).distinct()
+
+
+def contracts_shared_with_depositor(company_ids):
+    """Match a company that employs the depositor and has a current contract with the journal."""
+    journal_id = Coalesce(
+        OuterRef("journal_id"),
+        OuterRef("issue__journal_id"),
+        OuterRef("article__journal_id"),
+    )
+
+    return get_current_contracts_for_company_member(
+        company_ids, OuterRef("creator_id"), journal_id
+    )
+
+
+def submission_access_filter(user, permission):
+    scope = get_user_scope_ids(
+        user, permission, include_contracts=False, expand_collections=False
+    )
+    company_ids = scope["company_list_ids"]
+    journal_ids = get_journal_ids_for_permission(user, f"upload.{ACCESS_PACKAGES}")
+
+    access = Q(creator=user)
+    if company_ids:
+        access |= Q(Exists(contracts_shared_with_depositor(company_ids)))
+    if journal_ids:
+        access |= package_journal_filter(journal_ids)
+    return access
 
 
 def get_scoped_package_queryset(user, permission=None):

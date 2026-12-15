@@ -40,11 +40,11 @@ from upload.permission_policies import (
     UploadModelPermissionPolicy,
     ValidationRulePermissionPolicy,
 )
-from upload.permissions import ACCESS_PACKAGES
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
 from upload.querysets import (
     documents_for_queue,
     get_scoped_package_queryset,
+    packages_for_submissions,
     scope_package_queryset,
     with_document_work_status,
 )
@@ -164,13 +164,10 @@ class PackageZipViewSet(BaseUploadViewSet):
             return super().get_queryset(request)
 
         qs = super().get_queryset(request)
-        if request.user.has_perm(f"upload.{ACCESS_PACKAGES}"):
-            package_scope = get_scoped_package_queryset(request.user)
-            return qs.filter(
-                Q(creator=request.user) | Q(packages__in=package_scope)
-            ).distinct()
-
-        return qs.filter(creator=request.user)
+        return qs.filter(
+            Q(creator=request.user)
+            | Q(packages__in=packages_for_submissions(request.user))
+        ).distinct()
 
 
 class PackageViewSet(BaseUploadViewSet):
