@@ -43,7 +43,7 @@ from package.models import SPSPkg, update_zip_file
 from pid_provider.models import PidProviderXML
 from proc.models import IssueProc, Operation
 from proc.source_core_api import IssueDataChecker
-from team.models import CollectionTeamMember, get_user_membership_ids
+from team.models import CollectionMembership, get_user_membership_ids
 from upload import choices, flow_checks
 from upload.forms import (
     PackageDecisionForm,
@@ -390,7 +390,7 @@ class Package(CommonControlField, ClusterableModel):
         ),
     )
     analyst = models.ForeignKey(
-        CollectionTeamMember,
+        CollectionMembership,
         verbose_name=_("Analyst"),
         blank=True,
         null=True,

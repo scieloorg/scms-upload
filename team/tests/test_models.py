@@ -3,23 +3,21 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
 from django.test import TestCase
-from django.utils.translation import override
 
 from collection.models import Collection
 from journal.models import Journal
 from team.models import (
-    CollectionTeamMember,
+    CollectionMembership,
     Company,
-    CompanyTeamMember,
+    CompanyMembership,
     JournalCompanyContract,
-    JournalTeamMember,
-    TeamRole,
+    JournalMembership,
 )
 
 User = get_user_model()
 
 
-class CollectionTeamMemberModelTest(TestCase):
+class CollectionMembershipModelTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username="testuser", email="test@example.com", password="testpass123"
@@ -34,65 +32,24 @@ class CollectionTeamMemberModelTest(TestCase):
         )
 
     def test_create_collection_team_member(self):
-        member = CollectionTeamMember.objects.create(
+        member = CollectionMembership.objects.create(
             user=self.user,
             collection=self.collection,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.user,
+            is_active=True,
         )
         self.assertEqual(member.user, self.user)
         self.assertEqual(member.collection, self.collection)
-        self.assertEqual(member.role, TeamRole.MEMBER)
 
     def test_collection_team_member_unique_together(self):
-        CollectionTeamMember.objects.create(
+        CollectionMembership.objects.create(
             user=self.user,
             collection=self.collection,
-            role=TeamRole.MEMBER,
-            creator=self.user,
         )
         with self.assertRaises(IntegrityError):
-            CollectionTeamMember.objects.create(
+            CollectionMembership.objects.create(
                 user=self.user,
                 collection=self.collection,
-                role=TeamRole.MANAGER,
-                creator=self.user,
             )
-
-    def test_default_role_is_member(self):
-        member = CollectionTeamMember.objects.create(
-            user=self.user,
-            collection=self.collection,
-            is_active_member=True,
-            creator=self.user,
-        )
-        self.assertEqual(member.role, TeamRole.MEMBER)
-
-    @override("en")
-    def test_autocomplete_label_includes_role(self):
-        member = CollectionTeamMember.objects.create(
-            user=self.user,
-            collection=self.collection,
-            role=TeamRole.MEMBER,
-            creator=self.user,
-        )
-        label = member.autocomplete_label()
-        self.assertIn("Member", label)
-        self.assertIn(str(self.user), label)
-        self.assertIn(str(self.collection), label)
-
-    @override("en")
-    def test_str_includes_role(self):
-        manager = CollectionTeamMember.objects.create(
-            user=self.manager_user,
-            collection=self.collection,
-            role=TeamRole.MANAGER,
-            creator=self.user,
-        )
-        str_repr = str(manager)
-        self.assertIn("Manager", str_repr)
-        self.assertIn(str(self.manager_user), str_repr)
 
 
 class CompanyModelTest(TestCase):
@@ -145,7 +102,7 @@ class CompanyModelTest(TestCase):
         self.assertEqual(company.certified_since, date(2020, 1, 1))
 
 
-class JournalTeamMemberModelTest(TestCase):
+class JournalMembershipModelTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username="testuser", email="test@example.com", password="testpass123"
@@ -156,34 +113,27 @@ class JournalTeamMemberModelTest(TestCase):
         )
 
     def test_create_journal_team_member(self):
-        member = JournalTeamMember.objects.create(
+        member = JournalMembership.objects.create(
             user=self.user,
             journal=self.journal,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.user,
+            is_active=True,
         )
         self.assertEqual(member.user, self.user)
         self.assertEqual(member.journal, self.journal)
-        self.assertEqual(member.role, TeamRole.MEMBER)
 
     def test_journal_team_member_unique_together(self):
-        JournalTeamMember.objects.create(
+        JournalMembership.objects.create(
             user=self.user,
             journal=self.journal,
-            role=TeamRole.MEMBER,
-            creator=self.user,
         )
         with self.assertRaises(IntegrityError):
-            JournalTeamMember.objects.create(
+            JournalMembership.objects.create(
                 user=self.user,
                 journal=self.journal,
-                role=TeamRole.MANAGER,
-                creator=self.user,
             )
 
 
-class CompanyTeamMemberModelTest(TestCase):
+class CompanyMembershipModelTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username="testuser", email="test@example.com", password="testpass123"
@@ -194,30 +144,23 @@ class CompanyTeamMemberModelTest(TestCase):
         )
 
     def test_create_company_team_member(self):
-        member = CompanyTeamMember.objects.create(
+        member = CompanyMembership.objects.create(
             user=self.user,
             company=self.company,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.user,
+            is_active=True,
         )
         self.assertEqual(member.user, self.user)
         self.assertEqual(member.company, self.company)
-        self.assertEqual(member.role, TeamRole.MEMBER)
 
     def test_company_team_member_unique_together(self):
-        CompanyTeamMember.objects.create(
+        CompanyMembership.objects.create(
             user=self.user,
             company=self.company,
-            role=TeamRole.MEMBER,
-            creator=self.user,
         )
         with self.assertRaises(IntegrityError):
-            CompanyTeamMember.objects.create(
+            CompanyMembership.objects.create(
                 user=self.user,
                 company=self.company,
-                role=TeamRole.MANAGER,
-                creator=self.user,
             )
 
 
