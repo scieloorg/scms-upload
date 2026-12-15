@@ -18,6 +18,7 @@ from wagtail.snippets.views.snippets import SnippetViewSet
 from article.models import Article
 from collection.models import Collection
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
+from issue.models import Issue
 from journal.models import JournalCollection
 from team.models import (
     CollectionMembership,
@@ -42,6 +43,7 @@ from upload.models import (
 from upload.permissions import PUBLISH_PACKAGE, REQUEST_CORRECTION
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
 from upload.querysets import get_scoped_package_queryset, packages_for_submissions
+from upload.tasks import task_republish_articles
 from upload.tests.factories import populate_package_scope
 from upload.wagtail_hooks import (
     PackageViewSet,
@@ -323,6 +325,63 @@ class PackageScopingTest(TestCase):
                     if allowed
                     else choices.PACKAGE_STATUS_UNEXPECTED,
                 )
+
+    @patch("upload.tasks.task_publish_issue_articles.delay")
+    @patch("upload.tasks.task_upload_workflow_publish_article.delay")
+    def test_republication_worker_preserves_manual_selection_and_scheduled_issues(
+        self, publish, publish_issue
+    ):
+        user = self.analyst_user
+        issue = Issue.objects.create(journal=self.journal_1, creator=user)
+        selected = self.package_1
+        selected.issue = issue
+        selected.article = Article.objects.create(
+            journal=issue.journal, issue=issue, creator=user
+        )
+        selected.status = choices.PACKAGE_STATUS_PREVIEW
+        selected.save()
+        Package.objects.create(
+            journal=issue.journal,
+            issue=issue,
+            article=Article.objects.create(
+                journal=issue.journal, issue=issue, creator=user
+            ),
+            creator=user,
+            status=choices.PACKAGE_STATUS_PREVIEW,
+        )
+
+        for package_ids in ([], [selected.pk, self.package_2.pk]):
+            task_republish_articles.run(user_id=user.pk, package_ids=package_ids)
+        publish.assert_not_called()
+        publish_issue.assert_not_called()
+
+        task_republish_articles.run(
+            user_id=user.pk, package_ids=[selected.pk], website_kind="QA"
+        )
+        publish.assert_called_once_with(
+            user.pk,
+            user.username,
+            ["QA"],
+            upload_package_id=selected.pk,
+            collection_websites=selected.get_collection_websites(["QA"]),
+        )
+        publish_issue.assert_not_called()
+        publish.reset_mock()
+
+        CollectionMembership.objects.filter(user=user).update(is_active=False)
+        task_republish_articles.run(user_id=user.pk, package_ids=[selected.pk])
+        publish.assert_not_called()
+        publish_issue.assert_not_called()
+
+        task_republish_articles.run(username=self.superuser.username)
+        publish.assert_not_called()
+        publish_issue.assert_called_once_with(
+            issue_id=issue.pk,
+            username=self.superuser.username,
+            user_id=None,
+            timeout=None,
+            website_kind=None,
+        )
 
     @patch("upload.views.publication.task_republish_articles.delay")
     def test_republish_rejects_entire_selection_with_out_of_scope_package(self, delay):
