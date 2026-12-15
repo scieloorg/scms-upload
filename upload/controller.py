@@ -22,9 +22,9 @@ from journal.models import Journal
 from package.models import update_zip_file
 from pid_provider.requester import PidRequester
 from proc.controller import IssueDataChecker, JournalDataChecker
-from team.models import get_user_membership_ids
 from upload import flow_checks
 from upload.article_changes import prepare_change_requests
+from upload.authorization import user_can_submit_for_journals
 from upload.models import (
     NEWER_DOCUMENT,
     Package,
@@ -40,12 +40,10 @@ from upload.validation.article_changes import normalize_doi
 pp = PidRequester()
 
 
-class UnexpectedPackageError(Exception):
-    ...
+class UnexpectedPackageError(Exception): ...
 
 
-class PackageDataError(Exception):
-    ...
+class PackageDataError(Exception): ...
 
 
 class UploadJournalDataChecker(JournalDataChecker):
@@ -425,10 +423,7 @@ def _check_article_and_journal(package, xml_with_pre, user):
         logging.info(f"UploadJournalDataChecker.check: {response}")
         journal = response.get("journal")
 
-        membership = get_user_membership_ids(user)
-        if not flow_checks.is_authorized_to_submit_for_journal(
-            user, journal, membership
-        ):
+        if not user_can_submit_for_journals(user, [journal.pk if journal else None]):
             journal_title = journal.title if journal else _("Unknown")
             raise UnexpectedPackageError(
                 _("User is not authorized to submit packages for journal '{}'.").format(
@@ -523,10 +518,10 @@ def _identify_collections(response, date=None):
 def _check_package_is_expected(response, package, sps_pkg_name, article, user=None):
     if article is not None:
         actor = user or package.creator
-        if not flow_checks.is_authorized_for_registered_article(
-            actor, article, actor and get_user_membership_ids(actor)
-        ):
-            raise UnexpectedPackageError(_("The depositor is not authorized for the registered article."))
+        if not user_can_submit_for_journals(actor, [article.journal_id]):
+            raise UnexpectedPackageError(
+                _("The depositor is not authorized for the registered article.")
+            )
 
     if package.has_newer_accepted_attempt(
         article=article, name=sps_pkg_name, journal=response.get("journal")
@@ -551,7 +546,9 @@ def _check_package_is_expected(response, package, sps_pkg_name, article, user=No
     if change_request:
         if package.change_role == choices.CPR_ORIGINAL:
             if article is not None and article.pk != change_request.article_id:
-                raise UnexpectedPackageError(_("The received original differs from the authorized article."))
+                raise UnexpectedPackageError(
+                    _("The received original differs from the authorized article.")
+                )
             response["article"] = change_request.article
         response["package_category"] = change_request.change_type
         return
