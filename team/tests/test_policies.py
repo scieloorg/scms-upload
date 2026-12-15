@@ -1,13 +1,16 @@
 import json
 
 import pytest
+from django.contrib.auth.models import Group
 from django.core.management import call_command
 from django.urls import reverse
 from wagtail.models import ModelLogEntry
 
+from collection.models import Collection
 from team.models import (
     CollectionMembership,
 )
+from team.policies.membership import scope_memberships
 
 
 @pytest.fixture
@@ -49,3 +52,28 @@ def test_manager_can_disable_only_memberships_in_own_collection(
     assert ModelLogEntry.objects.filter(
         action="team.deactivate_membership", user=manager
     ).exists()
+
+
+def test_administrator_can_manage_memberships_without_editorial_access(
+    client, collection_manager, django_user_model
+):
+    admin = django_user_model.objects.create_user(username="administrator")
+    admin.groups.add(Group.objects.get(name="Administradores"))
+    client.force_login(admin)
+
+    assert scope_memberships(
+        admin, CollectionMembership.objects.all(), "change"
+    ).exists()
+    assert client.get("/admin/groups/").status_code == 200
+    assert client.get("/admin/upload/submissions/add/").status_code == 302
+    assert not admin.has_perm("upload.publish_package")
+
+
+def test_staff_flag_does_not_grant_group_access(collection_manager, client):
+    manager, _ = collection_manager
+    manager.is_staff = True
+    manager.save()
+    client.force_login(manager)
+
+    assert client.get("/admin/groups/").status_code == 302
+    assert client.get("/admin/snippets/").status_code == 403
