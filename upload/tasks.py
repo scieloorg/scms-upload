@@ -567,6 +567,8 @@ def task_upload_workflow_publish_article(
 
         # Obter gerenciador e informações do artigo
         manager = Package.objects.get(pk=upload_package_id)
+        if manager.status == choices.PACKAGE_STATUS_ARCHIVED:
+            return
 
         article = manager.article
         journal = article.journal
@@ -687,6 +689,8 @@ def task_publish_article(
 
         # Obter gerenciador e informações do artigo
         manager = Package.objects.get(pk=upload_package_id)
+        if manager.status == choices.PACKAGE_STATUS_ARCHIVED:
+            return
 
         op_main = UploadProcResult.create(
             user,

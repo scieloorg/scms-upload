@@ -983,7 +983,7 @@ class Package(CommonControlField, ClusterableModel):
         Retorna:
             None
         """
-        if not self.is_validation_finished:
+        if self.is_archived() or not self.is_validation_finished:
             return
 
         self.calculate_validation_numbers()
@@ -1588,7 +1588,7 @@ class Package(CommonControlField, ClusterableModel):
         do pacote; site público somente nas coleções cujas regras permitem a
         publicação automática
         """
-        if not flow_checks.is_ready_for_system_decision(
+        if self.is_archived() or not flow_checks.is_ready_for_system_decision(
             self, task_upload_workflow_publish_article
         ):
             return
@@ -2195,6 +2195,9 @@ class Package(CommonControlField, ClusterableModel):
             (PackageInCollection)
         """
         # manter a compatibilidade com ArticleProc
+        if self.is_archived():
+            return {"error_message": str(_("This document version is archived."))}
+
         operation = None
         response = {}
         detail = {}
@@ -2360,6 +2363,9 @@ class Package(CommonControlField, ClusterableModel):
             próximo estágio (e a solicitação de mudança só é concluída)
             quando todas as coleções do ciclo de publicação confirmam
         """
+        if completed and self.is_archived():
+            return
+
         if (
             completed
             and collection is not None
@@ -2385,6 +2391,8 @@ class Package(CommonControlField, ClusterableModel):
                 if flow_checks.should_mark_as_preview_after_qa(self):
                     self.status = choices.PACKAGE_STATUS_PREVIEW
                 self.save()
+                if self.status == choices.PACKAGE_STATUS_ARCHIVED:
+                    return
                 if flow_checks.updates_article_status_on_qa(self):
                     for item in articles:
                         item.update_status(
@@ -2395,6 +2403,8 @@ class Package(CommonControlField, ClusterableModel):
                 self.public_ws_pubdate = datetime.utcnow()
                 self.status = choices.PACKAGE_STATUS_PUBLISHED
                 self.save()
+                if self.status == choices.PACKAGE_STATUS_ARCHIVED:
+                    return
                 for item in articles:
                     item.update_status(new_status=article_choices.AS_PUBLISHED)
                 for change_request in self.change_requests.all():
