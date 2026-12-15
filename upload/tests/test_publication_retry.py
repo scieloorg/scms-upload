@@ -1,7 +1,8 @@
-from io import StringIO
 from unittest.mock import patch
 
 import pytest
+from django.contrib.auth.models import Group
+from django.core.management import call_command
 from django.http import Http404
 from django.test import RequestFactory
 from django.urls import reverse
@@ -9,8 +10,7 @@ from django.utils.html import escape
 
 from collection.models import Collection
 from journal.models import Journal, JournalCollection, OfficialJournal
-from team.management.commands.create_user_groups import Command
-from team.models import CollectionTeamMember, JournalTeamMember, TeamRole
+from team.models import CollectionMembership, JournalMembership
 from upload import choices
 from upload.models import Package, UploadProcResult
 from upload.publication_results import (
@@ -37,18 +37,17 @@ def test_publication_failure_and_retry_keep_authorization(
     purpose,
     expected_state,
 ):
-    Command().handle(stdout=StringIO(), sync_users=False)
+    call_command("create_user_groups")
     user = django_user_model.objects.create_user(username="coordinator", is_staff=True)
     official = OfficialJournal.objects.create(title="Journal", creator=user)
     journal = Journal.objects.create(
         official_journal=official, journal_acron="test", creator=user
     )
-    JournalTeamMember.objects.create(
+    user.groups.add(Group.objects.get(name="Gestores de periódico"))
+    JournalMembership.objects.create(
         user=user,
         journal=journal,
-        role=TeamRole.MANAGER,
-        is_active_member=True,
-        creator=user,
+        is_active=True,
     )
     collection = Collection.objects.create(acron="scl", name="Collection", creator=user)
     journal_collection = JournalCollection.objects.create(
@@ -56,11 +55,10 @@ def test_publication_failure_and_retry_keep_authorization(
         collection=collection,
         creator=user,
     )
-    membership = CollectionTeamMember.objects.create(
+    user.groups.add(Group.objects.get(name="Gestores de coleção"))
+    membership = CollectionMembership.objects.create(
         user=user,
         collection=collection,
-        role=TeamRole.MANAGER,
-        creator=user,
     )
     package = Package.objects.create(
         creator=user,
@@ -121,7 +119,7 @@ def test_publication_failure_and_retry_keep_authorization(
     assert package.public_ws_status == choices.UNRELEASED
     assert package.publication_situation(purpose)["state"] == "queued"
     assert url not in client.get(inspect_url).content.decode()
-    membership.is_active_member = False
+    membership.is_active = False
     membership.save()
 
     with patch(
@@ -129,7 +127,7 @@ def test_publication_failure_and_retry_keep_authorization(
     ) as enqueue:
         client.post(url, {"package_id": package.pk})
         enqueue.assert_not_called()
-        membership.is_active_member = True
+        membership.is_active = True
         membership.save()
         journal_collection.delete()
         request = RequestFactory().post(url, {"package_id": package.pk})
