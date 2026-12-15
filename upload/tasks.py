@@ -24,6 +24,7 @@ from proc.tasks import TaskExecution
 from publication.api.issue import sync_issue
 from tracker.models import UnexpectedEvent
 from upload import choices, flow_checks, publication
+from upload.authorization import user_can_republish_packages
 from upload.controller import (
     prepare_package_reception,
     receive_package,
@@ -957,14 +958,15 @@ def task_republish_articles(
     Republica artigos em lote a partir dos pacotes com status preview,
     ready-to-preview ou published, eliminando duplicatas e sincronizando fascículos.
 
-    Os parâmetros opcionais restringem o conjunto de pacotes selecionados.
+    Uma seleção manual é revalidada e publica apenas os pacotes informados.
+    Na execução agendada, os filtros identificam os fascículos a processar.
     Para cada fascículo encontrado:
     1. Completa os vínculos legados entre artigos, pacotes e registros de PID.
     2. Agenda task_upload_workflow_publish_article para cada artigo válido restante.
     3. Agenda task_sync_issue por IssueProc, despublicando artigos removidos.
     """
     try:
-        _get_user(user_id, username)
+        user = _get_user(user_id, username)
 
         statuses = [
             choices.PACKAGE_STATUS_PREVIEW,
@@ -973,9 +975,6 @@ def task_republish_articles(
         ]
 
         pkg_filter = Q(status__in=statuses, issue__isnull=False)
-
-        if package_ids:
-            pkg_filter &= Q(id__in=package_ids)
 
         if publication_year:
             pkg_filter &= Q(article__issue__publication_year=publication_year)
@@ -997,6 +996,31 @@ def task_republish_articles(
             pkg_filter &= Q(article__id=article_id)
         if article_pid_v3:
             pkg_filter &= Q(article__pid_v3=article_pid_v3)
+
+        if package_ids is not None:
+            if not user_can_republish_packages(user, package_ids):
+                logging.warning(
+                    "Republicação manual ignorada: seleção vazia ou fora do escopo."
+                )
+                return
+
+            websites = (
+                [website_kind]
+                if website_kind
+                else list(choices.WEBSITE_ENVIRONMENT_LABELS)
+            )
+            packages = Package.objects.filter(
+                pkg_filter, pk__in=package_ids, article__isnull=False
+            )
+            for package in packages:
+                task_upload_workflow_publish_article.delay(
+                    user.pk,
+                    user.username,
+                    websites,
+                    upload_package_id=package.pk,
+                    collection_websites=package.get_collection_websites(websites),
+                )
+            return
 
         issue_ids = (
             Package.objects.filter(pkg_filter)
@@ -1059,7 +1083,7 @@ def task_publish_issue_articles(
         )
         user = _get_user(user_id, username)
         issue = Issue.objects.get(id=issue_id)
-    
+
         task_exec.item = str(issue)
 
         response = task_exclude_invalid_issue_articles(issue_id, user_id=user.pk, timeout=timeout)
