@@ -1,8 +1,22 @@
 from django.apps import apps
 
-from team.permissions import get_model_permission_code
+from team.permissions import (
+    COLLECTION_SCOPE,
+    get_model_permission_code,
+)
 
 PID_CONFIGURATION_MODELS = ("pidprovidersetting", "pidproviderconfig")
+PROCESSING_APPS = (
+    "migration",
+    "package",
+    "proc",
+    "htmlxml",
+    "publication",
+    "doi",
+    "researcher",
+    "institution",
+    "location",
+)
 
 
 def _get_common_team_permission_codes():
@@ -36,6 +50,27 @@ def _get_common_team_permission_codes():
             "readytopublishpackage",
             actions=("view", "change"),
         ),
+    }
+
+
+
+def _get_extra_collection_team_permission_codes(permissions):
+    """
+    Retorna os códigos acrescentados à base editorial de todos os
+    integrantes das equipes de coleção.
+    """
+    return {
+        f"team.{COLLECTION_SCOPE}",
+        "upload.publish_package",
+        "upload.republish_package",
+        "article.add_requestarticlechange",
+        "team.view_collectionmembership",
+        "collection.view_websiteconfiguration",
+        "files_storage.view_minioconfiguration",
+        "pid_provider.view_pidprovidersetting",
+        "pid_provider.view_pidproviderconfig",
+        "upload.view_uploadsetting",
+        *_get_app_action_codes(permissions, PROCESSING_APPS),
     }
 
 
