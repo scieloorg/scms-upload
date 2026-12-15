@@ -1,6 +1,7 @@
 from copy import copy
 
 from django.templatetags.static import static
+from django.urls import path
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from wagtail import hooks
@@ -14,11 +15,13 @@ from article.models import Article
 from article.wagtail_hooks import ArticleSnippetViewSet, ArticleWebPageSnippetViewSet
 from collection.models import Collection
 from collection.wagtail_hooks import CollectionViewSet, WebSiteConfigurationViewSet
+from core.users.settings_views import SettingsSummaryMenuItem, settings_summary
 from files_storage.wagtail_hooks import MinioConfigurationViewSet
 from issue.wagtail_hooks import IssueSnippetViewSet, TOCSnippetViewSet
 from journal.models import Journal
 from journal.wagtail_hooks import JournalCollectionViewSet, JournalViewSet
 from team.permissions import CHANGE_GROUP_PERMISSION
+from upload.models import UploadSetting
 
 
 MAIN_MENU_ORDER = (
@@ -65,6 +68,27 @@ class SharedSettingsViewSetGroup(SnippetViewSetGroup):
     menu_name = "shared-settings"
     menu_icon = "cogs"
     items = (WebSiteConfigurationViewSet, MinioConfigurationViewSet)
+
+    def get_menu_item(self, order=None):
+        item = super().get_menu_item(order=order)
+        item.menu = Menu(
+            items=[*item.menu.initial_menu_items, SettingsSummaryMenuItem()]
+        )
+        return item
+
+
+@hooks.register("construct_settings_menu")
+def remove_shared_settings_from_system_menu(_request, items):
+    items[:] = [
+        item
+        for item in items
+        if getattr(item, "model", None) not in (UploadSetting,)
+    ]
+
+
+@hooks.register("register_admin_urls")
+def global_settings_urls():
+    return [path("settings-summary/", settings_summary, name="global_settings_summary")]
 
 
 register_snippet(CatalogViewSetGroup)

@@ -1,10 +1,30 @@
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
+from wagtail.admin.menu import MenuItem
+
 from pid_provider.models import PidProviderSetting
 from upload.models import UploadSetting
 
 CHANGE_UPLOAD_SETTINGS = "upload.change_uploadsetting"
+
+
+class SettingsSummaryMenuItem(MenuItem):
+    def __init__(self):
+        super().__init__(
+            _("Global settings"), reverse("global_settings_summary"), icon_name="cogs"
+        )
+
+    def is_shown(self, request):
+        return any(
+            request.user.has_perm(p)
+            for p in (
+                CHANGE_UPLOAD_SETTINGS,
+                "upload.view_uploadsetting",
+                "pid_provider.view_pidprovidersetting",
+            )
+        )
 
 
 def settings_summary(request):
