@@ -4,16 +4,14 @@ from django.db.models import Case, Exists, OuterRef, Q, Value, When
 from django.db.models.functions import Coalesce
 
 from team.policies.scopes import get_user_scope_ids
-from team.querysets import get_current_contracts_for_company_member
+from team.querysets import (
+    get_active_collection_memberships_for_journal,
+    get_active_memberships,
+    get_company_ids_under_contracts,
+    get_current_contracts_for_company_member,
+)
 
 from team.policies.journal import get_journal_ids_for_permission
-from team.models import (
-    CollectionTeamMember,
-    CompanyTeamMember,
-    JournalTeamMember,
-    active_contract_queryset,
-    get_user_membership_ids,
-)
 from upload import choices, flow_checks
 from upload.permissions import ACCESS_PACKAGES, ASSIGN_PACKAGE
 
@@ -176,18 +174,12 @@ def correction_assignee_queryset(package):
     if not creator or not journal_id:
         return User.objects.none()
 
-    creator_scope = get_user_membership_ids(creator)
-    company_ids = (
-        active_contract_queryset()
-        .filter(
-            journal_id=journal_id,
-            company_id__in=creator_scope["company_list_ids"],
-        )
-        .values_list("company_id", flat=True)
+    creator_scope = get_user_scope_ids(creator)
+    company_ids = get_company_ids_under_contracts([journal_id]).filter(
+        company_id__in=creator_scope["company_list_ids"]
     )
-    colleague_ids = CompanyTeamMember.objects.filter(
-        company_id__in=company_ids,
-        is_active_member=True,
+    colleague_ids = get_active_memberships(
+        "team.CompanyMembership", company_id__in=company_ids
     ).values_list("user_id", flat=True)
     candidates = Q(pk__in=colleague_ids)
     if journal_id in creator_scope["journal_list_ids"]:
@@ -195,26 +187,24 @@ def correction_assignee_queryset(package):
 
     return User.objects.filter(candidates, is_active=True).distinct()
 
-
 def review_assignee_queryset(package):
-    from_scope = correction_assignee_queryset(package)
     User = get_user_model()
     journal = package.effective_journal
     if not journal:
         return User.objects.none()
 
-    collection_ids = journal.journal_collections.values_list("collection_id", flat=True)
-    collection_users = CollectionTeamMember.objects.filter(
-        collection_id__in=collection_ids,
-        is_active_member=True,
+    correction_candidates = correction_assignee_queryset(package)
+    collection_users = get_active_collection_memberships_for_journal(
+        journal
     ).values_list("user_id", flat=True)
-    journal_users = JournalTeamMember.objects.filter(
-        journal=journal,
-        is_active_member=True,
+    journal_users = get_active_memberships(
+        "team.JournalMembership", journal=journal
     ).values_list("user_id", flat=True)
 
     return User.objects.filter(
-        Q(pk__in=collection_users) | Q(pk__in=journal_users) | Q(pk__in=from_scope),
+        Q(pk__in=collection_users)
+        | Q(pk__in=journal_users)
+        | Q(pk__in=correction_candidates),
         is_active=True,
     ).distinct()
 

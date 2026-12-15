@@ -8,7 +8,8 @@ from django.utils.translation import gettext_lazy as _
 from article.authorization import allowed_article_change_types
 from article.choices import REQUEST_CHANGE_TYPE
 from core.forms import CoreAdminModelForm
-from team.models import CollectionTeamMember, TeamRole
+from team.models import TeamRole
+from team.querysets import get_active_collection_memberships_for_journal
 from upload import choices
 from upload.authorization import user_can_act_on_package
 from upload.permissions import PUBLISH_PACKAGE, REQUEST_CORRECTION
@@ -265,11 +266,8 @@ class PackageDecisionForm(CoreAdminModelForm):
         return cleaned_data
 
     def _set_current_user_as_analyst(self, package, user):
-        package.analyst = CollectionTeamMember.objects.filter(
-            user=user,
-            is_active_member=True,
-            collection__journalcollection__journal=package.journal,
-        ).first()
+        memberships = get_active_collection_memberships_for_journal(package.journal)
+        package.analyst = memberships.filter(user=user).first()
 
     def _set_assignee(self, package):
         if package.qa_decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
