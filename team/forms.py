@@ -2,7 +2,10 @@ from wagtail.admin.forms import WagtailAdminModelForm
 
 from team.models import JournalMembership
 from team.permissions import has_global_team_management_permission
-from team.policies.membership import get_membership_institution_ids
+from team.policies.membership import (
+    get_membership_institution_ids,
+    get_membership_user_choices,
+)
 from team.policies.scopes import get_team_management_scope_ids
 
 
@@ -24,6 +27,11 @@ class MembershipForm(WagtailAdminModelForm):
         institution_ids = get_membership_institution_ids(scope, institution)
         institution_field.queryset = institution_field.queryset.filter(
             pk__in=institution_ids
+        )
+
+        user_field = self.fields["user"]
+        user_field.queryset = get_membership_user_choices(
+            self.for_user, user_field.queryset
         )
 
 
