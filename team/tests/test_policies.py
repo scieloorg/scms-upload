@@ -1,14 +1,18 @@
 import json
 
 import pytest
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.core.management import call_command
 from django.urls import reverse
+from wagtail.admin.menu import admin_menu
 from wagtail.models import ModelLogEntry
 
 from collection.models import Collection
+from journal.models import Journal
 from team.models import (
     CollectionMembership,
+    Company,
+    JournalMembership,
 )
 from team.policies.membership import scope_memberships
 
@@ -77,3 +81,37 @@ def test_staff_flag_does_not_grant_group_access(collection_manager, client):
 
     assert client.get("/admin/groups/").status_code == 302
     assert client.get("/admin/snippets/").status_code == 403
+
+
+def test_team_menu_keeps_account_links_restricted_to_group_administrators(
+    collection_manager, rf, client
+):
+    manager, _ = collection_manager
+    manager.user_permissions.add(
+        Permission.objects.get(content_type__app_label="users", codename="change_user")
+    )
+    request = rf.get("/admin/")
+    request.user = manager
+    team_menu = next(
+        item for item in admin_menu.render_component(request) if item.name == "teams"
+    )
+
+    assert {"users", "groups"}.isdisjoint(item.name for item in team_menu.menu_items)
+    client.force_login(manager)
+    assert client.get(reverse("wagtailusers_users:index")).status_code == 200
+
+
+def test_journal_manager_can_select_a_company_before_its_first_contract(
+    client, manager
+):
+    manager.groups.add(Group.objects.get(name="Gestores de periódico"))
+    journal = Journal.objects.create(title="Managed", creator=manager)
+    Journal.objects.create(title="Outside scope", creator=manager)
+    JournalMembership.objects.create(user=manager, journal=journal)
+    company = Company.objects.create(name="New company", creator=manager)
+    client.force_login(manager)
+
+    response = client.get(reverse("wagtailsnippets_team_journalcompanycontract:add"))
+    fields = response.context["form"].fields
+    assert list(fields["journal"].queryset) == [journal]
+    assert list(fields["company"].queryset) == [company]
