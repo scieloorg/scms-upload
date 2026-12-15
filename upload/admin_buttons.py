@@ -11,7 +11,7 @@ from upload.authorization import (
 )
 from upload.models import Package
 from upload.permission_policies import UploadModelPermissionPolicy
-from upload.querysets import get_scoped_package_queryset
+from upload.querysets import get_archivable_packages, get_scoped_package_queryset
 
 DOCUMENT_SECTIONS = (
     ("overview", _("Overview")),
@@ -149,6 +149,20 @@ def get_package_action_buttons(
             )
         )
 
+    query = f"?package_id={package.pk}"
+    if (
+        package.status == choices.PACKAGE_STATUS_UNEXPECTED
+        and get_archivable_packages(user).filter(pk=package.pk).exists()
+    ):
+        buttons.append(
+            button_class(
+                _("Archive"),
+                icon_name="history",
+                url=reverse("upload:archive_package") + query,
+                priority=60,
+            )
+        )
+
     if not package.is_validation_finished:
         return buttons
 
@@ -162,7 +176,6 @@ def get_package_action_buttons(
             )
         )
 
-    query = f"?package_id={package.pk}"
     if package.status in (
         choices.PACKAGE_STATUS_PENDING_CORRECTION,
         choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
@@ -194,18 +207,6 @@ def get_package_action_buttons(
                 icon_name="check",
                 url=reverse("upload:finish_deposit") + query,
                 priority=40,
-            )
-        )
-
-    if package.status == choices.PACKAGE_STATUS_UNEXPECTED and user.has_perm(
-        "upload.change_package"
-    ):
-        buttons.append(
-            button_class(
-                _("Archive"),
-                icon_name="history",
-                url=reverse("upload:archive_package") + query,
-                priority=60,
             )
         )
 

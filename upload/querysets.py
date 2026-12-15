@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Case, Exists, OuterRef, Q, Value, When
 from django.db.models.functions import Coalesce
 
+from team.policies.journal import get_journal_ids_for_permission
 from team.policies.scopes import get_user_scope_ids
 from team.querysets import (
     get_active_collection_memberships_for_journal,
@@ -10,8 +11,6 @@ from team.querysets import (
     get_company_ids_under_contracts,
     get_current_contracts_for_company_member,
 )
-
-from team.policies.journal import get_journal_ids_for_permission
 from upload import choices, flow_checks
 from upload.permissions import ACCESS_PACKAGES, ASSIGN_PACKAGE
 
@@ -113,6 +112,20 @@ def get_scoped_package_queryset(user, permission=None):
     return scope_package_queryset(Package.objects.all(), user, permission=permission)
 
 
+def get_archivable_packages(user):
+    """
+    Retorna os pacotes inesperados que o usuário pode arquivar.
+    """
+    package_model = apps.get_model("upload", "Package")
+    packages = package_model.objects.filter(status=choices.PACKAGE_STATUS_UNEXPECTED)
+    if not user or not user.has_perm("upload.change_package"):
+        return packages.none()
+
+    editable_ids = get_scoped_package_queryset(user, "change_package").values("pk")
+
+    return packages.filter(Q(creator=user) | Q(pk__in=editable_ids))
+
+
 def xml_review_findings(package_id):
     XMLError = apps.get_model("upload", "XMLError")
     return XMLError.objects.filter(
@@ -186,6 +199,7 @@ def correction_assignee_queryset(package):
         candidates |= Q(pk=creator.pk)
 
     return User.objects.filter(candidates, is_active=True).distinct()
+
 
 def review_assignee_queryset(package):
     User = get_user_model()
