@@ -6,6 +6,7 @@ from team.permissions import (
     get_model_permission_code,
     has_global_team_management_permission,
 )
+from team.policies.company import get_company_ids_in_team_scope
 from team.policies.scopes import get_team_management_scope_ids
 
 MEMBERSHIP_MODELS = (CollectionMembership, JournalMembership, CompanyMembership)
@@ -28,7 +29,6 @@ def scope_memberships(user, queryset, action):
     ids = get_membership_institution_ids(scope, field)
 
     return queryset.filter(**{f"{field}_id__in": ids})
-
 
 
 def get_membership_user_choices(user, queryset):
@@ -56,11 +56,13 @@ def get_membership_user_choices(user, queryset):
     )
 
 
-
 def get_membership_institution_ids(scope, field):
     """
     Retorna os IDs das instituições gerenciáveis para o tipo de vínculo.
     """
+    if field == "company":
+        return get_company_ids_in_team_scope(scope)
+
     return scope[f"{field}_list_ids"]
 
 

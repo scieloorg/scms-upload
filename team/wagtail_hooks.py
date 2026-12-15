@@ -22,7 +22,8 @@ from team.models import (
     JournalCompanyContract,
     JournalMembership,
 )
-from team.policies import CompanyPolicy, JournalCompanyContractPolicy
+from team.policies import JournalCompanyContractPolicy
+from team.policies.company import scope_companies
 from team.policies.membership import scope_memberships
 
 
@@ -114,7 +115,8 @@ class CollectionMembershipViewSet(MembershipViewSet):
 
 class CompanyViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     model = Company
-    scope_policy = CompanyPolicy
+    scope_policy = staticmethod(scope_companies)
+    inspect_view_enabled = True
     menu_label = _("Companies")
     menu_icon = "group"
     add_to_settings_menu = False
