@@ -616,6 +616,23 @@ class Package(CommonControlField, ClusterableModel):
         return self.package_name
 
     def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if self.pk and (update_fields is None or "status" in update_fields):
+            with transaction.atomic():
+                # A tarefa pode ter carregado o pacote antes da aceitação da nova versão.
+                stored_status = (
+                    Package.objects.select_for_update()
+                    .filter(pk=self.pk)
+                    .values_list("status", flat=True)
+                    .first()
+                )
+                if stored_status == choices.PACKAGE_STATUS_ARCHIVED:
+                    self.status = choices.PACKAGE_STATUS_ARCHIVED
+                return self._save_package(*args, **kwargs)
+
+        return self._save_package(*args, **kwargs)
+
+    def _save_package(self, *args, **kwargs):
         if not self.expiration_date:
             self.expiration_date = date.today() + timedelta(days=30)
 
@@ -628,6 +645,11 @@ class Package(CommonControlField, ClusterableModel):
             self.article.update_status(rollback=True)
 
         super(Package, self).save(*args, **kwargs)
+
+    def is_archived(self):
+        return Package.objects.filter(
+            pk=self.pk, status=choices.PACKAGE_STATUS_ARCHIVED
+        ).exists()
 
     @classmethod
     def get(cls, name, pkg_zip):
