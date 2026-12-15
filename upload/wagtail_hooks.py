@@ -6,7 +6,7 @@ from wagtail.admin.ui.tables import TitleColumn
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
-from core.admin_menu import SectionedSnippetViewSetGroup
+from core.admin_menu import SectionedSnippetViewSetGroup, SectionMenu
 from core.users.permission_policies import ScopedSnippetViewsMixin
 from core.views import CommonControlFieldViewSet
 from team.policies.collection import get_collection_ids_for_permission
@@ -95,7 +95,6 @@ class BaseUploadViewSet(ScopedSnippetViewsMixin, CommonControlFieldViewSet):
             )
 
         return queryset
-
 
     def get_url_name(self, view_name):
         if self.model in (QAPackage, ReadyToPublishPackage) and view_name in (
@@ -456,7 +455,6 @@ class UploadValidatorViewSet(BaseUploadViewSet):
         queryset = super().get_queryset(request)
         if request.user.is_superuser:
             return queryset
-
         action = self.get_permission_action(request)
         return queryset.filter(
             collection_id__in=get_collection_ids_for_permission(
@@ -500,7 +498,21 @@ class UploadSettingsViewSetGroup(SnippetViewSetGroup):
     items = [UploadValidatorViewSet]
 
 
+class UploadMenu(SectionMenu):
+    def menu_items_for_request(self, request):
+        items = super().menu_items_for_request(request)
+        if request.user.is_superuser:
+            return items
+
+        technical_sections = {
+            ValidationReportsViewSetGroup.menu_name,
+            ValidationResultsViewSetGroup.menu_name,
+        }
+        return [item for item in items if item.name not in technical_sections]
+
+
 class UploadViewSetGroup(SectionedSnippetViewSetGroup):
+    menu_class = UploadMenu
     menu_icon = "upload"
     menu_label = "Upload"
     menu_name = "upload"
