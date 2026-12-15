@@ -11,15 +11,15 @@ def test_main_menu_order(rf, admin_user, language):
 
     with translation.override(language):
         assert [item.name for item in admin_menu.render_component(request)] == [
+            "catalog",
             "upload",
             "migration",
             "processing",
-            "catalog",
             "pid-provider",
-            "scheduled-tasks",
-            "event-monitoring",
             "teams",
             "shared-settings",
+            "scheduled-tasks",
+            "event-monitoring",
             "system-administration",
             "help",
         ]

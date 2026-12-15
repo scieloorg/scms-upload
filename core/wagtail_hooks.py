@@ -18,19 +18,19 @@ from files_storage.wagtail_hooks import MinioConfigurationViewSet
 from issue.wagtail_hooks import IssueSnippetViewSet, TOCSnippetViewSet
 from journal.models import Journal
 from journal.wagtail_hooks import JournalCollectionViewSet, JournalViewSet
-from team.authorization import get_user_accessible_apps
+from team.permissions import CHANGE_GROUP_PERMISSION
 
 
 MAIN_MENU_ORDER = (
+    "catalog",
     "upload",
     "migration",
     "processing",
-    "catalog",
     "pid-provider",
-    "scheduled-tasks",
-    "event-monitoring",
     "teams",
     "shared-settings",
+    "scheduled-tasks",
+    "event-monitoring",
     "system-administration",
 )
 MAIN_MENU_POSITIONS = {name: order for order, name in enumerate(MAIN_MENU_ORDER)}
@@ -132,41 +132,12 @@ def add_items_summary_items(request, items):
 def remove_menu_items(request, menu_items):
     user = request.user
 
-    if not user.is_superuser:
+    if not user.has_perm(CHANGE_GROUP_PERMISSION):
         menu_items[:] = [
             item
             for item in menu_items
-            if item.name not in ["documents", "explorer", "reports"]
+            if item.name not in SYSTEM_MENU_LABELS and item.name != "help"
         ]
-
-    accessible_apps = get_user_accessible_apps(user)
-    menu_to_app_mapping = {
-        "upload": "upload",
-        "team": "team",
-        "institutions": "institution",
-        "locations": "location",
-        "migration": "migration",
-        "doi": "doi",
-        "pid-provider": "pid_provider",
-        "publication": "publication",
-        "package": "package",
-        "processes": "proc",
-        "tracker": "tracker",
-        "files-storage": "files_storage",
-        "htmlxml": "htmlxml",
-        "researcher": "researcher",
-        "core-settings": "core_settings",
-        "django-celery-beat": "django_celery_beat",
-    }
-
-    menu_items[:] = [
-        item
-        for item in menu_items
-        if item.name not in menu_to_app_mapping
-        or menu_to_app_mapping[item.name] in accessible_apps
-        or user.is_superuser
-    ]
-
 
 @hooks.register("construct_main_menu", order=1)
 def organize_menu_items(_request, menu_items):
