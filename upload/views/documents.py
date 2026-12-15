@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.admin.utils import quote
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -42,6 +43,7 @@ from upload.permissions import PUBLISH_PACKAGE
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
 from upload.querysets import (
     documents_for_queue,
+    get_archivable_packages,
     get_scoped_package_queryset,
     with_document_work_status,
 )
@@ -599,22 +601,17 @@ def preview_document(request):
     return redirect(request.META.get("HTTP_REFERER"))
 
 
+@transaction.atomic
 def archive_package(request):
-    user = request.user
-
-    if not user.has_perm("upload.change_package"):
-        messages.error(request, _("You do not have permission to archive packages."))
-        return redirect("wagtailsnippets_upload_package:list")
-
     package_id = request.POST.get("package_id") or request.GET.get("package_id")
     if not package_id:
         messages.error(request, _("Package not informed"))
         return redirect("wagtailsnippets_upload_package:list")
 
-    package = get_object_or_404(
-        get_scoped_package_queryset(request.user),
-        pk=package_id,
-    )
+    packages = get_archivable_packages(request.user)
+    if request.method == "POST":
+        packages = packages.select_for_update()
+    package = get_object_or_404(packages, pk=package_id)
 
     if request.method != "POST":
         return render(
@@ -629,14 +626,8 @@ def archive_package(request):
             },
         )
 
-    if package.status == choices.PACKAGE_STATUS_UNEXPECTED:
-        package.status = choices.PACKAGE_STATUS_ARCHIVED
-        package.save()
-        messages.success(request, _("Package was archived."))
-    else:
-        messages.warning(
-            request,
-            _("Unable to archive package which status = {}.").format(package.status),
-        )
+    package.status = choices.PACKAGE_STATUS_ARCHIVED
+    package.save()
+    messages.success(request, _("Package was archived."))
 
     return redirect("wagtailsnippets_upload_package:list")
