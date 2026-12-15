@@ -8,9 +8,10 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
 from upload import choices
+from upload.authorization import user_can_republish_packages
 from upload.flow_checks import PUBLIC, get_publication_retry
 from upload.models import Package, UploadProcResult
-from upload.permissions import PUBLISH_PACKAGE, REPUBLISH_PACKAGE
+from upload.permissions import PUBLISH_PACKAGE
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
     PUBLICATION_QUEUED,
@@ -115,30 +116,19 @@ def republish_selected(request):
     Os IDs dos pacotes chegam via GET (parâmetro package_ids, separados por vírgula)
     na primeira exibição do formulário, e via POST (campo oculto) na confirmação.
     """
-    if not request.user.has_perm(f"upload.{REPUBLISH_PACKAGE}"):
-        messages.error(request, _("Operation not available"))
+    params = request.POST if request.method == "POST" else request.GET
+    selection = params.get("package_ids", "").split(",")
+    if not all(pk.strip().isdecimal() for pk in selection):
+        messages.error(request, _("No packages selected."))
+        return redirect("wagtailsnippets_upload_package:list")
+    package_ids = [int(pk) for pk in selection]
+
+    if not user_can_republish_packages(request.user, package_ids):
+        messages.error(request, _("One or more packages are outside your scope."))
         return redirect("wagtailsnippets_upload_package:list")
 
     if request.method == "POST":
         website_kind = request.POST.get("website_kind") or None
-        package_ids_raw = request.POST.get("package_ids", "")
-        package_ids = [
-            int(pk) for pk in package_ids_raw.split(",") if pk.strip().isdigit()
-        ]
-
-        if not package_ids:
-            messages.error(request, _("No packages selected."))
-            return redirect("wagtailsnippets_upload_package:list")
-
-        scoped_ids = set(
-            get_scoped_package_queryset(request.user, REPUBLISH_PACKAGE)
-            .filter(pk__in=package_ids)
-            .values_list("pk", flat=True)
-        )
-        if scoped_ids != set(package_ids):
-            messages.error(request, _("One or more packages are outside your scope."))
-            return redirect("wagtailsnippets_upload_package:list")
-
         task_republish_articles.delay(
             username=request.user.username,
             user_id=request.user.id,
@@ -154,25 +144,11 @@ def republish_selected(request):
             )
             % {
                 "count": len(package_ids),
-                "website": choices.WEBSITE_ENVIRONMENT_LABELS.get(website_kind, _("all")),
+                "website": choices.WEBSITE_ENVIRONMENT_LABELS.get(
+                    website_kind, _("all")
+                ),
             },
         )
-        return redirect("wagtailsnippets_upload_package:list")
-
-    package_ids_raw = request.GET.get("package_ids", "")
-    package_ids = [pk for pk in package_ids_raw.split(",") if pk.strip().isdigit()]
-
-    if not package_ids:
-        messages.error(request, _("No packages selected."))
-        return redirect("wagtailsnippets_upload_package:list")
-
-    scoped_ids = set(
-        get_scoped_package_queryset(request.user, REPUBLISH_PACKAGE)
-        .filter(pk__in=package_ids)
-        .values_list("pk", flat=True)
-    )
-    if scoped_ids != {int(pk) for pk in package_ids}:
-        messages.error(request, _("One or more packages are outside your scope."))
         return redirect("wagtailsnippets_upload_package:list")
 
     return render(
@@ -180,7 +156,7 @@ def republish_selected(request):
         "upload/admin/package/republish_selected.html",
         {
             "website_kinds": choices.WEBSITE_ENVIRONMENTS,
-            "package_ids": ",".join(package_ids),
+            "package_ids": ",".join(map(str, package_ids)),
             "package_count": len(package_ids),
         },
     )
