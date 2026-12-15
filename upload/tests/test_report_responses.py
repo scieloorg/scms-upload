@@ -1,8 +1,9 @@
 import pytest
+from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 
-from team.models import CollectionTeamMember, TeamRole
+from team.models import CollectionMembership
 from upload import choices
 from upload.models import (
     Package,
@@ -134,11 +135,10 @@ def test_review_access_follows_current_delegation(
     package = report_scope.package_1
     producer = report_scope.company_user
     reviewer = django_user_model.objects.create_user(username="collection-manager")
-    CollectionTeamMember.objects.create(
+    reviewer.groups.add(Group.objects.get(name="Gestores de coleção"))
+    CollectionMembership.objects.create(
         user=reviewer,
         collection=report_scope.collection,
-        role=TeamRole.MANAGER,
-        creator=report_scope.superuser,
     )
     report = report_factory(XMLErrorReport)
     finding = result_factory(report, XMLError)
