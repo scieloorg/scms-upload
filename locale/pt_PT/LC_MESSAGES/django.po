@@ -5659,6 +5659,10 @@ msgstr "Já não é necessário responder a este relatório nesta versão. O doc
 msgid "Reports still pending will not require a response for this version."
 msgstr "Não será necessário responder aos relatórios ainda pendentes nesta versão."
 
+#: core/wagtail_hooks.py
+msgid "PID registration audit"
+msgstr "Auditoria do registo de PID"
+
 #: core/users/settings_views.py
 msgid "Global settings"
 msgstr "Definições globais"

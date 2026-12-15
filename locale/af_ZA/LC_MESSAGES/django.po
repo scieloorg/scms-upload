@@ -5665,6 +5665,10 @@ msgstr "Hierdie verslag benodig nie meer 'n antwoord vir hierdie weergawe nie. D
 msgid "Reports still pending will not require a response for this version."
 msgstr "Verslae wat nog oop is, hoef nie vir hierdie weergawe beantwoord te word nie."
 
+#: core/wagtail_hooks.py
+msgid "PID registration audit"
+msgstr "Oudit van PID-registrasie"
+
 #: core/users/settings_views.py
 msgid "Global settings"
 msgstr "Globale instellings"
