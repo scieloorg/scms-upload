@@ -12,6 +12,7 @@ from django.core.exceptions import (
 from django.http import Http404
 from django.test import TestCase
 from django.urls import reverse
+from wagtail.admin.widgets import Button
 from wagtail.snippets.views.snippets import SnippetViewSet
 
 from article.models import Article
@@ -25,6 +26,7 @@ from team.models import (
     JournalCompanyContract,
     JournalMembership,
 )
+from upload.admin_buttons import get_package_action_buttons
 from upload.authorization import user_can_act_on_package
 from upload.bulk_actions.republish import RepublishPublicBulkAction
 from upload.filters import DocumentFilterSet
@@ -275,6 +277,52 @@ class PackageScopingTest(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.package_1.status, choices.PACKAGE_STATUS_ARCHIVED)
+
+    def test_archive_respects_change_scope_and_allows_own_unidentified_package(self):
+        self.add_company_scope_outside_collection()
+        user = self.analyst_user
+        user.groups.add(Group.objects.get(name="Gestores de coleção"))
+        own = Package.objects.create(
+            creator=user, status=choices.PACKAGE_STATUS_UNEXPECTED
+        )
+        url = reverse("upload:archive_package")
+        self.client.force_login(user)
+
+        for package, allowed in (
+            (self.package_1, True),
+            (self.package_2, False),
+            (own, True),
+        ):
+            with self.subTest(package=package.pk):
+                package.status = choices.PACKAGE_STATUS_UNEXPECTED
+                package.save(update_fields=["status"])
+                self.assertIn(package, get_scoped_package_queryset(user))
+                data = {"package_id": package.pk}
+                button_urls = {
+                    button.url
+                    for button in get_package_action_buttons(user, package, Button)
+                }
+                self.assertEqual(
+                    f"{url}?package_id={package.pk}" in button_urls, allowed
+                )
+
+                self.assertEqual(
+                    self.client.get(url, data, follow=not allowed).status_code,
+                    200 if allowed else 404,
+                )
+                package.refresh_from_db()
+                self.assertEqual(package.status, choices.PACKAGE_STATUS_UNEXPECTED)
+                self.assertEqual(
+                    self.client.post(url, data, follow=not allowed).status_code,
+                    302 if allowed else 404,
+                )
+                package.refresh_from_db()
+                self.assertEqual(
+                    package.status,
+                    choices.PACKAGE_STATUS_ARCHIVED
+                    if allowed
+                    else choices.PACKAGE_STATUS_UNEXPECTED,
+                )
 
     @patch("upload.views.publication.task_republish_articles.delay")
     def test_republish_rejects_entire_selection_with_out_of_scope_package(self, delay):
