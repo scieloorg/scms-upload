@@ -1,45 +1,39 @@
 from wagtail.admin.forms import WagtailAdminModelForm
 
-from team.models import (
-    CollectionTeamMember,
-    CompanyTeamMember,
-    JournalTeamMember,
-    TeamRole,
-)
+from team.models import JournalMembership
+from team.permissions import has_global_team_management_permission
+from team.policies.membership import get_membership_institution_ids
+from team.policies.scopes import get_team_management_scope_ids
 
 
-class ManagedRelationAdminForm(WagtailAdminModelForm):
-    membership_model = None
-    relation_field = None
+class MembershipForm(WagtailAdminModelForm):
+    """
+    Aplica as opções autorizadas pela policy de vínculos de equipe.
+    """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if has_global_team_management_permission(self.for_user):
+            return
+
+        institution = self.instance.institution_field
+        action = "change" if self.instance.pk else "add"
+        scope = get_team_management_scope_ids(self.for_user, self._meta.model, action)
+
+        institution_field = self.fields[institution]
+        institution_ids = get_membership_institution_ids(scope, institution)
+        institution_field.queryset = institution_field.queryset.filter(
+            pk__in=institution_ids
+        )
+
+
+class JournalCompanyContractAdminForm(WagtailAdminModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         if self.for_user and not self.for_user.is_superuser:
-            relation_ids = self.membership_model.objects.filter(
+            relation_ids = JournalMembership.objects.filter(
                 user=self.for_user,
-                role=TeamRole.MANAGER,
-                is_active_member=True,
-                **{f"{self.relation_field}__isnull": False},
-            ).values_list(self.relation_field, flat=True)
-            field = self.fields[self.relation_field]
+                is_active=True,
+            ).values_list("journal", flat=True)
+            field = self.fields["journal"]
             field.queryset = field.queryset.filter(pk__in=relation_ids)
-
-
-class CollectionTeamMemberAdminForm(ManagedRelationAdminForm):
-    membership_model = CollectionTeamMember
-    relation_field = "collection"
-
-
-class JournalTeamMemberAdminForm(ManagedRelationAdminForm):
-    membership_model = JournalTeamMember
-    relation_field = "journal"
-
-
-class CompanyTeamMemberAdminForm(ManagedRelationAdminForm):
-    membership_model = CompanyTeamMember
-    relation_field = "company"
-
-
-class JournalCompanyContractAdminForm(ManagedRelationAdminForm):
-    membership_model = JournalTeamMember
-    relation_field = "journal"
