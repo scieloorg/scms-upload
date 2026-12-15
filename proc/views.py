@@ -1,7 +1,17 @@
 import logging
 
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
+from django.urls import reverse
+from django.utils.translation import get_language
+from django.utils.translation import gettext_lazy as _
+from django.views.generic.edit import FormView
+from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail_modeladmin.views import CreateView, EditView
+
+from proc.forms import ProblemReportRequestForm
+from proc.permissions import can_manage_problem_reports
 
 
 class ProcCreateView(CreateView):
@@ -23,17 +33,6 @@ class CoreCreateView(CreateView):
         return HttpResponseRedirect(self.get_success_url())
 
 
-from django.contrib import messages
-from django.core.exceptions import PermissionDenied
-from django.urls import reverse
-from django.utils.translation import get_language
-from django.utils.translation import gettext_lazy as _
-from django.views.generic.edit import FormView
-from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
-
-from proc.forms import ProblemReportRequestForm
-
-
 class GenerateProblemReportView(WagtailAdminTemplateMixin, FormView):
     """
     Gera, sob demanda, o relatório de problemas com a situação atual dos
@@ -48,8 +47,7 @@ class GenerateProblemReportView(WagtailAdminTemplateMixin, FormView):
     header_icon = "warning"
 
     def dispatch(self, request, *args, **kwargs):
-        # funcionalidade exclusiva de administradores
-        if not (request.user.is_active and request.user.is_superuser):
+        if not can_manage_problem_reports(request.user):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
