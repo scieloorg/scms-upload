@@ -1,7 +1,10 @@
+from copy import copy
+
 from django.contrib.auth.models import Permission
 from django.utils.translation import gettext_lazy as _
 from wagtail import hooks
 from wagtail.actions.edit import EditAction
+from wagtail.admin.menu import Menu, settings_menu
 from wagtail.admin.panels import get_form_for_model
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import (
@@ -23,11 +26,14 @@ from team.models import (
     JournalCompanyContract,
     JournalMembership,
 )
+from team.permissions import CHANGE_GROUP_PERMISSION
 from team.policies.company import scope_companies
 from team.policies.contract import scope_contracts
 from team.policies.membership import scope_memberships
 
-
+ACTIVATE_MEMBERSHIP_ACTION = "team.activate_membership"
+DEACTIVATE_MEMBERSHIP_ACTION = "team.deactivate_membership"
+ACCOUNT_MENU_ITEMS = ("groups", "users")
 ADMIN_PERMISSION_APPS = (
     "team",
     "upload",
@@ -46,9 +52,6 @@ ADMIN_PERMISSION_APPS = (
     "publication",
 )
 
-ACTIVATE_MEMBERSHIP_ACTION = "team.activate_membership"
-DEACTIVATE_MEMBERSHIP_ACTION = "team.deactivate_membership"
-
 
 @hooks.register("register_permissions")
 def register_upload_permissions():
@@ -57,7 +60,6 @@ def register_upload_permissions():
     gerenciáveis pela aplicação.
     """
     return Permission.objects.filter(content_type__app_label__in=ADMIN_PERMISSION_APPS)
-
 
 
 @hooks.register("register_log_actions")
@@ -96,7 +98,6 @@ class MembershipEditAction(EditAction):
 
 class MembershipEditView(TeamScopedViewBase, EditView):
     action_class = MembershipEditAction
-
 
 
 class TeamAdminFormViewSetMixin:
@@ -222,6 +223,20 @@ class JournalCompanyContractViewSet(
     )
 
 
+class TeamAccessMenu(Menu):
+    def menu_items_for_request(self, request):
+        items = super().menu_items_for_request(request)
+        if request.user.has_perm(CHANGE_GROUP_PERMISSION):
+            return items
+
+        return [item for item in items if item.name not in ACCOUNT_MENU_ITEMS]
+
+
+@hooks.register("construct_settings_menu")
+def remove_account_settings_items(_request, items):
+    items[:] = [item for item in items if item.name not in ACCOUNT_MENU_ITEMS]
+
+
 class TeamViewSetGroup(SnippetViewSetGroup):
     items = [
         CollectionMembershipViewSet,
@@ -233,6 +248,26 @@ class TeamViewSetGroup(SnippetViewSetGroup):
     menu_icon = "group"
     menu_label = _("Teams and access")
     menu_name = "teams"
+
+    def get_menu_item(self, order=None):
+        item = super().get_menu_item(order=order)
+        registered_links = {
+            link.name: link
+            for link in settings_menu.registered_menu_items
+            if link.name in ACCOUNT_MENU_ITEMS
+        }
+        account_items = []
+        for order, name in enumerate(
+            ACCOUNT_MENU_ITEMS, start=-len(ACCOUNT_MENU_ITEMS)
+        ):
+            link = copy(registered_links[name])
+            link.order = order
+            account_items.append(link)
+        item.menu = TeamAccessMenu(
+            items=[*account_items, *item.menu.initial_menu_items]
+        )
+
+        return item
 
 
 register_snippet(TeamViewSetGroup)
