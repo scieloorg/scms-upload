@@ -14,7 +14,7 @@ from core.users.permission_policies import (
     TeamScopedViewBase,
 )
 from core.views import CommonControlFieldViewSet
-from team.forms import JournalCompanyContractAdminForm, MembershipForm
+from team.forms import JournalCompanyContractForm, MembershipForm
 from team.models import (
     CollectionMembership,
     Company,
@@ -22,8 +22,8 @@ from team.models import (
     JournalCompanyContract,
     JournalMembership,
 )
-from team.policies import JournalCompanyContractPolicy
 from team.policies.company import scope_companies
+from team.policies.contract import scope_contracts
 from team.policies.membership import scope_memberships
 
 
@@ -171,12 +171,13 @@ class JournalCompanyContractViewSet(
     CommonControlFieldViewSet,
 ):
     model = JournalCompanyContract
-    scope_policy = JournalCompanyContractPolicy
+    scope_policy = staticmethod(scope_contracts)
+    inspect_view_enabled = True
     menu_label = _("Journal-Company Contracts")
     menu_icon = "doc-full"
     add_to_settings_menu = False
     exclude_from_explorer = False
-    base_form_class = JournalCompanyContractAdminForm
+    base_form_class = JournalCompanyContractForm
 
     list_display = (
         "journal",

@@ -1,7 +1,7 @@
 from wagtail.admin.forms import WagtailAdminModelForm
 
-from team.models import JournalMembership
 from team.permissions import has_global_team_management_permission
+from team.policies.company import get_selectable_companies
 from team.policies.membership import (
     get_membership_institution_ids,
     get_membership_user_choices,
@@ -35,13 +35,21 @@ class MembershipForm(WagtailAdminModelForm):
         )
 
 
-class JournalCompanyContractAdminForm(WagtailAdminModelForm):
+class JournalCompanyContractForm(WagtailAdminModelForm):
+    """
+    Aplica as opções autorizadas pela policy de contratos.
+    """
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.for_user and not self.for_user.is_superuser:
-            relation_ids = JournalMembership.objects.filter(
-                user=self.for_user,
-                is_active=True,
-            ).values_list("journal", flat=True)
-            field = self.fields["journal"]
-            field.queryset = field.queryset.filter(pk__in=relation_ids)
+        if has_global_team_management_permission(self.for_user):
+            return
+
+        action = "change" if self.instance.pk else "add"
+        scope = get_team_management_scope_ids(self.for_user, self._meta.model, action)
+
+        journal = self.fields["journal"]
+        journal.queryset = journal.queryset.filter(pk__in=scope["journal_list_ids"])
+
+        company = self.fields["company"]
+        company.queryset = get_selectable_companies(self.for_user, company.queryset)
