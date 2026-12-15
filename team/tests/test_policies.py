@@ -7,7 +7,8 @@ from django.urls import reverse
 from wagtail.admin.menu import admin_menu
 from wagtail.models import ModelLogEntry
 
-from collection.models import Collection
+from collection.models import Collection, WebSiteConfiguration
+from collection.wagtail_hooks import WebSiteConfigurationViewSet
 from journal.models import Journal, JournalCollection
 from journal.wagtail_hooks import JournalCollectionViewSet
 from team.models import (
@@ -193,3 +194,28 @@ def test_shared_journal_does_not_expand_collection_list_or_form_scope(
     assert list(form.fields["collection"].queryset) == [own]
     assert form.fields["collection"].required
     assert form.fields["journal"].required
+
+
+def test_instance_administrator_manages_sites_without_collection_membership(
+    manager, rf
+):
+    manager.groups.add(Group.objects.get(name="Administradores"))
+    sites = []
+    for acron in ("scl", "psi"):
+        collection = Collection.objects.create(acron=acron, creator=manager)
+        sites.append(
+            WebSiteConfiguration.objects.create(
+                collection=collection, creator=manager, enabled=True
+            )
+        )
+    request = rf.get("/")
+    request.user = manager
+    viewset = WebSiteConfigurationViewSet()
+
+    assert set(viewset.get_queryset(request)) == set(sites)
+
+    form = viewset.get_form_class()(for_user=manager)
+    assert set(form.fields["collection"].queryset) == {
+        site.collection for site in sites
+    }
+    assert not CollectionMembership.objects.filter(user=manager).exists()
