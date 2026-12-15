@@ -1,9 +1,18 @@
 from django.utils.translation import gettext_lazy as _
+from wagtail import hooks
+from wagtail.actions.edit import EditAction
 from wagtail.admin.panels import get_form_for_model
 from wagtail.snippets.models import register_snippet
-from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
+from wagtail.snippets.views.snippets import (
+    EditView,
+    SnippetViewSet,
+    SnippetViewSetGroup,
+)
 
-from core.users.permission_policies import TeamScopedSnippetViewSetMixin
+from core.users.permission_policies import (
+    TeamScopedSnippetViewSetMixin,
+    TeamScopedViewBase,
+)
 from core.views import CommonControlFieldViewSet
 from team.forms import JournalCompanyContractAdminForm, MembershipForm
 from team.models import (
@@ -15,6 +24,49 @@ from team.models import (
 )
 from team.policies import CompanyPolicy, JournalCompanyContractPolicy
 from team.policies.membership import scope_memberships
+
+
+ACTIVATE_MEMBERSHIP_ACTION = "team.activate_membership"
+DEACTIVATE_MEMBERSHIP_ACTION = "team.deactivate_membership"
+
+
+@hooks.register("register_log_actions")
+def register_membership_actions(actions):
+    """
+    Registra ações de auditoria específicas para ativação e desativação de
+    vínculos de equipe.
+    """
+    actions.register_action(
+        ACTIVATE_MEMBERSHIP_ACTION,
+        _("Activate membership"),
+        _("Membership activated"),
+    )
+    actions.register_action(
+        DEACTIVATE_MEMBERSHIP_ACTION,
+        _("Deactivate membership"),
+        _("Membership deactivated"),
+    )
+
+
+class MembershipEditAction(EditAction):
+    """
+    Ajusta a ação registrada no log quando o vínculo é ativado ou desativado.
+    """
+
+    def execute(self, **kwargs):
+        if self.form and "is_active" in self.form.changed_data:
+            self.log_action = (
+                ACTIVATE_MEMBERSHIP_ACTION
+                if self.instance.is_active
+                else DEACTIVATE_MEMBERSHIP_ACTION
+            )
+
+        return super().execute(**kwargs)
+
+
+class MembershipEditView(TeamScopedViewBase, EditView):
+    action_class = MembershipEditAction
+
 
 
 class TeamAdminFormViewSetMixin:
@@ -37,6 +89,7 @@ class TeamAdminFormViewSetMixin:
 class MembershipViewSet(
     TeamScopedSnippetViewSetMixin, TeamAdminFormViewSetMixin, SnippetViewSet
 ):
+    edit_view_class = MembershipEditView
     copy_view_enabled = False
     base_form_class = MembershipForm
     scope_policy = staticmethod(scope_memberships)
