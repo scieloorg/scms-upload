@@ -1,34 +1,28 @@
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.panels import get_form_for_model
 from wagtail.snippets.models import register_snippet
-from wagtail.snippets.views.snippets import SnippetViewSetGroup
+from wagtail.snippets.views.snippets import SnippetViewSet, SnippetViewSetGroup
 
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from core.views import CommonControlFieldViewSet
-from team.forms import (
-    CollectionTeamMemberAdminForm,
-    CompanyTeamMemberAdminForm,
-    JournalCompanyContractAdminForm,
-    JournalTeamMemberAdminForm,
-)
-from team.policies import (
-    CollectionTeamMemberPolicy,
-    CompanyPolicy,
-    CompanyTeamMemberPolicy,
-    JournalCompanyContractPolicy,
-    JournalTeamMemberPolicy,
-)
-
-from .models import (
-    CollectionTeamMember,
+from team.forms import JournalCompanyContractAdminForm, MembershipForm
+from team.models import (
+    CollectionMembership,
     Company,
-    CompanyTeamMember,
+    CompanyMembership,
     JournalCompanyContract,
-    JournalTeamMember,
+    JournalMembership,
 )
+from team.policies import CompanyPolicy, JournalCompanyContractPolicy
+from team.policies.membership import scope_memberships
 
 
 class TeamAdminFormViewSetMixin:
+    """
+    Constrói o formulário do snippet aplicando `base_form_class` sobre os
+    painéis definidos no modelo.
+    """
+
     def get_form_class(self, for_update=False):
         if not self._edit_handler:
             return super().get_form_class(for_update=for_update)
@@ -40,27 +34,22 @@ class TeamAdminFormViewSetMixin:
         )
 
 
-class CollectionTeamMemberViewSet(
-    TeamScopedSnippetViewSetMixin,
-    TeamAdminFormViewSetMixin,
-    CommonControlFieldViewSet,
+class MembershipViewSet(
+    TeamScopedSnippetViewSetMixin, TeamAdminFormViewSetMixin, SnippetViewSet
 ):
-    model = CollectionTeamMember
-    scope_policy = CollectionTeamMemberPolicy
-    menu_label = _("Collection Team Members")
+    copy_view_enabled = False
+    base_form_class = MembershipForm
+    scope_policy = staticmethod(scope_memberships)
+    inspect_view_enabled = True
     menu_icon = "group"
-    add_to_settings_menu = False
-    exclude_from_explorer = False
-    base_form_class = CollectionTeamMemberAdminForm
+    list_display = ("user", "is_active")
 
-    list_display = (
-        "user",
-        "collection",
-        "role",
-        "is_active_member",
-        "updated",
-    )
-    list_filter = ("role", "is_active_member", "collection")
+
+class CollectionMembershipViewSet(MembershipViewSet):
+    model = CollectionMembership
+    menu_label = _("Collection Team Members")
+    list_display = ("user", "collection", "is_active")
+    list_filter = ("is_active", "collection")
     search_fields = (
         "collection__name",
         "collection__acron",
@@ -95,27 +84,11 @@ class CompanyViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
     )
 
 
-class JournalTeamMemberViewSet(
-    TeamScopedSnippetViewSetMixin,
-    TeamAdminFormViewSetMixin,
-    CommonControlFieldViewSet,
-):
-    model = JournalTeamMember
-    scope_policy = JournalTeamMemberPolicy
+class JournalMembershipViewSet(MembershipViewSet):
+    model = JournalMembership
     menu_label = _("Journal Team Members")
-    menu_icon = "user"
-    add_to_settings_menu = False
-    exclude_from_explorer = False
-    base_form_class = JournalTeamMemberAdminForm
-
-    list_display = (
-        "user",
-        "journal",
-        "role",
-        "is_active_member",
-        "created",
-    )
-    list_filter = ("role", "is_active_member", "created")
+    list_display = ("user", "journal", "is_active")
+    list_filter = ("is_active", "journal")
     search_fields = (
         "user__username",
         "user__email",
@@ -124,27 +97,11 @@ class JournalTeamMemberViewSet(
     )
 
 
-class CompanyTeamMemberViewSet(
-    TeamScopedSnippetViewSetMixin,
-    TeamAdminFormViewSetMixin,
-    CommonControlFieldViewSet,
-):
-    model = CompanyTeamMember
-    scope_policy = CompanyTeamMemberPolicy
+class CompanyMembershipViewSet(MembershipViewSet):
+    model = CompanyMembership
     menu_label = _("Company Team Members")
-    menu_icon = "user"
-    add_to_settings_menu = False
-    exclude_from_explorer = False
-    base_form_class = CompanyTeamMemberAdminForm
-
-    list_display = (
-        "user",
-        "company",
-        "role",
-        "is_active_member",
-        "created",
-    )
-    list_filter = ("role", "is_active_member", "created")
+    list_display = ("user", "company", "is_active")
+    list_filter = ("is_active", "company")
     search_fields = (
         "user__username",
         "user__email",
@@ -182,10 +139,10 @@ class JournalCompanyContractViewSet(
 
 class TeamViewSetGroup(SnippetViewSetGroup):
     items = [
-        CollectionTeamMemberViewSet,
+        CollectionMembershipViewSet,
+        JournalMembershipViewSet,
         CompanyViewSet,
-        JournalTeamMemberViewSet,
-        CompanyTeamMemberViewSet,
+        CompanyMembershipViewSet,
         JournalCompanyContractViewSet,
     ]
     menu_icon = "group"
