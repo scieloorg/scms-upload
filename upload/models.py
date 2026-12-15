@@ -1470,10 +1470,13 @@ class Package(CommonControlField, ClusterableModel):
             collection_websites[collection.acron] = selected
         return collection_websites
 
+    @property
+    def is_review_delegable(self):
+        return self.status in choices.REVIEW_STATUSES and self.is_validation_finished
+
     def can_delegate_review(self, user):
         return (
-            self.status in choices.REVIEW_STATUSES
-            and self.is_validation_finished
+            self.is_review_delegable
             and get_scoped_package_queryset(user, ASSIGN_PACKAGE)
             .filter(pk=self.pk)
             .exists()
@@ -1491,9 +1494,7 @@ class Package(CommonControlField, ClusterableModel):
             .first()
         )
 
-        if package is None:
-            raise PermissionDenied
-        if not package.can_delegate_review(user):
+        if package is None or not package.is_review_delegable:
             raise PermissionDenied
 
         reviewer = review_assignee_queryset(package).filter(pk=reviewer_id).first()
