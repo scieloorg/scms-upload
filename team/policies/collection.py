@@ -1,5 +1,6 @@
 from team.permissions import (
     COLLECTION_SCOPE,
+    can_view_model_choices,
     get_model_permission_code,
     get_permission_scope_codes,
     has_global_team_management_permission,
@@ -52,6 +53,20 @@ def scope_collection_records(
     )
 
 
+def get_selectable_collections(user, queryset):
+    """
+    Retorna as coleções selecionáveis em filtros e buscas de leitura.
+    """
+    if not can_view_model_choices(user, queryset.model):
+        return queryset.none()
+
+    if has_global_team_management_permission(user):
+        return queryset
+
+    permission = get_model_permission_code(queryset.model, "view")
+
+    return scope_collection_records(user, queryset, permission=permission)
+
 
 def get_editable_collections(user, queryset, model, action):
     """
@@ -72,7 +87,6 @@ def get_editable_collections(user, queryset, model, action):
     ids = get_active_institution_ids("team.CollectionMembership", user)
 
     return queryset.filter(pk__in=ids), True
-
 
 
 def get_collection_ids_for_permission(user, permission):
