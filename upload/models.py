@@ -18,9 +18,8 @@ from django.db import IntegrityError, models, transaction
 from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 from django.utils.html import strip_tags
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_noop
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import gettext_noop
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from packtools.sps.pid_provider.xml_sps_lib import XMLWithPre
@@ -45,7 +44,7 @@ from proc.models import IssueProc, Operation
 from proc.source_core_api import IssueDataChecker
 from team.models import CollectionMembership
 from upload import choices, flow_checks
-from upload.authorization import user_can_submit_for_journals
+from upload.authorization import user_can_edit_responses, user_can_submit_for_journals
 from upload.forms import (
     PackageDecisionForm,
     PackageZipForm,
@@ -63,8 +62,8 @@ from upload.permissions import (
 )
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
-    PUBLICATION_DISPATCH,
     PUBLICATION_BLOCKED,
+    PUBLICATION_DISPATCH,
     PUBLICATION_FAILED,
     PUBLICATION_PUBLISHED,
     PUBLICATION_QUEUED,
@@ -3175,13 +3174,7 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
         if not self.package_id or self.package.xml_review_closed_for_resubmission:
             return True
 
-        return not (
-            user.has_perm("upload.change_xmlerrorreport")
-            and (
-                user.is_superuser
-                or user.pk in (self.package.creator_id, self.package.assignee_id)
-            )
-        )
+        return not user_can_edit_responses(user, self.package)
 
     @transaction.atomic
     def save_responses(self, responses, user, complete_review=False):

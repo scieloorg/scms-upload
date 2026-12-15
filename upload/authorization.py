@@ -41,6 +41,13 @@ def user_can_decide_package(user, package):
 
 
 
+def user_can_edit_responses(user, package):
+    if not user_can_act_on_package(user, "change_xmlerrorreport", package):
+        return False
+    return user.is_superuser or user.pk in (package.creator_id, package.assignee_id)
+
+
+
 def user_can_submit_responses(user, package):
     return user_can_act_on_package(user, FINISH_DEPOSIT, package) and (
         user.is_superuser or package.creator_id == user.pk
