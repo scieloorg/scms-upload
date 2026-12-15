@@ -1,9 +1,14 @@
-from team.permissions import has_global_team_management_permission
+from team.permissions import (
+    COLLECTION_SCOPE,
+    get_model_permission_code,
+    get_permission_scope_codes,
+    has_global_team_management_permission,
+)
 from team.policies.scopes import (
     get_user_scope_ids,
     scope_related_records,
 )
-from team.querysets import get_collection_ids_for_journals
+from team.querysets import get_active_institution_ids, get_collection_ids_for_journals
 
 
 def scope_collection_records(
@@ -45,6 +50,28 @@ def scope_collection_records(
         permission=permission,
         journal_field=journal_field,
     )
+
+
+
+def get_editable_collections(user, queryset, model, action):
+    """
+    Retorna as coleções acessíveis para a ação e indica se o acesso foi
+    limitado aos vínculos ativos do usuário.
+    """
+    if (
+        not user
+        or user.is_superuser
+        or has_global_site_configuration_scope(user, model)
+    ):
+        return queryset, False
+
+    permission = get_model_permission_code(model, action)
+    if COLLECTION_SCOPE not in get_permission_scope_codes(user, permission):
+        return queryset.none(), False
+
+    ids = get_active_institution_ids("team.CollectionMembership", user)
+
+    return queryset.filter(pk__in=ids), True
 
 
 
