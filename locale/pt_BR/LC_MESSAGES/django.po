@@ -5658,3 +5658,7 @@ msgstr "No XML"
 
 msgid "In the catalog"
 msgstr "No catálogo"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "No catálogo %(field)s é:"

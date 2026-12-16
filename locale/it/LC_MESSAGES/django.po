@@ -5682,3 +5682,7 @@ msgstr "Nell’XML"
 
 msgid "In the catalog"
 msgstr "Nel catalogo"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "Nel catalogo %(field)s è:"

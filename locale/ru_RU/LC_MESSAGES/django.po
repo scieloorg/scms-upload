@@ -5655,3 +5655,7 @@ msgstr "В XML"
 
 msgid "In the catalog"
 msgstr "В каталоге"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "В каталоге %(field)s:"

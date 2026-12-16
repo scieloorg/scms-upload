@@ -5670,3 +5670,7 @@ msgstr "In die XML"
 
 msgid "In the catalog"
 msgstr "In die katalogus"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "In die katalogus is %(field)s:"
