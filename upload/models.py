@@ -1206,7 +1206,7 @@ class Package(CommonControlField, ClusterableModel):
     def is_error_review_finished(self):
         if not self.pk:
             return False
-        findings = xml_review_findings(self.pk)
+        findings = flow_checks.reviewable_xml_findings(xml_review_findings(self.pk))
         return findings.exists() and not flow_checks.pending_xml_review_findings(
             findings
         ).exists()
@@ -1516,7 +1516,10 @@ class Package(CommonControlField, ClusterableModel):
         if self.xml_review_closed_for_resubmission:
             return False
         if self.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS:
-            return True
+            findings = xml_review_findings(self.pk)
+            return (
+                flow_checks.reviewable_xml_findings(findings).exists() or not findings.exists()
+            )
         return (
             self.status in PUBLICATION_STATES_ALLOWING_RESUBMISSION
             and self.has_declared_xml_corrections
@@ -1525,10 +1528,7 @@ class Package(CommonControlField, ClusterableModel):
     @transaction.atomic
     def finish_deposit(self, task_upload_workflow_publish_article):
         self.refresh_from_db(from_queryset=Package.objects.select_for_update())
-        if self.xml_review_closed_for_resubmission or self.status not in (
-            choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
-            *PUBLICATION_STATES_ALLOWING_RESUBMISSION,
-        ):
+        if not self.can_finish_deposit:
             return False
 
         if self.has_declared_xml_corrections:

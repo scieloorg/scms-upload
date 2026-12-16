@@ -30,6 +30,7 @@ from upload.flow_checks.validation_check import (  # noqa: F401
     has_validation_results,
     has_blocking_errors,
     pending_xml_review_findings,
+    reviewable_xml_findings,
     findings_marked_for_correction,
     is_editorial_pending,
     is_automatic_publication_rule,

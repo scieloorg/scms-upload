@@ -221,6 +221,8 @@ VALIDATION_CATEGORY = (
 
 # Model ValidationResult, Field status
 CATALOG_EXPECTED_VALUE_SOURCE = "catalog"
+JOURNAL_METADATA_REPORT_TITLE = "XML Error Report: journal-meta"
+
 REPORT_CREATION_NONE = ""
 REPORT_CREATION_WIP = "doing"
 REPORT_CREATION_DONE = "done"
