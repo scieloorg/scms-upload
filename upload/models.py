@@ -2720,6 +2720,13 @@ class XMLError(BaseXMLValidationResult, ClusterableModel):
             ),
         ]
 
+    @property
+    def is_catalog_comparison(self):
+        return (
+            isinstance(self.data, dict)
+            and self.data.get("expected_value_source") == choices.CATALOG_EXPECTED_VALUE_SOURCE
+        )
+
     @classmethod
     def get_numbers(cls, package, report=None):
         # ER_REACTION_FIX = "to-fix"

@@ -65,7 +65,11 @@
     {% if is_xml_errors %}
         {% if result.data.expected_value_source == "catalog" %}
             {% trans "In the XML" as found_label %}
-            {% trans "In the catalog" as expected_label %}
+            {% if finding.catalog_field %}
+                {% blocktrans with field=finding.catalog_field asvar expected_label %}In the catalog {{ field }} is:{% endblocktrans %}
+            {% else %}
+                {% trans "In the catalog" as expected_label %}
+            {% endif %}
         {% else %}
             {% trans "Found value" as found_label %}
             {% trans "Expected value" as expected_label %}

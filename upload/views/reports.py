@@ -158,14 +158,19 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
             details = data.get("data")
             details = details if isinstance(details, dict) else {}
             location = [details.get("contrib_full_name"), data.get("parent_lang")]
+            catalog_field = ""
+            if isinstance(result, XMLError) and result.is_catalog_comparison:
+                field = data.get("sub_item") or data.get("item") or result.attribute or ""
+                catalog_field = field.rsplit("/", 1)[-1].replace("-", "_")
             if isinstance(result, BaseXMLValidationResult):
-                location.extend((result.parent_id, result.attribute))
+                location.extend((result.parent_id, catalog_field or result.attribute))
 
             assets = result.data if isinstance(result.data, list) else []
             results.append(
                 {
                     "result": result,
                     "response_field": form[f"reaction_{result.pk}"] if form else None,
+                    "catalog_field": catalog_field,
                     "reference": details.get("ref_id"),
                     # marca de abertura do elemento com problema (packtools >= 4.19.0)
                     "element": data.get("xml"),

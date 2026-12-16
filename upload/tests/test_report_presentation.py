@@ -18,6 +18,7 @@ def test_catalog_comparison_identifies_both_values_in_report(
         XMLError,
         status=choices.VALIDATION_RESULT_BLOCKING,
         data={"expected_value_source": "catalog"},
+        attribute="publisher/publisher-name",
         got_value="XML publisher",
         expected_value="Registered publisher",
     )
@@ -29,7 +30,7 @@ def test_catalog_comparison_identifies_both_values_in_report(
     )
 
     html = response.content.decode()
-    for value in ("In the XML", "In the catalog", "Registered publisher", "XML publisher"):
+    for value in ("In the XML", "In the catalog publisher_name is:", "Registered publisher", "XML publisher"):
         assert value in html
     assert "Found value" in html and "Expected value" in html
 
