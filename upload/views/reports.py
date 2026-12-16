@@ -13,6 +13,7 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.admin.widgets import Button
 
 from core.users.permission_policies import TeamScopedEditView
+from upload import flow_checks
 from upload.admin_buttons import (
     get_document_downloads,
     get_document_sections,
@@ -30,7 +31,7 @@ from upload.models import (
 )
 from upload.permission_policies import UploadModelPermissionPolicy
 from upload.permissions import FINISH_DEPOSIT
-from upload.querysets import get_scoped_package_queryset
+from upload.querysets import get_scoped_package_queryset, xml_review_findings
 from upload.tasks import task_upload_workflow_publish_article
 
 
@@ -78,13 +79,13 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
                 status=self.status_filter
             )
 
-        self.reaction_filter = request.GET.get("reaction", "")
-        if isinstance(self.report, XMLErrorReport) and self.reaction_filter in dict(
-            choices.ERROR_REACTION
-        ):
-            self.filtered_results = self.filtered_results.filter(
-                reaction=self.reaction_filter
-            )
+        self.reaction_filter = ""
+        if isinstance(self.report, XMLErrorReport) and not self.report.producer_response_not_required:
+            self.reaction_filter = request.GET.get("reaction", "")
+            if self.reaction_filter in dict(choices.ERROR_REACTION):
+                self.filtered_results = flow_checks.reviewable_xml_findings(
+                    self.filtered_results
+                ).filter(reaction=self.reaction_filter)
 
         self.page = Paginator(self.filtered_results, self.results_per_page).get_page(
             request.GET.get("p", request.GET.get("page"))
@@ -148,8 +149,11 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
             query.pop("reaction", None)
             query.pop("p", None)
         else:
+            reviewable = flow_checks.reviewable_xml_findings(
+                xml_review_findings(self.report.package_id)
+            )
             reports = self.report.package.xml_error_report.filter(
-                creation=choices.REPORT_CREATION_DONE
+                pk__in=reviewable.values("report_id")
             ).order_by("created", "pk")
             for report in reports:
                 if (report.created, report.pk) > (self.report.created, self.report.pk):

@@ -53,7 +53,7 @@
                     </select>
                 </label>
 
-                {% if is_xml_errors %}
+                {% if is_xml_errors and not report.producer_response_not_required %}
                     <label for="report-reaction">{% trans "Response" %}
                         <select id="report-reaction" name="reaction">
                             <option value="">{% trans "All" %}</option>
