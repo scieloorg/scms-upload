@@ -107,7 +107,7 @@
         </details>
     </div>
 
-    {% if is_xml_errors and not report_in_progress %}
+    {% if is_xml_errors and not report_in_progress and not result.is_catalog_comparison and not report.is_journal_metadata %}
         <div class="report-response">
             {% if finding.response_field %}
                 <label for="{{ finding.response_field.id_for_label }}">{{ finding.response_field.label }}</label>
