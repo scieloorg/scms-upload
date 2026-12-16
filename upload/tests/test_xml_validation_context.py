@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -10,6 +10,8 @@ from packtools.sps.validation.xml_validator_rules import get_default_rules
 from collection.models import Language
 from issue.models import Issue
 from journal.models import Journal, JournalSection
+from upload import choices
+from upload.models import Package
 from upload.validation.xml_data_checker import XMLDataChecker
 
 
@@ -106,3 +108,23 @@ def test_packtools_checks_issue_and_section_against_registered_journal(registere
     assert not checker_without_license.expected_value_is_from_catalog(
         "permissions", unchecked
     )
+
+
+def test_catalog_divergence_blocks_publication(report_scope):
+    package = report_scope.package_1
+    package.journal.license_code = "BY"
+    document = Mock(xmltree=etree.Element("article"), xmlpre="")
+    with patch.object(Package, "xml_with_pre", document):
+        checker = XMLDataChecker(package, package.journal, None)
+
+    finding = checker._handle_result(
+        "permissions", {"response": "WARNING", "title": "license code"}, 0
+    )
+    package.calculate_validation_numbers()
+    assert finding.status == choices.VALIDATION_RESULT_BLOCKING
+    assert finding.reaction is None
+    assert package.blocking_errors == 1
+
+    publish = Mock()
+    package.publish(package.creator, publish, website_kind="PUBLIC", api_data={})
+    publish.assert_not_called()

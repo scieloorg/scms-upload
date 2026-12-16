@@ -157,7 +157,11 @@ class XMLDataChecker:
             else:
                 report = self.create_error_report(group or "")
                 if self.expected_value_is_from_catalog(group, result):
-                    result = {**result, "expected_value_source": "catalog"}
+                    status_ = choices.VALIDATION_RESULT_BLOCKING
+                    result = {
+                        **result,
+                        "expected_value_source": choices.CATALOG_EXPECTED_VALUE_SOURCE,
+                    }
 
             validation_result = report.ValidationResultClass(
                 report=report,
@@ -181,7 +185,9 @@ class XMLDataChecker:
                 validation_result.advice = result.get("advice")
                 validation_result.expected_value = result.get("expected_value")
                 validation_result.got_value = result.get("got_value")
-                validation_result.reaction = choices.ER_REACTION_FIX
+                validation_result.reaction = (
+                    None if validation_result.is_catalog_comparison else choices.ER_REACTION_FIX
+                )
 
             validation_result.save()
             return validation_result
