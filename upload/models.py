@@ -1039,8 +1039,21 @@ class Package(CommonControlField, ClusterableModel):
                 - pkg_numbers.get("total_info", 0)
             ),
         }
-        self.blocking_errors = pkg_numbers["total_blocking"]
+        self.blocking_errors = pkg_numbers["total_blocking"] + xml_numbers["total_blocking"]
         self.save()
+
+    @property
+    def blocking_validation_messages(self):
+        if self.pk is None:
+            return []
+
+        return [
+            message
+            for model in (PkgValidationResult, XMLError)
+            for message in model.objects.filter(
+                report__package=self, status=choices.VALIDATION_RESULT_BLOCKING
+            ).values_list("message", flat=True)
+        ]
 
     def get_collections(self):
         """
@@ -1636,6 +1649,8 @@ class Package(CommonControlField, ClusterableModel):
             elif flow_checks.is_decision_to_publish(self.qa_decision):
                 if not self.is_validation_finished:
                     raise ValidationError(_("Package validation has not finished."))
+                if flow_checks.has_blocking_errors(self):
+                    raise ValidationError(self.blocking_validation_messages or [_("Blocking errors")])
 
                 qa = self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
                 public_collections = None
@@ -1944,11 +1959,7 @@ class Package(CommonControlField, ClusterableModel):
             websites: sites de pelo menos uma coleção
             collections: sites por acrônimo da coleção
         """
-        blocking_errors = []
-        for item in PkgValidationResult.objects.filter(
-            report__package=self, status=choices.VALIDATION_RESULT_BLOCKING
-        ).iterator():
-            blocking_errors.append(item.message)
+        blocking_errors = self.blocking_validation_messages
 
         if items is None:
             items, collection_errors = self.get_packages_in_collections()
@@ -2173,6 +2184,9 @@ class Package(CommonControlField, ClusterableModel):
             (PackageInCollection)
         """
         # manter a compatibilidade com ArticleProc
+        if flow_checks.has_blocking_errors(self):
+            return {"error_message": str(_("Blocking errors"))}
+
         operation = None
         response = {}
         detail = {}

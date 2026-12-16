@@ -446,12 +446,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "package_id": self.object.pk,
             "category": self.object.category,
             "pkg_zip_name": self.object.pkg_zip.name if self.object.pkg_zip_id else "",
-            "blocking_errors": list(
-                PkgValidationResult.objects.filter(
-                    report__package=self.object,
-                    status=choices.VALIDATION_RESULT_BLOCKING,
-                ).values_list("message", flat=True)
-            ),
+            "blocking_errors": self.object.blocking_validation_messages,
             "website_urls": {
                 website["label"]: website["url"]
                 for website in get_package_website_links(self.object)
