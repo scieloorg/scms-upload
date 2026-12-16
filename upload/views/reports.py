@@ -89,6 +89,20 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
         self.page = Paginator(self.filtered_results, self.results_per_page).get_page(
             request.GET.get("p", request.GET.get("page"))
         )
+        self.response_results = [
+            result
+            for result in self.page.object_list
+            if isinstance(result, XMLError) and not result.is_catalog_comparison
+        ]
+
+        self.allow_completion = (
+            self.can_respond
+            and not self.page.has_next()
+            and not self.status_filter
+            and not self.reaction_filter
+            and not self.report.xml_producer_ack
+        )
+        self.can_respond = self.can_respond and bool(self.response_results or self.allow_completion)
 
         return super().dispatch(request, *args, **kwargs)
 
@@ -116,13 +130,8 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
     def get_form(self, data=None):
         return ReportResponsesForm(
             data=data,
-            results=self.page.object_list,
-            allow_completion=(
-                not self.page.has_next()
-                and not self.status_filter
-                and not self.reaction_filter
-                and not self.report.xml_producer_ack
-            ),
+            results=self.response_results,
+            allow_completion=self.allow_completion,
         )
 
     def get_next_review_url(self, next_result_pk=None):
@@ -169,7 +178,11 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
             results.append(
                 {
                     "result": result,
-                    "response_field": form[f"reaction_{result.pk}"] if form else None,
+                    "response_field": (
+                        form[f"reaction_{result.pk}"]
+                        if form and f"reaction_{result.pk}" in form.fields
+                        else None
+                    ),
                     "catalog_field": catalog_field,
                     "reference": details.get("ref_id"),
                     # marca de abertura do elemento com problema (packtools >= 4.19.0)
@@ -252,7 +265,7 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
             return self.render_to_response(self.get_context_data(form=form), status=400)
         responses = {
             result.pk: form.cleaned_data[f"reaction_{result.pk}"]
-            for result in self.page.object_list
+            for result in self.response_results
         }
         # Compute before saving: changing reactions can move pagination boundaries.
         next_result_pk = None
