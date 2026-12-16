@@ -25,6 +25,9 @@ def test_mixed_report_accepts_only_responses_to_reviewable_findings(
     form = client.get(url).context["form"]
     assert f"reaction_{warning.pk}" in form.fields
     assert f"reaction_{catalog.pk}" not in form.fields
+    with pytest.raises(ValidationError) as error:
+        report.save_responses({catalog.pk: choices.ER_REACTION_FIX}, report_scope.company_user)
+    assert error.value.code == "report_changed"
 
 
 def test_responses_only_save_the_filtered_page(

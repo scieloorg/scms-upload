@@ -344,7 +344,8 @@ class ValidationReportEditView(XMLInfoReportEditView):
 class XMLErrorReportEditView(XMLInfoReportEditView):
     def get_object(self, queryset=None):
         report = super().get_object(queryset)
-        if report.is_review_read_only_for(self.request.user):
+        # A edição inline não aplica as restrições por apontamento do relatório.
+        if report.is_review_read_only_for(self.request.user) or report.catalog_findings.exists():
             raise PermissionDenied
         return report
 

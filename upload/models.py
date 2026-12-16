@@ -3202,7 +3202,9 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
             raise PermissionDenied
 
         results = list(
-            report.validation_results.select_for_update().filter(pk__in=responses)
+            flow_checks.reviewable_xml_findings(report.validation_results)
+            .select_for_update()
+            .filter(pk__in=responses)
         )
         if {result.pk for result in results} != set(responses):
             raise ValidationError(
