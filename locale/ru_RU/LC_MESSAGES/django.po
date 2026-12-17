@@ -5658,3 +5658,15 @@ msgstr "Для повторной публикации с критическим
 
 msgid "No pending collection covered by the exceptional approval can be retried."
 msgstr "Повторная попытка недоступна ни для одной ожидающей коллекции, охваченной исключительным одобрением."
+
+msgid "Reason for exceptional approval"
+msgstr "Причина исключительного одобрения"
+
+msgid "Confirmed false positive"
+msgstr "Подтверждённое ложное срабатывание"
+
+msgid "Urgent publication with correction pending"
+msgstr "Срочная публикация с отложенным исправлением"
+
+msgid "Publication authorized while the discrepancy is investigated"
+msgstr "Публикация разрешена на время проверки расхождения"

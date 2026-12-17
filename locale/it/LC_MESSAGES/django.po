@@ -5685,3 +5685,15 @@ msgstr "Per riprovare a pubblicare con errori critici occorre un’approvazione 
 
 msgid "No pending collection covered by the exceptional approval can be retried."
 msgstr "Non è possibile riprovare la pubblicazione in alcuna collezione in sospeso coperta dall’approvazione eccezionale."
+
+msgid "Reason for exceptional approval"
+msgstr "Motivo dell’approvazione eccezionale"
+
+msgid "Confirmed false positive"
+msgstr "Falso positivo confermato"
+
+msgid "Urgent publication with correction pending"
+msgstr "Pubblicazione urgente con correzione in sospeso"
+
+msgid "Publication authorized while the discrepancy is investigated"
+msgstr "Pubblicazione autorizzata durante la verifica della discrepanza"
