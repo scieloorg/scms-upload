@@ -5664,3 +5664,6 @@ msgstr "Hierdie verslag benodig nie meer 'n antwoord vir hierdie weergawe nie. D
 
 msgid "Reports still pending will not require a response for this version."
 msgstr "Verslae wat nog oop is, hoef nie vir hierdie weergawe beantwoord te word nie."
+
+msgid "Resolve the blocking errors before retrying publication."
+msgstr "Los die blokkerende foute op voordat jy weer probeer publiseer."

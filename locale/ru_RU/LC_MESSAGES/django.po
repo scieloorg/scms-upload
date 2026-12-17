@@ -5649,3 +5649,6 @@ msgstr "Для этой версии ответ на отчёт больше н�
 
 msgid "Reports still pending will not require a response for this version."
 msgstr "Для этой версии не нужно отвечать на оставшиеся отчёты."
+
+msgid "Resolve the blocking errors before retrying publication."
+msgstr "Устраните блокирующие ошибки перед повторной попыткой публикации."

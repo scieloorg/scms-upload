@@ -5676,3 +5676,6 @@ msgstr "Per questa versione non è più necessario rispondere a questo rapporto.
 
 msgid "Reports still pending will not require a response for this version."
 msgstr "Per questa versione non sarà necessario rispondere ai rapporti ancora in sospeso."
+
+msgid "Resolve the blocking errors before retrying publication."
+msgstr "Correggere gli errori bloccanti prima di riprovare a pubblicare."
