@@ -119,6 +119,12 @@ class RequestDocumentChangeForm(forms.Form):
 
 
 class PackageDecisionForm(CoreAdminModelForm):
+    critical_approval_reason = forms.ChoiceField(
+        label=_("Reason for exceptional approval"),
+        choices=(("", "---------"), *choices.CRITICAL_APPROVAL_REASONS),
+        required=False,
+    )
+
     correction_assignee = forms.ModelChoiceField(
         queryset=get_user_model().objects.none(),
         label=_("Responsible for corrections"),
@@ -161,6 +167,9 @@ class PackageDecisionForm(CoreAdminModelForm):
         self.fields["qa_comment"].help_text = _(
             "Describe the corrections needed or justify the publication decision."
         )
+
+        if not self.instance.critical_errors:
+            self.fields.pop("critical_approval_reason")
 
         linked_queryset = self.fields["linked"].queryset
 
@@ -251,6 +260,13 @@ class PackageDecisionForm(CoreAdminModelForm):
 
         if not decision:
             self.add_error("qa_decision", _("Choose an action for this document"))
+
+        if flow_checks.is_production_approval_with_critical_errors(
+            decision, self.instance.critical_errors
+        ) and not cleaned_data.get("critical_approval_reason"):
+            field = self.fields["critical_approval_reason"]
+            if "critical_approval_reason" not in self.errors:
+                self.add_error("critical_approval_reason", field.error_messages["required"])
 
         if flow_checks.requires_decision_justification(
             decision, self.instance.critical_errors
