@@ -161,6 +161,10 @@ def test_critical_approval_requires_justification(package, collections):
     package.critical_errors = 1
     package.save()
     rules = _rules(collections, scl=choices.MANUAL_PUBLICATION)
+    task = Mock()
+
+    assert not _process_qa_decision(package, collections, rules, task)
+    task.apply_async.assert_not_called()
 
 
 def test_critical_approval_requires_a_public_destination_and_respects_collection_rules(
