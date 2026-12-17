@@ -1410,34 +1410,28 @@ class Package(CommonControlField, ClusterableModel):
         Para pacotes sem erros críticos, inclui as coleções que aceitam o
         pacote e as que já publicaram o artigo.
         """
-        if self.critical_errors:
-            if allow_critical_publication_exception:
-                return self.upload_validator.get_manual_publication_collections(
-                    self, allow_critical_publication_exception=True
-                )
+        if self.critical_errors and not allow_critical_publication_exception:
             return self.get_collections_with_current_critical_approval()
 
-        return merge_collections(
-            self.upload_validator.get_manual_publication_collections(self),
-            self.get_published_collections(),
+        eligible = self.upload_validator.get_manual_publication_collections(
+            self, allow_critical_publication_exception=allow_critical_publication_exception
         )
+        if self.critical_errors:
+            return eligible
+        return merge_collections(eligible, self.get_published_collections())
 
     def get_collections_with_current_critical_approval(self):
-        if self.qa_decision != choices.PACKAGE_STATUS_READY_TO_PUBLISH:
+        if not flow_checks.is_exceptional_publication_decision(
+            self.qa_decision, self.critical_errors
+        ):
             return []
         approval = current_critical_publication_approval(self.pk).first()
         if not approval:
             return []
 
-        approved_acronyms = set(approval.detail["public_collections"])
-        eligible_collections = self.upload_validator.get_manual_publication_collections(
-            self, allow_critical_publication_exception=True
+        return self.upload_validator.get_manual_publication_collections(
+            self, approved_acronyms=set(approval.detail["public_collections"])
         )
-        return [
-            collection
-            for collection in eligible_collections
-            if collection.acron in approved_acronyms
-        ]
 
     def get_public_publication_collections(self):
         """
@@ -3621,15 +3615,22 @@ class CollectionsUploadValidator:
         return collections
 
     def get_manual_publication_collections(
-        self, package, *, allow_critical_publication_exception=False
+        self, package, *, allow_critical_publication_exception=False, approved_acronyms=None
     ):
-        """Coleções cujas regras aceitam a publicação manual do pacote"""
+        """Na retentativa, reavalia somente as coleções da aprovação registrada."""
+        approve_critical_errors = (
+            allow_critical_publication_exception or approved_acronyms is not None
+        )
         return [
             validator.collection
             for validator in self.validators
-            if validator.collection and validator.allows_manual_publication(
-                package,
-                allow_critical_publication_exception=allow_critical_publication_exception,
+            if validator.collection
+            and (
+                approved_acronyms is None
+                or validator.collection.acron in approved_acronyms
+            )
+            and validator.allows_manual_publication(
+                package, allow_critical_publication_exception=approve_critical_errors
             )
         ]
 
