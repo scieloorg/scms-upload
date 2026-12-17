@@ -965,8 +965,6 @@ class Package(CommonControlField, ClusterableModel):
             return
 
         self.calculate_validation_numbers()
-        if self.critical_errors:
-            self.xml_review_closed_for_resubmission = True
         self.evaluate_validation_numbers(blocking_error_status)
         self.process_system_decision(task_upload_workflow_publish_article)
 
