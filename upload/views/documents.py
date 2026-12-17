@@ -307,6 +307,9 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "is_change_request": event.name == "request_article_change",
             "is_delegation": is_delegation,
             "previous_assignee": detail.get("previous_assignee"),
+            "critical_approval_reason": dict(choices.CRITICAL_APPROVAL_REASONS).get(
+                detail.get("critical_approval_reason")
+            ),
             "comment": detail.get("comment"),
             "assignee": detail.get("assignee"),
             "label": label,
