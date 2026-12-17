@@ -5638,3 +5638,15 @@ msgstr "Retrying publication with critical errors requires a valid exceptional a
 
 msgid "No pending collection covered by the exceptional approval can be retried."
 msgstr "No pending collection covered by the exceptional approval can be retried."
+
+msgid "Reason for exceptional approval"
+msgstr "Reason for exceptional approval"
+
+msgid "Confirmed false positive"
+msgstr "Confirmed false positive"
+
+msgid "Urgent publication with correction pending"
+msgstr "Urgent publication with correction pending"
+
+msgid "Publication authorized while the discrepancy is investigated"
+msgstr "Publication authorized while the discrepancy is investigated"
