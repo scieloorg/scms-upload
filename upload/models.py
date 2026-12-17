@@ -1421,7 +1421,7 @@ class Package(CommonControlField, ClusterableModel):
         return merge_collections(eligible, self.get_published_collections())
 
     def get_collections_with_current_critical_approval(self):
-        if not flow_checks.is_exceptional_publication_decision(
+        if not flow_checks.is_production_approval_with_critical_errors(
             self.qa_decision, self.critical_errors
         ):
             return []
@@ -1677,8 +1677,10 @@ class Package(CommonControlField, ClusterableModel):
 
                 qa = self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
                 public_collections = None
-                is_exceptional_approval = flow_checks.is_exceptional_publication_decision(
-                    self.qa_decision, self.critical_errors
+                is_exceptional_approval = (
+                    flow_checks.is_production_approval_with_critical_errors(
+                        qa_decision, self.critical_errors
+                    )
                 )
                 if is_exceptional_approval:
                     self.validate_exceptional_publication_decision(user)

@@ -66,12 +66,12 @@ def requires_correction_for_critical_errors(validator, package):
     )
 
 
-def is_exceptional_publication_decision(decision, critical_errors):
+def is_production_approval_with_critical_errors(decision, critical_errors):
     return decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH and bool(critical_errors)
 
 
 def requires_decision_justification(decision, critical_errors):
-    return requires_correction(decision) or is_exceptional_publication_decision(
+    return requires_correction(decision) or is_production_approval_with_critical_errors(
         decision, critical_errors
     )
 
