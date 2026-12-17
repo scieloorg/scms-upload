@@ -5652,3 +5652,9 @@ msgstr "Для этой версии не нужно отвечать на ос�
 
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Устраните блокирующие ошибки перед повторной попыткой публикации."
+
+msgid "Retrying publication with critical errors requires a valid exceptional approval for an eligible collection."
+msgstr "Для повторной публикации с критическими ошибками требуется действующее исключительное одобрение для подходящей коллекции."
+
+msgid "No pending collection covered by the exceptional approval can be retried."
+msgstr "Повторная попытка недоступна ни для одной ожидающей коллекции, охваченной исключительным одобрением."

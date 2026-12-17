@@ -5661,3 +5661,9 @@ msgstr "Não será necessário responder aos relatórios ainda pendentes nesta v
 
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Resolva os erros bloqueantes antes de tentar publicar novamente."
+
+msgid "Retrying publication with critical errors requires a valid exceptional approval for an eligible collection."
+msgstr "Para tentar publicar novamente com erros críticos, é necessária uma aprovação excecional válida para uma coleção elegível."
+
+msgid "No pending collection covered by the exceptional approval can be retried."
+msgstr "Nenhuma coleção pendente abrangida pela aprovação excecional pode receber uma nova tentativa."

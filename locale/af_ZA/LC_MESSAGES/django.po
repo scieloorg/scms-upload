@@ -5667,3 +5667,9 @@ msgstr "Verslae wat nog oop is, hoef nie vir hierdie weergawe beantwoord te word
 
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Los die blokkerende foute op voordat jy weer probeer publiseer."
+
+msgid "Retrying publication with critical errors requires a valid exceptional approval for an eligible collection."
+msgstr "Om publikasie met kritieke foute te herhaal, is geldige uitsonderlike goedkeuring vir ’n kwalifiserende versameling nodig."
+
+msgid "No pending collection covered by the exceptional approval can be retried."
+msgstr "Geen hangende versameling wat deur die uitsonderlike goedkeuring gedek word, kan weer probeer word nie."

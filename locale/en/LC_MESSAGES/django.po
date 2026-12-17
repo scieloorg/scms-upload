@@ -5632,3 +5632,9 @@ msgstr "Reports still pending will not require a response for this version."
 
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Resolve the blocking errors before retrying publication."
+
+msgid "Retrying publication with critical errors requires a valid exceptional approval for an eligible collection."
+msgstr "Retrying publication with critical errors requires a valid exceptional approval for an eligible collection."
+
+msgid "No pending collection covered by the exceptional approval can be retried."
+msgstr "No pending collection covered by the exceptional approval can be retried."
