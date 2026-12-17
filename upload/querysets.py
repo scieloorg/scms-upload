@@ -104,12 +104,12 @@ def current_critical_publication_approval(package_id):
     decisions = apps.get_model("upload", "UploadProcResult").objects.filter(
         name="process_qa_decision", completed=True
     )
-    later_decisions = decisions.filter(proc_id=OuterRef("proc_id"), pk__gt=OuterRef("pk"))
-    return decisions.filter(
-        ~Exists(later_decisions),
-        proc_id=package_id,
-        detail__critical_publication_approved=True,
+    later_completed_decisions = decisions.filter(
+        proc_id=OuterRef("proc_id"), pk__gt=OuterRef("pk")
     )
+    return decisions.filter(
+        proc_id=package_id, detail__critical_publication_approved=True
+    ).exclude(Exists(later_completed_decisions))
 
 
 def with_document_work_status(queryset):
