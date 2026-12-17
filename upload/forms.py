@@ -168,9 +168,6 @@ class PackageDecisionForm(CoreAdminModelForm):
             "Describe the corrections needed or justify the publication decision."
         )
 
-        if not self.instance.critical_errors:
-            self.fields.pop("critical_approval_reason")
-
         linked_queryset = self.fields["linked"].queryset
 
         if not self.for_user.is_superuser:
@@ -213,6 +210,15 @@ class PackageDecisionForm(CoreAdminModelForm):
             if self.is_bound
             else self.initial.get("qa_decision")
         )
+
+        if self.instance.critical_errors:
+            self.fields["critical_approval_reason"].required = (
+                flow_checks.is_production_approval_with_critical_errors(
+                    decision, self.instance.critical_errors
+                )
+            )
+        else:
+            self.fields.pop("critical_approval_reason")
 
         if not self.for_user.is_superuser and decision in (
             choices.PACKAGE_STATUS_READY_TO_PREVIEW,
@@ -260,13 +266,6 @@ class PackageDecisionForm(CoreAdminModelForm):
 
         if not decision:
             self.add_error("qa_decision", _("Choose an action for this document"))
-
-        if flow_checks.is_production_approval_with_critical_errors(
-            decision, self.instance.critical_errors
-        ) and not cleaned_data.get("critical_approval_reason"):
-            field = self.fields["critical_approval_reason"]
-            if "critical_approval_reason" not in self.errors:
-                self.add_error("critical_approval_reason", field.error_messages["required"])
 
         if flow_checks.requires_decision_justification(
             decision, self.instance.critical_errors
