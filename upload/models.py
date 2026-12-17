@@ -3509,12 +3509,10 @@ class UploadValidator(CommonControlField):
             return False
         if flow_checks.has_blocking_errors(package):
             return False
-        if flow_checks.requires_correction(self.get_pos_validation_status(package)):
-            if not (
-                allow_critical_publication_exception
-                and flow_checks.permits_exception_to_critical_correction(self, package)
-            ):
-                return False
+        if flow_checks.requires_manual_publication_correction(
+            self, package, allow_critical_publication_exception
+        ):
+            return False
         return self.is_acceptable_package(package)
 
     def get_pos_validation_status(self, package, blocking_error_status=None):

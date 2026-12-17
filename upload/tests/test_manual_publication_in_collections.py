@@ -203,6 +203,22 @@ def test_critical_approval_requires_a_public_destination_and_respects_collection
     assert package.xml_review_is_closed
 
 
+@pytest.mark.parametrize("blocking_errors", [0, 1])
+def test_strict_collection_can_approve_critical_errors(
+    package, collections, blocking_errors
+):
+    package.critical_errors = 1
+    package.blocking_errors = blocking_errors
+    package.xml_errors_percentage = 0
+    package.qa_comment = "Exceptional approval"
+    package.save()
+    rules = _rules(collections, scl=choices.STRICT_AUTO_PUBLICATION)
+    task = Mock()
+
+    assert _process_qa_decision(package, collections, rules, task) is (not blocking_errors)
+    assert task.apply_async.called is (not blocking_errors)
+
+
 def test_correction_invalidates_previous_critical_approval(package, collections):
     package.critical_errors = 1
     package.qa_comment = "Exceptional approval"
