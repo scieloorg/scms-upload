@@ -1,4 +1,5 @@
 import unittest
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import Mock, PropertyMock, patch
 
@@ -16,6 +17,17 @@ from upload.controller import (
     UploadJournalDataChecker,
     _check_xml_and_registered_data_compatibility,
 )
+
+ISSUE_PID = "1234-567820240001"
+
+
+def register_from_core(case, *args, **kwargs):
+    """Simula o core: grava o registro e, no fascículo, vincula o IssueProc com PID."""
+    case.record.save()
+    if case.key == "issue":
+        case.proc.issue = case.record
+        case.proc.pid = ISSUE_PID
+        case.proc.save()
 
 
 @pytest.fixture(params=["journal", "issue"])
@@ -54,7 +66,7 @@ def checker_case(request, db, django_user_model):
             number="1",
         )
         proc = IssueProc.objects.create(
-            creator=user, journal_proc=journal_proc, issue=record
+            creator=user, journal_proc=journal_proc, issue=record, pid=ISSUE_PID
         )
         checker = UploadIssueDataChecker(journal, "2024", "10", None, "1", user)
         fetch_path = "proc.source_core_api.fetch_and_create_issues"
@@ -95,12 +107,11 @@ def test_missing_registration_is_received_from_core(checker_case):
     case = checker_case
     type(case.record).objects.filter(pk=case.record.pk).delete()
 
-    def register(*args, **kwargs):
-        case.record.save()
-
     response = {}
 
-    with patch(case.fetch_path, side_effect=register) as fetch:
+    with patch(
+        case.fetch_path, side_effect=partial(register_from_core, case)
+    ) as fetch:
         case.checker.check(response)
 
     assert response[case.key] == case.record
@@ -112,7 +123,9 @@ def test_registration_without_proc_is_refreshed_before_acceptance(checker_case):
     case.proc.delete()
     response = {}
 
-    with patch(case.fetch_path) as fetch:
+    with patch(
+        case.fetch_path, side_effect=partial(register_from_core, case)
+    ) as fetch:
         case.checker.check(response)
 
     assert response[case.key] == case.record
@@ -149,12 +162,9 @@ def test_refresh_recovers_after_core_communication_failure(checker_case):
 
     assert failed["core_communication_error"] is True
 
-    def register(*args, **kwargs):
-        case.record.save()
-
     recovered = {}
 
-    with patch(case.fetch_path, side_effect=register):
+    with patch(case.fetch_path, side_effect=partial(register_from_core, case)):
         case.checker.refresh(recovered)
 
     assert recovered[case.key] == case.record
