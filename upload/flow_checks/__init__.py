@@ -37,6 +37,8 @@ from upload.flow_checks.validation_check import (  # noqa: F401
     is_xml_review_closed,
     requires_correction,
     requires_correction_for_critical_errors,
+    is_exceptional_publication_decision,
+    requires_decision_justification,
     permits_exception_to_critical_correction,
     requires_approval_of_all_collections,
     most_favorable_status,

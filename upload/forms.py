@@ -9,7 +9,7 @@ from article.authorization import allowed_article_change_types
 from article.choices import REQUEST_CHANGE_TYPE
 from core.forms import CoreAdminModelForm
 from team.models import CollectionTeamMember, TeamRole
-from upload import choices
+from upload import choices, flow_checks
 from upload.authorization import user_can_act_on_package
 from upload.permissions import PUBLISH_PACKAGE, REQUEST_CORRECTION
 from upload.querysets import (
@@ -252,20 +252,17 @@ class PackageDecisionForm(CoreAdminModelForm):
         if not decision:
             self.add_error("qa_decision", _("Choose an action for this document"))
 
-        if (
-            decision == choices.PACKAGE_STATUS_PENDING_CORRECTION
-            or self.instance.is_exceptional_publication_decision(decision)
-        ):
-            if not (cleaned_data.get("qa_comment") or "").strip():
-                self.add_error(
-                    "qa_comment", _("Justify your decision about the package")
-                )
+        if flow_checks.requires_decision_justification(
+            decision, self.instance.critical_errors
+        ) and not (cleaned_data.get("qa_comment") or "").strip():
+            self.add_error("qa_comment", _("Justify your decision about the package"))
 
-        if decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
-            if not cleaned_data.get("correction_assignee"):
-                self.add_error(
-                    "correction_assignee", _("Choose who will correct the document")
-                )
+        if flow_checks.requires_correction(decision) and not cleaned_data.get(
+            "correction_assignee"
+        ):
+            self.add_error(
+                "correction_assignee", _("Choose who will correct the document")
+            )
 
         return cleaned_data
 

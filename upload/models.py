@@ -1549,12 +1549,6 @@ class Package(CommonControlField, ClusterableModel):
             self.xml_review_closed_for_resubmission, self.critical_errors
         )
 
-    def is_exceptional_publication_decision(self, decision):
-        return (
-            decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH
-            and bool(self.critical_errors)
-        )
-
     @property
     def can_finish_deposit(self):
         if self.xml_review_is_closed:
@@ -1689,8 +1683,8 @@ class Package(CommonControlField, ClusterableModel):
 
                 qa = self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
                 public_collections = None
-                is_exceptional_approval = self.is_exceptional_publication_decision(
-                    self.qa_decision
+                is_exceptional_approval = flow_checks.is_exceptional_publication_decision(
+                    self.qa_decision, self.critical_errors
                 )
                 if is_exceptional_approval:
                     self.validate_exceptional_publication_decision(user)

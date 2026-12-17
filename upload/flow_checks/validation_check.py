@@ -66,6 +66,16 @@ def requires_correction_for_critical_errors(validator, package):
     )
 
 
+def is_exceptional_publication_decision(decision, critical_errors):
+    return decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH and bool(critical_errors)
+
+
+def requires_decision_justification(decision, critical_errors):
+    return requires_correction(decision) or is_exceptional_publication_decision(
+        decision, critical_errors
+    )
+
+
 def permits_exception_to_critical_correction(validator, package):
     """A aprovação excepcional pode dispensar a correção exigida pelos erros críticos."""
     return requires_correction_for_critical_errors(
