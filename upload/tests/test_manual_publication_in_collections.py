@@ -79,7 +79,7 @@ def _prepared(package, collections):
     return items, []
 
 
-def _process_qa_decision(package, collections, rules, task):
+def _process_qa_decision(package, collections, rules, task, reason="correction_pending"):
     with (
         patch.object(
             Package, "upload_validator", new_callable=PropertyMock,
@@ -98,7 +98,9 @@ def _process_qa_decision(package, collections, rules, task):
             return_value=_prepared(package, collections),
         ),
     ):
-        return package.process_qa_decision(package.creator, task)
+        return package.process_qa_decision(
+            package.creator, task, critical_approval_reason=reason
+        )
 
 
 def test_manual_approval_publishes_only_in_collections_whose_rules_accept_it(
@@ -190,13 +192,15 @@ def test_critical_approval_requires_a_public_destination_and_respects_collection
     assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
 
     package.sps_pkg.registered_in_core = True
-    assert _process_qa_decision(package, collections, rules, task)
+    assert not _process_qa_decision(package, collections, rules, task, reason=None)
+    assert _process_qa_decision(package, collections, rules, task, reason="false_positive")
     assert task.apply_async.call_args.kwargs["kwargs"]["collection_websites"] == {
         "psi": [],
         "scl": ["PUBLIC"],
     }
     event = package.upload_proc_result.get(completed=True, name="process_qa_decision")
     assert event.detail["comment"] == package.qa_comment
+    assert event.detail["critical_approval_reason"] == "false_positive"
     assert package.work_status == choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK
     assert package.public_ws_status != choices.PUBLISHED
     assert package.critical_errors == 1

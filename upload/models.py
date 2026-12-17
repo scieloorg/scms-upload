@@ -1642,11 +1642,13 @@ class Package(CommonControlField, ClusterableModel):
                     detail=detail,
                 )
 
-    def validate_exceptional_publication_decision(self, user):
+    def validate_exceptional_publication_decision(self, user, critical_approval_reason):
         if not user_can_act_on_package(user, PUBLISH_PACKAGE, self):
             raise PermissionDenied
         if not (self.qa_comment or "").strip():
             raise ValidationError(_("Justify your decision about the package"))
+        if critical_approval_reason not in dict(choices.CRITICAL_APPROVAL_REASONS):
+            raise ValidationError(_("Reason for exceptional approval"))
 
     def process_qa_decision(
         self,
@@ -1654,6 +1656,8 @@ class Package(CommonControlField, ClusterableModel):
         task_upload_workflow_publish_article=None,
         force_journal_publication=None,
         force_issue_publication=None,
+        *,
+        critical_approval_reason=None,
     ):
         qa_decision = self.qa_decision
         try:
@@ -1683,7 +1687,8 @@ class Package(CommonControlField, ClusterableModel):
                     )
                 )
                 if is_exceptional_approval:
-                    self.validate_exceptional_publication_decision(user)
+                    self.validate_exceptional_publication_decision(user, critical_approval_reason)
+                    detail["critical_approval_reason"] = critical_approval_reason
 
                 if not qa:
                     public_collections = self.get_manual_publication_collections(
