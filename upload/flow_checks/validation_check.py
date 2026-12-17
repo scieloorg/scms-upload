@@ -49,6 +49,10 @@ def is_strict_publication_rule(publication_rule):
     return publication_rule == choices.STRICT_AUTO_PUBLICATION
 
 
+def is_xml_review_closed(closed_for_resubmission, critical_errors):
+    return closed_for_resubmission or bool(critical_errors)
+
+
 def requires_correction(status):
     """O status decidido pela regra da coleção exige a correção do pacote"""
     return status == choices.PACKAGE_STATUS_PENDING_CORRECTION

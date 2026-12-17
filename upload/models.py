@@ -1545,7 +1545,9 @@ class Package(CommonControlField, ClusterableModel):
 
     @property
     def xml_review_is_closed(self):
-        return self.xml_review_closed_for_resubmission or bool(self.critical_errors)
+        return flow_checks.is_xml_review_closed(
+            self.xml_review_closed_for_resubmission, self.critical_errors
+        )
 
     def is_exceptional_publication_decision(self, decision):
         return (
