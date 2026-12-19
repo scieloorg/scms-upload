@@ -1039,8 +1039,21 @@ class Package(CommonControlField, ClusterableModel):
                 - pkg_numbers.get("total_info", 0)
             ),
         }
-        self.blocking_errors = pkg_numbers["total_blocking"]
+        self.blocking_errors = pkg_numbers["total_blocking"] + xml_numbers["total_blocking"]
         self.save()
+
+    @property
+    def blocking_validation_messages(self):
+        if self.pk is None:
+            return []
+
+        return [
+            message
+            for model in (PkgValidationResult, XMLError)
+            for message in model.objects.filter(
+                report__package=self, status=choices.VALIDATION_RESULT_BLOCKING
+            ).values_list("message", flat=True)
+        ]
 
     def get_collections(self):
         """
@@ -1206,7 +1219,7 @@ class Package(CommonControlField, ClusterableModel):
     def is_error_review_finished(self):
         if not self.pk:
             return False
-        findings = xml_review_findings(self.pk)
+        findings = flow_checks.reviewable_xml_findings(xml_review_findings(self.pk))
         return findings.exists() and not flow_checks.pending_xml_review_findings(
             findings
         ).exists()
@@ -1548,7 +1561,10 @@ class Package(CommonControlField, ClusterableModel):
         if self.xml_review_is_closed:
             return False
         if self.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS:
-            return True
+            findings = xml_review_findings(self.pk)
+            return (
+                flow_checks.reviewable_xml_findings(findings).exists() or not findings.exists()
+            )
         return (
             self.status in PUBLICATION_STATES_ALLOWING_RESUBMISSION
             and self.has_declared_xml_corrections
@@ -1557,10 +1573,7 @@ class Package(CommonControlField, ClusterableModel):
     @transaction.atomic
     def finish_deposit(self, task_upload_workflow_publish_article):
         self.refresh_from_db(from_queryset=Package.objects.select_for_update())
-        if self.xml_review_is_closed or self.status not in (
-            choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
-            *PUBLICATION_STATES_ALLOWING_RESUBMISSION,
-        ):
+        if not self.can_finish_deposit:
             return False
 
         if self.has_declared_xml_corrections:
@@ -1678,6 +1691,8 @@ class Package(CommonControlField, ClusterableModel):
             elif flow_checks.is_decision_to_publish(self.qa_decision):
                 if not self.is_validation_finished:
                     raise ValidationError(_("Package validation has not finished."))
+                if flow_checks.has_blocking_errors(self):
+                    raise ValidationError(self.blocking_validation_messages or [_("Blocking errors")])
 
                 qa = self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
                 public_collections = None
@@ -2006,11 +2021,7 @@ class Package(CommonControlField, ClusterableModel):
             websites: sites de pelo menos uma coleção
             collections: sites por acrônimo da coleção
         """
-        blocking_errors = []
-        for item in PkgValidationResult.objects.filter(
-            report__package=self, status=choices.VALIDATION_RESULT_BLOCKING
-        ).iterator():
-            blocking_errors.append(item.message)
+        blocking_errors = self.blocking_validation_messages
 
         if items is None:
             items, collection_errors = self.get_packages_in_collections()
@@ -2235,6 +2246,9 @@ class Package(CommonControlField, ClusterableModel):
             (PackageInCollection)
         """
         # manter a compatibilidade com ArticleProc
+        if flow_checks.has_blocking_errors(self):
+            return {"error_message": str(_("Blocking errors"))}
+
         operation = None
         response = {}
         detail = {}
@@ -2789,6 +2803,13 @@ class XMLError(BaseXMLValidationResult, ClusterableModel):
             ),
         ]
 
+    @property
+    def is_catalog_comparison(self):
+        return (
+            isinstance(self.data, dict)
+            and self.data.get("expected_value_source") == choices.CATALOG_EXPECTED_VALUE_SOURCE
+        )
+
     @classmethod
     def get_numbers(cls, package, report=None):
         # ER_REACTION_FIX = "to-fix"
@@ -3207,8 +3228,29 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
             and self.package.xml_review_is_closed
         )
 
+    @property
+    def is_journal_metadata(self):
+        return self.title == choices.JOURNAL_METADATA_REPORT_TITLE
+
+    @property
+    def catalog_findings(self):
+        return self.validation_results.filter(
+            data__expected_value_source=choices.CATALOG_EXPECTED_VALUE_SOURCE
+        )
+
+    @property
+    def producer_response_not_required(self):
+        return self.is_journal_metadata or (
+            self.catalog_findings.exists()
+            and not flow_checks.reviewable_xml_findings(self.validation_results).exists()
+        )
+
     def is_review_read_only_for(self, user):
-        if not self.package_id or self.package.xml_review_is_closed:
+        if (
+            not self.package_id
+            or self.package.xml_review_is_closed
+            or self.producer_response_not_required
+        ):
             return True
         if XMLError.objects.filter(
             report__package_id=self.package_id, status=choices.VALIDATION_RESULT_CRITICAL
@@ -3247,7 +3289,9 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
             raise PermissionDenied
 
         results = list(
-            report.validation_results.select_for_update().filter(pk__in=responses)
+            flow_checks.reviewable_xml_findings(report.validation_results)
+            .select_for_update()
+            .filter(pk__in=responses)
         )
         if {result.pk for result in results} != set(responses):
             raise ValidationError(

@@ -67,7 +67,7 @@ def is_publication_completed(response):
 
 
 def get_publication_retry(package, *, situations=None):
-    if package.status not in choices.PUBLICATION_RETRY_STATUSES:
+    if package.blocking_errors or package.status not in choices.PUBLICATION_RETRY_STATUSES:
         return None
 
     purpose = (

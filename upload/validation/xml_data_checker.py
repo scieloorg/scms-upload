@@ -9,6 +9,19 @@ from core.utils.reference_index import defer_reference_index_update
 from upload.models import XMLError, XMLErrorReport, XMLInfo, XMLInfoReport, choices
 
 
+CATALOG_FIELDS_BY_VALIDATION = {
+    ("journal-meta", "publisher-name value"): ("publisher_name_list",),
+    ("journal-meta", "abbrev-journal-title value"): ("abbrev_journal_title",),
+    ("journal-meta", "nlm-ta value"): ("nlm_journal_title",),
+    ("journal-meta", "journal-title value"): ("journal_title",),
+    ("journal-meta", "publisher-id value"): ("journal_acron",),
+    ("journal-meta", "ISSN value"): ("issn_epub", "issn_ppub"),
+    ("bibliographic strip", "registered issue"): ("issues",),
+    ("subject", "registered table of contents section"): ("toc_sections",),
+    ("permissions", "license code"): ("license_code",),
+}
+
+
 class XMLDataChecker:
     def __init__(self, package, journal, issue, params=None):
         self.error_report = None
@@ -20,9 +33,9 @@ class XMLDataChecker:
         # linhas contadas desde o início do arquivo (inclui <?xml?> e <!DOCTYPE>):
         # result["line"] e o "Line N:" de result["message"]
         self.xmltree = with_file_lines(package.xml_with_pre)
-        self.params = {}
-        self.params.update(params or {})
-        self.params.update(self.get_journal_params())
+        journal_params = self.get_journal_params()
+        self.catalog_journal_data = journal_params.get("journal_data", {})
+        self.params = {**(params or {}), **journal_params}
 
     def get_journal_params(self):
         try:
@@ -55,6 +68,15 @@ class XMLDataChecker:
             choices.VAL_CAT_XML_CONTENT,
             reset_validations=False,
         )
+
+    def expected_value_is_from_catalog(self, group, result):
+        fields = CATALOG_FIELDS_BY_VALIDATION.get((group, result.get("title")), ())
+        if "toc_sections" in fields:
+            section_rules = self.params.get("article_toc_section_rules") or {}
+            if section_rules.get("toc_sections") or "journal_data" in section_rules:
+                return False
+
+        return any(self.catalog_journal_data.get(field) for field in fields)
 
     def create_error_report(self, report_name):
         return XMLErrorReport.create_or_update(
@@ -134,6 +156,12 @@ class XMLDataChecker:
                 report = self.info_report
             else:
                 report = self.create_error_report(group or "")
+                if self.expected_value_is_from_catalog(group, result):
+                    status_ = choices.VALIDATION_RESULT_BLOCKING
+                    result = {
+                        **result,
+                        "expected_value_source": choices.CATALOG_EXPECTED_VALUE_SOURCE,
+                    }
 
             validation_result = report.ValidationResultClass(
                 report=report,
@@ -157,7 +185,9 @@ class XMLDataChecker:
                 validation_result.advice = result.get("advice")
                 validation_result.expected_value = result.get("expected_value")
                 validation_result.got_value = result.get("got_value")
-                validation_result.reaction = choices.ER_REACTION_FIX
+                validation_result.reaction = (
+                    None if validation_result.is_catalog_comparison else choices.ER_REACTION_FIX
+                )
 
             validation_result.save()
             return validation_result

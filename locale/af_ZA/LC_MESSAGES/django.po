@@ -5665,6 +5665,16 @@ msgstr "Hierdie verslag benodig nie meer 'n antwoord vir hierdie weergawe nie. D
 msgid "Reports still pending will not require a response for this version."
 msgstr "Verslae wat nog oop is, hoef nie vir hierdie weergawe beantwoord te word nie."
 
+msgid "In the XML"
+msgstr "In die XML"
+
+msgid "In the catalog"
+msgstr "In die katalogus"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "In die katalogus is %(field)s:"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Los die blokkerende foute op voordat jy weer probeer publiseer."
 

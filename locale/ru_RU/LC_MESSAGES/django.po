@@ -5650,6 +5650,16 @@ msgstr "Для этой версии ответ на отчёт больше н�
 msgid "Reports still pending will not require a response for this version."
 msgstr "Для этой версии не нужно отвечать на оставшиеся отчёты."
 
+msgid "In the XML"
+msgstr "В XML"
+
+msgid "In the catalog"
+msgstr "В каталоге"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "В каталоге %(field)s:"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Устраните блокирующие ошибки перед повторной попыткой публикации."
 

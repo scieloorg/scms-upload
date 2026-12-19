@@ -3,10 +3,49 @@ from django.template import Context, Template
 from django.urls import reverse
 from django.utils.html import escape
 from django.utils.translation import gettext
+from lxml import html as lxml_html
 
 from article.models import Article, ArticleTitle
 from upload import choices
 from upload.models import PkgValidationResult, ValidationReport, XMLError, XMLErrorReport
+
+
+def test_catalog_comparison_identifies_both_values_in_report(
+    client, report_factory, result_factory
+):
+    report = report_factory(XMLErrorReport)
+    result_factory(
+        report,
+        XMLError,
+        status=choices.VALIDATION_RESULT_BLOCKING,
+        data={"expected_value_source": "catalog"},
+        attribute="publisher/publisher-name",
+        got_value="XML publisher",
+        expected_value="Registered publisher",
+    )
+    warning = result_factory(report, XMLError, status=choices.VALIDATION_RESULT_WARNING)
+    url = reverse("upload:xml_error_report", args=[report.pk])
+
+    response = client.get(
+        url,
+        headers={"Accept-Language": "en"},
+    )
+
+    html = response.content.decode()
+    for value in ("In the XML", "In the catalog publisher_name is:", "Registered publisher", "XML publisher"):
+        assert value in html
+    assert "Found value" in html and "Expected value" in html
+
+    warning.delete()
+    inspection = reverse("wagtailsnippets_upload_package:inspect", args=[report.package_id])
+    response = client.get(inspection, {"tab": "validations"}, headers={"Accept-Language": "en"})
+    row_id = f"xer{report.pk}"
+    row = lxml_html.fromstring(response.content).xpath("//tr[@id=$id]", id=row_id)[0]
+    assert row.xpath('normalize-space(./td[@data-label="Review"])') == "—"
+
+    detail = client.get(url, headers={"Accept-Language": "en"})
+    assert b'class="report-response"' not in detail.content
+    assert b"Response not required" not in detail.content
 
 
 def test_complete_long_text_is_saved_and_displayed(

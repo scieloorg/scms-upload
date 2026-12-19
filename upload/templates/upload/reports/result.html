@@ -55,7 +55,7 @@
         </div>
     {% endif %}
 
-    {% if finding.advice and finding.advice != finding.message %}
+    {% if finding.advice and finding.advice != finding.message and result.data.expected_value_source != "catalog" %}
         <div class="report-value report-advice">
             <strong>{% trans "Advice" %}</strong>
             <pre>{{ finding.advice }}</pre>
@@ -63,8 +63,17 @@
     {% endif %}
 
     {% if is_xml_errors %}
-        {% trans "Found value" as found_label %}
-        {% trans "Expected value" as expected_label %}
+        {% if result.data.expected_value_source == "catalog" %}
+            {% trans "In the XML" as found_label %}
+            {% if finding.catalog_field %}
+                {% blocktrans with field=finding.catalog_field asvar expected_label %}In the catalog {{ field }} is:{% endblocktrans %}
+            {% else %}
+                {% trans "In the catalog" as expected_label %}
+            {% endif %}
+        {% else %}
+            {% trans "Found value" as found_label %}
+            {% trans "Expected value" as expected_label %}
+        {% endif %}
 
         <dl class="report-comparison">
             {% include "upload/reports/value.html" with label=found_label variant="found" value=result.got_value|validation_value only %}
@@ -98,7 +107,7 @@
         </details>
     </div>
 
-    {% if is_xml_errors and not report_in_progress %}
+    {% if is_xml_errors and not report_in_progress and not result.is_catalog_comparison and not report.is_journal_metadata %}
         {% if finding.response_field or result.updated_by_id or not report.review_is_waived %}
             <div class="report-response">
                 {% if finding.response_field %}

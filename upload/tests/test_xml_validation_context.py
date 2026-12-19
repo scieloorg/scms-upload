@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -10,6 +10,8 @@ from packtools.sps.validation.xml_validator_rules import get_default_rules
 from collection.models import Language
 from issue.models import Issue
 from journal.models import Journal, JournalSection
+from upload import choices
+from upload.models import Package
 from upload.validation.xml_data_checker import XMLDataChecker
 
 
@@ -78,6 +80,13 @@ def test_packtools_checks_issue_and_section_against_registered_journal(registere
 
     assert set(checked) == {"registered issue", "registered table of contents section"}
     assert all((item["response"] == "OK") == registered for item in checked.values())
+    section = checked["registered table of contents section"]
+    assert checker.expected_value_is_from_catalog("subject", section)
+    assert checker.expected_value_is_from_catalog(
+        "bibliographic strip", checked["registered issue"]
+    )
+    checker.params["article_toc_section_rules"] = {"toc_sections": {"en": ["Other"]}}
+    assert not checker.expected_value_is_from_catalog("subject", section)
     assert checker.params["journal_data"]["abbrev_journal_title"] == journal.short_title
     assert ("nlm_journal_title" in checker.params["journal_data"]) == registered
     license_results = list(xml_validations.validate_permissions(xml, params))
@@ -88,3 +97,34 @@ def test_packtools_checks_issue_and_section_against_registered_journal(registere
         and item["response"] == "OK"
         for item in license_results
     )
+    journal.license_code = None
+    checker_without_license = XMLDataChecker(package, journal, issue)
+    params.update(checker_without_license.params)
+    unchecked = next(
+        item
+        for item in xml_validations.validate_permissions(xml, params)
+        if item and item["title"] == "license code"
+    )
+    assert not checker_without_license.expected_value_is_from_catalog(
+        "permissions", unchecked
+    )
+
+
+def test_catalog_divergence_blocks_publication(report_scope):
+    package = report_scope.package_1
+    package.journal.license_code = "BY"
+    document = Mock(xmltree=etree.Element("article"), xmlpre="")
+    with patch.object(Package, "xml_with_pre", document):
+        checker = XMLDataChecker(package, package.journal, None)
+
+    finding = checker._handle_result(
+        "permissions", {"response": "WARNING", "title": "license code"}, 0
+    )
+    package.calculate_validation_numbers()
+    assert finding.status == choices.VALIDATION_RESULT_BLOCKING
+    assert finding.reaction is None
+    assert package.blocking_errors == 1
+
+    publish = Mock()
+    package.publish(package.creator, publish, website_kind="PUBLIC", api_data={})
+    publish.assert_not_called()

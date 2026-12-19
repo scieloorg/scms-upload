@@ -13,6 +13,23 @@ from upload.models import (
 )
 
 
+def test_mixed_report_accepts_only_responses_to_reviewable_findings(
+    report_scope, client, report_factory, result_factory
+):
+    report = report_factory(XMLErrorReport)
+    catalog = result_factory(report, XMLError, data={"expected_value_source": "catalog"})
+    warning = result_factory(report, XMLError, status=choices.VALIDATION_RESULT_WARNING)
+    client.force_login(report_scope.company_user)
+    url = reverse("upload:xml_error_report", args=[report.pk])
+
+    form = client.get(url).context["form"]
+    assert f"reaction_{warning.pk}" in form.fields
+    assert f"reaction_{catalog.pk}" not in form.fields
+    with pytest.raises(ValidationError) as error:
+        report.save_responses({catalog.pk: choices.ER_REACTION_FIX}, report_scope.company_user)
+    assert error.value.code == "report_changed"
+
+
 def test_critical_finding_closes_review_at_the_end_of_validation(
     report_scope, client, report_factory, result_factory
 ):

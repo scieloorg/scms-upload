@@ -5659,6 +5659,16 @@ msgstr "Já não é necessário responder a este relatório nesta versão. O doc
 msgid "Reports still pending will not require a response for this version."
 msgstr "Não será necessário responder aos relatórios ainda pendentes nesta versão."
 
+msgid "In the XML"
+msgstr "No XML"
+
+msgid "In the catalog"
+msgstr "No catálogo"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "No catálogo %(field)s é:"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Resolva os erros bloqueantes antes de tentar publicar novamente."
 

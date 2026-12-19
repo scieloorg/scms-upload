@@ -53,7 +53,7 @@
                     </select>
                 </label>
 
-                {% if is_xml_errors %}
+                {% if is_xml_errors and not report.producer_response_not_required %}
                     <label for="report-reaction">{% trans "Response" %}
                         <select id="report-reaction" name="reaction">
                             <option value="">{% trans "All" %}</option>
@@ -94,7 +94,7 @@
             {% endif %}
         {% endfor %}
 
-        {% if report.review_is_waived %}
+        {% if report.review_is_waived and not report.producer_response_not_required %}
             <p><strong>{% trans "Response waived" %}</strong></p>
             {% if report.package.work_status == "awaiting-new-package" %}
                 <p>{% trans "This report no longer requires a response for this version. The document awaits a new package." %}</p>

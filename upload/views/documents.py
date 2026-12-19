@@ -17,6 +17,7 @@ from wagtail.admin.widgets import Button, ListingButton
 from wagtail.snippets.views.snippets import IndexView as SnippetIndexView
 
 from core.users.permission_policies import TeamScopedInspectView
+from upload import flow_checks
 from upload.admin_buttons import (
     DOCUMENT_SECTIONS,
     get_document_downloads,
@@ -45,6 +46,7 @@ from upload.querysets import (
     documents_for_queue,
     get_scoped_package_queryset,
     with_document_work_status,
+    xml_review_findings,
 )
 from upload.utils.package_utils import render_html
 
@@ -183,10 +185,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
         responses = {status: Counter() for status in finding_labels}
         # New findings default to "will fix" before the updater records a response.
         for result in (
-            XMLError.objects.filter(
-                report__package=self.object,
-                report__creation=choices.REPORT_CREATION_DONE,
-            )
+            flow_checks.reviewable_xml_findings(xml_review_findings(self.object.pk))
             .order_by()
             .values("status", "reaction")
             .annotate(total=Count("pk"), answered=Count("updated_by"))
@@ -232,8 +231,9 @@ class PackageAdminInspectView(TeamScopedInspectView):
         }
 
     def get_overview_context(self, decisions):
+        reviewable = flow_checks.reviewable_xml_findings(xml_review_findings(self.object.pk))
         review_counts = self.object.xml_error_report.filter(
-            creation=choices.REPORT_CREATION_DONE, xml_error__isnull=False
+            pk__in=reviewable.values("report_id")
         ).aggregate(
             pending_review_count=Count(
                 "pk", filter=~Q(xml_producer_ack=True), distinct=True
@@ -449,12 +449,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "package_id": self.object.pk,
             "category": self.object.category,
             "pkg_zip_name": self.object.pkg_zip.name if self.object.pkg_zip_id else "",
-            "blocking_errors": list(
-                PkgValidationResult.objects.filter(
-                    report__package=self.object,
-                    status=choices.VALIDATION_RESULT_BLOCKING,
-                ).values_list("message", flat=True)
-            ),
+            "blocking_errors": self.object.blocking_validation_messages,
             "website_urls": {
                 website["label"]: website["url"]
                 for website in get_package_website_links(self.object)

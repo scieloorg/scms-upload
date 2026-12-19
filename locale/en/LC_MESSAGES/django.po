@@ -5630,6 +5630,16 @@ msgstr "This report no longer requires a response for this version. The document
 msgid "Reports still pending will not require a response for this version."
 msgstr "Reports still pending will not require a response for this version."
 
+msgid "In the XML"
+msgstr "In the XML"
+
+msgid "In the catalog"
+msgstr "In the catalog"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "In the catalog %(field)s is:"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Resolve the blocking errors before retrying publication."
 
