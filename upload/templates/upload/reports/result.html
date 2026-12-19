@@ -62,6 +62,13 @@
         </div>
     {% endif %}
 
+    {% if finding.guide %}
+        <details class="report-value report-guide upload-details">
+            <summary><strong>{% trans "Why fix it?" %}</strong></summary>
+            <p>{{ finding.guide }}</p>
+        </details>
+    {% endif %}
+
     {% if is_xml_errors %}
         {% trans "Found value" as found_label %}
         {% trans "Expected value" as expected_label %}
