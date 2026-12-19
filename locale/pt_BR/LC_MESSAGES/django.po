@@ -5653,6 +5653,18 @@ msgstr "Este relatório não precisa mais ser respondido nesta versão. O docume
 msgid "Reports still pending will not require a response for this version."
 msgstr "Os relatórios ainda pendentes não precisarão ser respondidos nesta versão."
 
+#: core/wagtail_hooks.py
+msgid "PID registration audit"
+msgstr "Auditoria de registro de PID"
+
+#: core/users/settings_views.py
+msgid "Global settings"
+msgstr "Configurações globais"
+
+#: upload/models.py
+msgid "This document version is archived."
+msgstr "Esta versão do documento está arquivada."
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Resolva os erros bloqueantes antes de tentar publicar novamente."
 

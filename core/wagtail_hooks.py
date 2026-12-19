@@ -1,12 +1,14 @@
 from copy import copy
 
 from django.templatetags.static import static
+from django.urls import path
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from wagtail import hooks
 from wagtail.admin.menu import Menu, SubmenuMenuItem
 from wagtail.admin.navigation import get_site_for_user
 from wagtail.admin.site_summary import SummaryItem
+from wagtail.contrib.settings.registry import SettingMenuItem
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
@@ -14,23 +16,26 @@ from article.models import Article
 from article.wagtail_hooks import ArticleSnippetViewSet, ArticleWebPageSnippetViewSet
 from collection.models import Collection
 from collection.wagtail_hooks import CollectionViewSet, WebSiteConfigurationViewSet
+from core.users.settings_views import SettingsSummaryMenuItem, settings_summary
 from files_storage.wagtail_hooks import MinioConfigurationViewSet
 from issue.wagtail_hooks import IssueSnippetViewSet, TOCSnippetViewSet
 from journal.models import Journal
 from journal.wagtail_hooks import JournalCollectionViewSet, JournalViewSet
-from team.authorization import get_user_accessible_apps
-
+from pid_provider.models import PidProviderSetting
+from pid_provider.wagtail_hooks import PidProviderConfigViewSet
+from team.permissions import CHANGE_GROUP_PERMISSION
+from upload.models import UploadSetting
 
 MAIN_MENU_ORDER = (
+    "catalog",
     "upload",
     "migration",
     "processing",
-    "catalog",
     "pid-provider",
-    "scheduled-tasks",
-    "event-monitoring",
     "teams",
     "shared-settings",
+    "scheduled-tasks",
+    "event-monitoring",
     "system-administration",
 )
 MAIN_MENU_POSITIONS = {name: order for order, name in enumerate(MAIN_MENU_ORDER)}
@@ -64,7 +69,34 @@ class SharedSettingsViewSetGroup(SnippetViewSetGroup):
     menu_label = _("Shared settings")
     menu_name = "shared-settings"
     menu_icon = "cogs"
-    items = (WebSiteConfigurationViewSet, MinioConfigurationViewSet)
+    items = (
+        WebSiteConfigurationViewSet,
+        MinioConfigurationViewSet,
+        PidProviderConfigViewSet,
+    )
+
+    def get_menu_item(self, order=None):
+        item = super().get_menu_item(order=order)
+        audit = SettingMenuItem(PidProviderSetting)
+        audit.label = _("PID registration audit")
+        item.menu = Menu(
+            items=[*item.menu.initial_menu_items, audit, SettingsSummaryMenuItem()]
+        )
+        return item
+
+
+@hooks.register("construct_settings_menu")
+def remove_shared_settings_from_system_menu(_request, items):
+    items[:] = [
+        item
+        for item in items
+        if getattr(item, "model", None) not in (PidProviderSetting, UploadSetting)
+    ]
+
+
+@hooks.register("register_admin_urls")
+def global_settings_urls():
+    return [path("settings-summary/", settings_summary, name="global_settings_summary")]
 
 
 register_snippet(CatalogViewSetGroup)
@@ -132,40 +164,12 @@ def add_items_summary_items(request, items):
 def remove_menu_items(request, menu_items):
     user = request.user
 
-    if not user.is_superuser:
+    if not user.has_perm(CHANGE_GROUP_PERMISSION):
         menu_items[:] = [
             item
             for item in menu_items
-            if item.name not in ["documents", "explorer", "reports"]
+            if item.name not in SYSTEM_MENU_LABELS and item.name != "help"
         ]
-
-    accessible_apps = get_user_accessible_apps(user)
-    menu_to_app_mapping = {
-        "upload": "upload",
-        "team": "team",
-        "institutions": "institution",
-        "locations": "location",
-        "migration": "migration",
-        "doi": "doi",
-        "pid-provider": "pid_provider",
-        "publication": "publication",
-        "package": "package",
-        "processes": "proc",
-        "tracker": "tracker",
-        "files-storage": "files_storage",
-        "htmlxml": "htmlxml",
-        "researcher": "researcher",
-        "core-settings": "core_settings",
-        "django-celery-beat": "django_celery_beat",
-    }
-
-    menu_items[:] = [
-        item
-        for item in menu_items
-        if item.name not in menu_to_app_mapping
-        or menu_to_app_mapping[item.name] in accessible_apps
-        or user.is_superuser
-    ]
 
 
 @hooks.register("construct_main_menu", order=1)

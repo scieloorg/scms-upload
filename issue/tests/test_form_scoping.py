@@ -7,7 +7,7 @@ from article.wagtail_hooks import (
 )
 from issue.wagtail_hooks import IssueSnippetViewSet
 from journal.models import Journal, OfficialJournal
-from team.models import JournalTeamMember, TeamRole
+from team.models import JournalMembership
 
 
 @pytest.mark.django_db
@@ -35,19 +35,15 @@ def test_relational_forms_limit_articles_and_journals_to_membership(
         journal_acron="jb",
         creator=user,
     )
-    JournalTeamMember.objects.create(
+    JournalMembership.objects.create(
         user=user,
         journal=journal_a,
-        role=TeamRole.MEMBER,
-        creator=user,
     )
     article_a = Article.objects.create(journal=journal_a, creator=user)
     article_b = Article.objects.create(journal=journal_b, creator=user)
 
     issue_form = IssueSnippetViewSet().get_form_class()(for_user=user)
-    change_form = RequestArticleChangeSnippetViewSet().get_form_class()(
-        for_user=user
-    )
+    change_form = RequestArticleChangeSnippetViewSet().get_form_class()(for_user=user)
     related_form = RelatedItemSnippetViewSet().get_form_class()(for_user=user)
 
     assert set(issue_form.fields["journal"].queryset) == {journal_a}

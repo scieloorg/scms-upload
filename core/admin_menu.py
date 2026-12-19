@@ -29,7 +29,9 @@ class SectionMenu(Menu):
 
 
 class SectionedSnippetViewSetGroup(SnippetViewSetGroup):
+    menu_class = SectionMenu
+
     def get_menu_item(self, order=None):
         item = super().get_menu_item(order=order)
-        item.menu = SectionMenu(items=item.menu.initial_menu_items)
+        item.menu = self.menu_class(items=item.menu.initial_menu_items)
         return item

@@ -1,15 +1,18 @@
 from django.utils.translation import gettext_lazy as _
 
-from core.users.permission_policies import SuperuserOnlySnippetViewSetMixin
+from core.users.permission_policies import TeamScopedSnippetViewSetMixin
 from core.views import CommonControlFieldViewSet
 from files_storage.models import MinioConfiguration
 
 
 class MinioConfigurationViewSet(
-    SuperuserOnlySnippetViewSetMixin,
+    TeamScopedSnippetViewSetMixin,
     CommonControlFieldViewSet,
 ):
     model = MinioConfiguration
+    allow_unscoped_queryset = True
+    inspect_view_enabled = True
+    inspect_view_fields = ("name", "host", "bucket")
     menu_label = _("MinIO storage")
     menu_icon = "folder"
 

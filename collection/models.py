@@ -19,7 +19,7 @@ from collection.network_classification_completion import (  # noqa: F401
 )
 from collection.utils import get_valid_language_code
 from core.choices import LANGUAGE
-from core.forms import CoreAdminModelForm
+from core.forms import CollectionScopedForm, CoreAdminModelForm
 from core.models import CommonControlField
 
 
@@ -209,7 +209,7 @@ class WebSiteConfiguration(CommonControlField, ClusterableModel):
             models.Index(fields=["url"]),
         ]
 
-    base_form_class = CoreAdminModelForm
+    base_form_class = CollectionScopedForm
 
     panels = [
         AutocompletePanel("collection"),

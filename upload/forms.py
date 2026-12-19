@@ -8,7 +8,8 @@ from django.utils.translation import gettext_lazy as _
 from article.authorization import allowed_article_change_types
 from article.choices import REQUEST_CHANGE_TYPE
 from core.forms import CoreAdminModelForm
-from team.models import CollectionTeamMember, TeamRole
+from team.policies.collection import get_collection_ids_for_permission
+from team.querysets import get_active_collection_memberships_for_journal
 from upload import choices, flow_checks
 from upload.authorization import user_can_act_on_package
 from upload.permissions import PUBLISH_PACKAGE, REQUEST_CORRECTION
@@ -282,11 +283,8 @@ class PackageDecisionForm(CoreAdminModelForm):
         return cleaned_data
 
     def _set_current_user_as_analyst(self, package, user):
-        package.analyst = CollectionTeamMember.objects.filter(
-            user=user,
-            is_active_member=True,
-            collection__journalcollection__journal=package.journal,
-        ).first()
+        memberships = get_active_collection_memberships_for_journal(package.journal)
+        package.analyst = memberships.filter(user=user).first()
 
     def _set_assignee(self, package):
         if package.qa_decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
@@ -335,11 +333,12 @@ class UploadValidatorForm(CoreAdminModelForm):
 
         collections = self.fields["collection"].queryset
         if not self.for_user.is_superuser:
+            action = "change" if self.instance.pk else "add"
             collections = collections.filter(
-                collectionteammember__user=self.for_user,
-                collectionteammember__role=TeamRole.MANAGER,
-                collectionteammember__is_active_member=True,
-            ).distinct()
+                pk__in=get_collection_ids_for_permission(
+                    self.for_user, f"upload.{action}_uploadvalidator"
+                )
+            )
         self.fields["collection"].queryset = collections
         self.fields["collection"].required = True
         if not self.instance.pk and collections.count() == 1:
