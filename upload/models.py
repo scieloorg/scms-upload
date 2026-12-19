@@ -44,7 +44,11 @@ from proc.models import IssueProc, Operation
 from proc.source_core_api import IssueDataChecker
 from team.models import CollectionMembership
 from upload import choices, flow_checks
-from upload.authorization import user_can_edit_responses, user_can_submit_for_journals
+from upload.authorization import (
+    user_can_act_on_package,
+    user_can_edit_responses,
+    user_can_submit_for_journals,
+)
 from upload.forms import (
     PackageDecisionForm,
     PackageZipForm,
@@ -75,6 +79,7 @@ from upload.publication_results import (
 )
 from upload.querysets import (
     DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS,
+    current_critical_publication_approval,
     get_scoped_package_queryset,
     review_assignee_queryset,
     with_document_work_status,
@@ -962,11 +967,9 @@ class Package(CommonControlField, ClusterableModel):
             pass
 
     def start(self, user, name):
-        # self.save()
-        # operation = Operation.start(user, name)
-        # self.operations.add(operation)
-        # return operation
-        return UploadProcResult.start(user, self, name)
+        # Operation.start apaga os eventos posteriores à execução anterior,
+        # inclusive as decisões do analista e as confirmações de publicação.
+        return UploadProcResult.create(user, self, name)
 
     def finish_reception(
         self, task_upload_workflow_publish_article=None, blocking_error_status=None
@@ -1419,15 +1422,39 @@ class Package(CommonControlField, ClusterableModel):
             if collection.acron in acrons
         ]
 
-    def get_manual_publication_collections(self):
+    def get_manual_publication_collections(
+        self, *, allow_critical_publication_exception=False
+    ):
+        """Determina as coleções para publicação manual em produção.
+
+        Na aprovação excepcional, avalia quais coleções aceitam o pacote
+        com erro crítico. Na retentativa, considera as coleções da aprovação
+        registrada que ainda atendem às regras.
+
+        Para pacotes sem erros críticos, inclui as coleções que aceitam o
+        pacote e as que já publicaram o artigo.
         """
-        Coleções em que a aprovação manual pode publicar o pacote no site
-        público: as coleções cujas regras aceitam o pacote e as coleções em
-        que o artigo já está publicado (atualização)
-        """
-        return merge_collections(
-            self.upload_validator.get_manual_publication_collections(self),
-            self.get_published_collections(),
+        if self.critical_errors and not allow_critical_publication_exception:
+            return self.get_collections_with_current_critical_approval()
+
+        eligible = self.upload_validator.get_manual_publication_collections(
+            self, allow_critical_publication_exception=allow_critical_publication_exception
+        )
+        if self.critical_errors:
+            return eligible
+        return merge_collections(eligible, self.get_published_collections())
+
+    def get_collections_with_current_critical_approval(self):
+        if not flow_checks.is_production_approval_with_critical_errors(
+            self.qa_decision, self.critical_errors
+        ):
+            return []
+        approval = current_critical_publication_approval(self.pk).first()
+        if not approval:
+            return []
+
+        return self.upload_validator.get_manual_publication_collections(
+            self, approved_acronyms=set(approval.detail["public_collections"])
         )
 
     def get_public_publication_collections(self):
@@ -1440,6 +1467,8 @@ class Package(CommonControlField, ClusterableModel):
         """
         if self.is_manual_publication_approved:
             return self.get_manual_publication_collections()
+        if self.critical_errors:
+            return []
         return merge_collections(
             self.get_automatic_publication_collections(),
             self.get_published_collections(),
@@ -1534,8 +1563,14 @@ class Package(CommonControlField, ClusterableModel):
         ).exists()
 
     @property
+    def xml_review_is_closed(self):
+        return flow_checks.is_xml_review_closed(
+            self.xml_review_closed_for_resubmission, self.critical_errors
+        )
+
+    @property
     def can_finish_deposit(self):
-        if self.xml_review_closed_for_resubmission:
+        if self.xml_review_is_closed:
             return False
         if self.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS:
             return True
@@ -1547,7 +1582,7 @@ class Package(CommonControlField, ClusterableModel):
     @transaction.atomic
     def finish_deposit(self, task_upload_workflow_publish_article):
         self.refresh_from_db(from_queryset=Package.objects.select_for_update())
-        if self.xml_review_closed_for_resubmission or self.status not in (
+        if self.xml_review_is_closed or self.status not in (
             choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS,
             *PUBLICATION_STATES_ALLOWING_RESUBMISSION,
         ):
@@ -1632,12 +1667,22 @@ class Package(CommonControlField, ClusterableModel):
                     detail=detail,
                 )
 
+    def validate_exceptional_publication_decision(self, user, critical_approval_reason):
+        if not user_can_act_on_package(user, PUBLISH_PACKAGE, self):
+            raise PermissionDenied
+        if not (self.qa_comment or "").strip():
+            raise ValidationError(_("Justify your decision about the package"))
+        if critical_approval_reason not in dict(choices.CRITICAL_APPROVAL_REASONS):
+            raise ValidationError(_("Reason for exceptional approval"))
+
     def process_qa_decision(
         self,
         user,
         task_upload_workflow_publish_article=None,
         force_journal_publication=None,
         force_issue_publication=None,
+        *,
+        critical_approval_reason=None,
     ):
         qa_decision = self.qa_decision
         try:
@@ -1661,10 +1706,19 @@ class Package(CommonControlField, ClusterableModel):
 
                 qa = self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
                 public_collections = None
+                is_exceptional_approval = (
+                    flow_checks.is_production_approval_with_critical_errors(
+                        qa_decision, self.critical_errors
+                    )
+                )
+                if is_exceptional_approval:
+                    self.validate_exceptional_publication_decision(user, critical_approval_reason)
+                    detail["critical_approval_reason"] = critical_approval_reason
+
                 if not qa:
-                    # a aprovação manual respeita as regras de cada coleção
-                    # e o artigo publicado sempre pode ser atualizado
-                    public_collections = self.get_manual_publication_collections()
+                    public_collections = self.get_manual_publication_collections(
+                        allow_critical_publication_exception=is_exceptional_approval
+                    )
                     detail["public_collections"] = [
                         item.acron for item in public_collections
                     ]
@@ -1690,6 +1744,8 @@ class Package(CommonControlField, ClusterableModel):
                 public = not qa and self.is_manual_publication_approved
                 if not qa and not public:
                     detail["waiting_for_related_packages"] = True
+                    if is_exceptional_approval:
+                        detail["critical_publication_approved"] = True
                     operation.finish(user, completed=True, detail=detail)
                     return True
 
@@ -1700,11 +1756,20 @@ class Package(CommonControlField, ClusterableModel):
                     force_update=True,
                     public_collections=public_collections,
                 )
+                if is_exceptional_approval and flow_checks.PUBLIC not in (
+                    response.get("websites") or []
+                ):
+                    detail.update(response)
+                    raise ValidationError(
+                        _("The rules of the package collections do not allow its publication")
+                    )
                 self.update_status_and_add_comments(
                     user, response.get("result"), response.get("new_status")
                 )
 
                 detail.update(response or {})
+                if is_exceptional_approval:
+                    detail["critical_publication_approved"] = True
                 operation.finish(user, completed=True, detail=detail)
 
                 self.run_task_upload_workflow_publish_article(
@@ -2332,12 +2397,19 @@ class Package(CommonControlField, ClusterableModel):
         Nova tentativa: sites de cada coleção (acrônimo: sites) em que a
         publicação ainda não foi confirmada; a coleção que confirmou não
         recebe a publicação de novo. Sem ciclo registrado para o site, os
-        sites decididos para cada coleção (get_collection_websites)
+        sites decididos para cada coleção (get_collection_websites).
+        Com erro crítico, a aprovação excepcional e as regras atuais
+        continuam obrigatórias mesmo quando já houve despacho.
         """
         decided = self.get_collection_websites(websites)
         pending = {
             kind: self.get_pending_publication_collections(kind) for kind in websites
         }
+        if self.critical_errors and pending.get(flow_checks.PUBLIC) is not None:
+            pending[flow_checks.PUBLIC].intersection_update(
+                acron for acron, sites in decided.items() if flow_checks.PUBLIC in sites
+            )
+
         result = {}
         for collection in self.get_collections():
             acron = collection.acron
@@ -3167,11 +3239,15 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
             self.creation == choices.REPORT_CREATION_DONE
             and not self.xml_producer_ack
             and self.package_id
-            and self.package.xml_review_closed_for_resubmission
+            and self.package.xml_review_is_closed
         )
 
     def is_review_read_only_for(self, user):
-        if not self.package_id or self.package.xml_review_closed_for_resubmission:
+        if not self.package_id or self.package.xml_review_is_closed:
+            return True
+        if XMLError.objects.filter(
+            report__package_id=self.package_id, status=choices.VALIDATION_RESULT_CRITICAL
+        ).exists():
             return True
 
         return not user_can_edit_responses(user, self.package)
@@ -3436,6 +3512,8 @@ class UploadValidator(CommonControlField):
         return True
 
     def can_publish_automatically(self, package):
+        if package.critical_errors:
+            return False
         if not flow_checks.is_automatic_publication_rule(self.publication_rule):
             return False
         if not flow_checks.has_validation_results(
@@ -3446,12 +3524,11 @@ class UploadValidator(CommonControlField):
         if flow_checks.is_strict_publication_rule(self.publication_rule):
             return not package.has_errors
 
-        if flow_checks.requires_correction_for_critical_errors(self, package):
-            return False
-
         return self.check_xml_warnings_percentage(package.xml_warnings_percentage)
 
-    def allows_manual_publication(self, package):
+    def allows_manual_publication(
+        self, package, *, allow_critical_publication_exception=False
+    ):
         """
         A regra da coleção aceita o pacote: validação terminada, sem erros
         bloqueantes, sem exigir a correção e dentro dos limites de erros
@@ -3462,7 +3539,9 @@ class UploadValidator(CommonControlField):
             return False
         if flow_checks.has_blocking_errors(package):
             return False
-        if flow_checks.requires_correction(self.get_pos_validation_status(package)):
+        if flow_checks.requires_manual_publication_correction(
+            self, package, allow_critical_publication_exception
+        ):
             return False
         return self.is_acceptable_package(package)
 
@@ -3571,12 +3650,24 @@ class CollectionsUploadValidator:
             return []
         return collections
 
-    def get_manual_publication_collections(self, package):
-        """Coleções cujas regras aceitam a publicação manual do pacote"""
+    def get_manual_publication_collections(
+        self, package, *, allow_critical_publication_exception=False, approved_acronyms=None
+    ):
+        """Na retentativa, reavalia somente as coleções da aprovação registrada."""
+        approve_critical_errors = (
+            allow_critical_publication_exception or approved_acronyms is not None
+        )
         return [
             validator.collection
             for validator in self.validators
-            if validator.collection and validator.allows_manual_publication(package)
+            if validator.collection
+            and (
+                approved_acronyms is None
+                or validator.collection.acron in approved_acronyms
+            )
+            and validator.allows_manual_publication(
+                package, allow_critical_publication_exception=approve_critical_errors
+            )
         ]
 
     def get_decisions(self, package, blocking_error_status=None):

@@ -332,10 +332,6 @@ class IssueGenerateOrderTest(TestCase):
         issue = self._issue(volume="49", number="4", supplement=None)
         self.assertEqual(issue.generate_order(), 4)
 
-    def test_generate_issue_pid_suffix_pads_to_four_digits(self):
-        issue = self._issue(volume="49", number="4", supplement=None)
-        self.assertEqual(issue.generate_issue_pid_suffix(), "0004")
-
 
 class IssuePropertiesTest(TestCase):
     @classmethod

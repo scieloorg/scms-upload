@@ -135,3 +135,23 @@ def test_publication_failure_and_retry_keep_authorization(
         with pytest.raises(Http404):
             retry_publication(request)
         enqueue.assert_not_called()
+
+
+def test_retry_explains_blocking_errors_before_checking_the_last_attempt(
+    client, report_scope
+):
+    package = report_scope.package_1
+    package.critical_errors = package.blocking_errors = 1
+    package.save(update_fields=["critical_errors", "blocking_errors"])
+    client.force_login(report_scope.superuser)
+
+    response = client.post(
+        reverse("upload:retry_publication"),
+        {"package_id": package.pk},
+        follow=True,
+        headers={"Accept-Language": "en"},
+    )
+    assert b"Resolve the blocking errors before retrying publication." in response.content
+    assert not package.upload_proc_result.filter(
+        name__startswith=PUBLICATION_ATTEMPT_PREFIX
+    ).exists()

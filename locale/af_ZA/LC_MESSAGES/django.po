@@ -5676,3 +5676,24 @@ msgstr "Globale instellings"
 #: upload/models.py
 msgid "This document version is archived."
 msgstr "Hierdie weergawe van die dokument is geargiveer."
+
+msgid "Resolve the blocking errors before retrying publication."
+msgstr "Los die blokkerende foute op voordat jy weer probeer publiseer."
+
+msgid "Retrying publication with critical errors requires a valid exceptional approval for an eligible collection."
+msgstr "Om publikasie met kritieke foute te herhaal, is geldige uitsonderlike goedkeuring vir ’n kwalifiserende versameling nodig."
+
+msgid "No pending collection covered by the exceptional approval can be retried."
+msgstr "Geen hangende versameling wat deur die uitsonderlike goedkeuring gedek word, kan weer probeer word nie."
+
+msgid "Reason for exceptional approval"
+msgstr "Rede vir uitsonderlike goedkeuring"
+
+msgid "Confirmed false positive"
+msgstr "Bevestigde vals positiewe resultaat"
+
+msgid "Urgent publication with correction pending"
+msgstr "Dringende publikasie met regstelling hangende"
+
+msgid "Publication authorized while the discrepancy is investigated"
+msgstr "Publikasie gemagtig terwyl die verskil ondersoek word"
