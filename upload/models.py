@@ -1260,6 +1260,25 @@ class Package(CommonControlField, ClusterableModel):
             .distinct()
         )
 
+    @property
+    def article_change_request_groups(self):
+        """Mantém à vista os pedidos em andamento; sem nenhum, o mais recente."""
+        change_requests = list(self.article_change_requests)
+        current = [
+            change_request
+            for change_request in change_requests
+            if change_request.status
+            in (article_choices.RCS_PENDING, article_choices.RCS_RECEIVED)
+        ] or change_requests[:1]
+        return {
+            "current": current,
+            "history": [
+                change_request
+                for change_request in change_requests
+                if change_request not in current
+            ],
+        }
+
     def bind_change_request(self, change_request, role):
         self.change_requests.add(change_request)
         self.change_role = role

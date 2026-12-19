@@ -415,3 +415,34 @@ def test_failed_submission_can_be_replaced_and_received_idempotently(report_scop
     assert package.article_id == article.pk
     assert package.category == article_choices.RCT_UPDATE
     assert package.change_requests.get() == received
+
+
+def test_change_request_in_progress_stays_visible_before_history(report_scope):
+    scope = report_scope
+    package = scope.package_1
+    package.article = Article.objects.create(
+        creator=scope.superuser, journal=package.journal
+    )
+    package.save()
+    pending, cancelled = [
+        RequestArticleChange.objects.create(
+            article=package.article,
+            creator=scope.superuser,
+            change_type=article_choices.RCT_UPDATE,
+            status=status,
+        )
+        for status in (article_choices.RCS_PENDING, article_choices.RCS_CANCELLED)
+    ]
+
+    assert package.article_change_request_groups == {
+        "current": [pending],
+        "history": [cancelled],
+    }
+
+    pending.status = article_choices.RCS_COMPLETED
+    pending.save()
+
+    assert package.article_change_request_groups == {
+        "current": [cancelled],
+        "history": [pending],
+    }

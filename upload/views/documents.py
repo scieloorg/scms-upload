@@ -462,7 +462,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
 
         data = {
             "document_identity": self.object.document_identity,
-            "article_change_requests": self.object.article_change_requests,
+            "change_request_groups": self.object.article_change_request_groups,
             "validation_in_progress": validation_in_progress,
             "active_tab": active_tab,
             "awaiting_new_package": (
