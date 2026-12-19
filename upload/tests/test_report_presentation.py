@@ -256,3 +256,27 @@ def test_validation_value_formatting_preserves_empty_values_and_escapes_json():
 
     assert "&lt;script&gt;" in html
     assert "<script>" not in html
+
+
+def test_summary_without_reviewable_rows_shows_the_validation_state(
+    report_scope, client, report_factory, result_factory
+):
+    result_factory(
+        report_factory(XMLInfoReport), XMLInfo, status=choices.VALIDATION_RESULT_WARNING
+    )
+    result_factory(
+        report_factory(ValidationReport),
+        PkgValidationResult,
+        status=choices.VALIDATION_RESULT_INFO,
+    )
+    response = client.get(
+        reverse("wagtailsnippets_upload_package:inspect", args=[report_scope.package_1.pk]),
+        headers={"Accept-Language": "en"},
+    )
+
+    assert response.context["validation_response_rows"] == []
+    assert response.context["package_validation_rows"] == []
+    html = response.content.decode()
+    assert "Warnings found" in html
+    assert "Information" in html
+    assert "No results available" not in html

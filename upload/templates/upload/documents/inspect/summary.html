@@ -30,7 +30,7 @@
     {% elif package_validation_state == "success" %}
         <p class="document-summary-note">{% trans "No issues found" %}</p>
     {% else %}
-        {% include "upload/reports/state.html" with state="empty" only %}
+        {% include "upload/reports/state.html" with state=package_validation_state only %}
     {% endif %}
 </section>
 
@@ -78,7 +78,7 @@
         {% elif content_validation_state == "success" %}
             <p class="document-summary-note">{% trans "No issues found" %}</p>
         {% else %}
-            {% include "upload/reports/state.html" with state="empty" only %}
+            {% include "upload/reports/state.html" with state=content_validation_state only %}
         {% endif %}
 
         <dl class="overview-review-counts upload-fields upload-statistics">
