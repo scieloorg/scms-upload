@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
+from packtools.version import __version__ as PACKTOOLS_VERSION
 from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.admin.widgets import Button
 
@@ -180,6 +181,8 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
                     ],
                     "message": result.message,
                     "advice": result.advice if isinstance(result, XMLError) else None,
+                    # por que a regra importa, com as fontes (packtools >= 4.20.0)
+                    "guide": data.get("guide") if isinstance(result, XMLError) else None,
                 }
             )
 
@@ -217,6 +220,12 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
             form=form,
             report_in_progress=self.report.creation == choices.REPORT_CREATION_WIP,
             is_xml_errors=isinstance(self.report, XMLErrorReport),
+            # versão do packtools que valida o conteúdo do XML
+            validator_version=(
+                PACKTOOLS_VERSION
+                if isinstance(self.report, (XMLErrorReport, XMLInfoReport))
+                else None
+            ),
             counts=summary["counts"],
             report_outcome=summary["state"],
             document_sections=get_document_sections(

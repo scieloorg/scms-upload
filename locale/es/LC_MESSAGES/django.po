@@ -4532,6 +4532,14 @@ msgstr "Valor obtenido"
 msgid "Advice"
 msgstr "Consejo"
 
+#: upload/templates/upload/reports/result.html
+msgid "Why fix it?"
+msgstr "¿Por qué corregir?"
+
+#: upload/templates/upload/reports/detail.html
+msgid "XML validator"
+msgstr "Validador XML"
+
 #: upload/models.py:2143
 msgid "Reaction"
 msgstr "Reacción"

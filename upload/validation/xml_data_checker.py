@@ -1,12 +1,34 @@
 import logging
 import sys
 
+from django.conf import settings
 from django.utils.translation import gettext_noop
+from packtools.sps import i18n as packtools_i18n
 from packtools.sps.validation import xml_validator as packtools_xml_data_checker
 from packtools.sps.validation.xml_node import with_file_lines
 
 from core.utils.reference_index import defer_reference_index_update
 from upload.models import XMLError, XMLErrorReport, XMLInfo, XMLInfoReport, choices
+
+
+def packtools_locale(language_code):
+    """Idioma do Django (``pt-BR``, ``pt-PT``, ``es``, ``en``...) -> catálogo
+    do packtools (``pt_BR``, ``es``, ``en``)."""
+    language = (language_code or "").lower()
+    if language.startswith("pt"):
+        return "pt_BR"
+    if language.startswith("es"):
+        return "es"
+    return "en"
+
+
+def user_language(user):
+    """Idioma preferido do usuário no Wagtail; na falta, o ``LANGUAGE_CODE``."""
+    try:
+        language = user.wagtail_userprofile.preferred_language
+    except Exception:
+        language = None
+    return language or settings.LANGUAGE_CODE
 
 
 class XMLDataChecker:
@@ -72,6 +94,10 @@ class XMLDataChecker:
                 operation = self.package.start(self.user, "xml data validation")
                 XMLInfo.objects.filter(report__package=self.package).delete()
                 XMLError.objects.filter(report__package=self.package).delete()
+                # message, advice e guide no idioma de quem enviou o pacote; o
+                # idioma do packtools vale para o contexto (ContextVar) e é
+                # restaurado no fim, para não passar a outras tarefas do worker
+                packtools_i18n.set_locale(packtools_locale(user_language(self.user)))
                 for response in packtools_xml_data_checker.validate_xml_content(
                     self.xmltree, self.params
                 ):
@@ -123,6 +149,8 @@ class XMLDataChecker:
                     exc_traceback=exc_traceback,
                     detail=detail,
                 )
+            finally:
+                packtools_i18n.set_locale("en")
 
     def _handle_result(self, group, result, index):
         try:
