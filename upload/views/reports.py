@@ -386,7 +386,7 @@ def finish_deposit(request):
     if not user_can_submit_responses(request.user, package):
         raise PermissionDenied
 
-    if package.xml_review_closed_for_resubmission:
+    if package.xml_review_is_closed:
         return redirect("wagtailsnippets_upload_package:inspect", pk=package_id)
 
     if request.method != "POST":
@@ -421,7 +421,7 @@ def finish_deposit(request):
         )
         return redirect("wagtailsnippets_upload_package:list")
 
-    if package.xml_review_closed_for_resubmission:
+    if package.xml_review_is_closed:
         return redirect("wagtailsnippets_upload_package:inspect", pk=package_id)
 
     if not package.is_error_review_finished:

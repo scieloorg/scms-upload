@@ -9,7 +9,7 @@ from article.authorization import allowed_article_change_types
 from article.choices import REQUEST_CHANGE_TYPE
 from core.forms import CoreAdminModelForm
 from team.models import CollectionTeamMember, TeamRole
-from upload import choices
+from upload import choices, flow_checks
 from upload.authorization import user_can_act_on_package
 from upload.permissions import PUBLISH_PACKAGE, REQUEST_CORRECTION
 from upload.querysets import (
@@ -119,6 +119,12 @@ class RequestDocumentChangeForm(forms.Form):
 
 
 class PackageDecisionForm(CoreAdminModelForm):
+    critical_approval_reason = forms.ChoiceField(
+        label=_("Reason for exceptional approval"),
+        choices=(("", "---------"), *choices.CRITICAL_APPROVAL_REASONS),
+        required=False,
+    )
+
     correction_assignee = forms.ModelChoiceField(
         queryset=get_user_model().objects.none(),
         label=_("Responsible for corrections"),
@@ -205,6 +211,15 @@ class PackageDecisionForm(CoreAdminModelForm):
             else self.initial.get("qa_decision")
         )
 
+        if self.instance.critical_errors:
+            self.fields["critical_approval_reason"].required = (
+                flow_checks.is_production_approval_with_critical_errors(
+                    decision, self.instance.critical_errors
+                )
+            )
+        else:
+            self.fields.pop("critical_approval_reason")
+
         if not self.for_user.is_superuser and decision in (
             choices.PACKAGE_STATUS_READY_TO_PREVIEW,
             choices.PACKAGE_STATUS_READY_TO_PUBLISH,
@@ -252,15 +267,17 @@ class PackageDecisionForm(CoreAdminModelForm):
         if not decision:
             self.add_error("qa_decision", _("Choose an action for this document"))
 
-        if decision == choices.PACKAGE_STATUS_PENDING_CORRECTION:
-            if not (cleaned_data.get("qa_comment") or "").strip():
-                self.add_error(
-                    "qa_comment", _("Justify your decision about the package")
-                )
-            if not cleaned_data.get("correction_assignee"):
-                self.add_error(
-                    "correction_assignee", _("Choose who will correct the document")
-                )
+        if flow_checks.requires_decision_justification(
+            decision, self.instance.critical_errors
+        ) and not (cleaned_data.get("qa_comment") or "").strip():
+            self.add_error("qa_comment", _("Justify your decision about the package"))
+
+        if flow_checks.requires_correction(decision) and not cleaned_data.get(
+            "correction_assignee"
+        ):
+            self.add_error(
+                "correction_assignee", _("Choose who will correct the document")
+            )
 
         return cleaned_data
 

@@ -36,6 +36,10 @@ def decision_panels():
                     attrs={"data-upload-decision-target": "corrections"},
                 ),
                 FieldPanel(
+                    "critical_approval_reason",
+                    attrs={"data-upload-decision-target": "criticalApprovalReason"},
+                ),
+                FieldPanel(
                     "qa_comment",
                     attrs={"data-upload-decision-target": "comment"},
                 ),

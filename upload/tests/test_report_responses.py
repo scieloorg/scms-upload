@@ -30,6 +30,39 @@ def test_mixed_report_accepts_only_responses_to_reviewable_findings(
     assert error.value.code == "report_changed"
 
 
+def test_critical_finding_closes_review_at_the_end_of_validation(
+    report_scope, client, report_factory, result_factory
+):
+    package = report_scope.package_1
+    report = report_factory(XMLErrorReport)
+    critical = result_factory(
+        report, XMLError, status=choices.VALIDATION_RESULT_CRITICAL
+    )
+    warning_report = report_factory(XMLErrorReport)
+    warning = result_factory(
+        warning_report, XMLError, status=choices.VALIDATION_RESULT_WARNING
+    )
+
+    with pytest.raises(PermissionDenied):
+        report.save_responses(
+            {critical.pk: choices.ER_REACTION_NOT_TO_FIX}, report_scope.superuser
+        )
+
+    package.finish_reception()
+    assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+    assert not package.can_finish_deposit
+    warning_report.refresh_from_db()
+    assert warning_report.review_is_waived
+
+    client.force_login(report_scope.superuser)
+    url = reverse("upload:xml_error_report", args=[warning_report.pk])
+    assert not client.get(url).context["can_respond"]
+    with pytest.raises(PermissionDenied):
+        warning_report.save_responses(
+            {warning.pk: choices.ER_REACTION_FIX}, report_scope.superuser
+        )
+
+
 def test_responses_only_save_the_filtered_page(
     report_scope, client, report_factory, result_factory
 ):

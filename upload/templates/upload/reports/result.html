@@ -108,14 +108,16 @@
     </div>
 
     {% if is_xml_errors and not report_in_progress and not result.is_catalog_comparison and not report.is_journal_metadata %}
-        <div class="report-response">
-            {% if finding.response_field %}
-                <label for="{{ finding.response_field.id_for_label }}">{{ finding.response_field.label }}</label>
-                {{ finding.response_field.errors }}
-                {{ finding.response_field }}
-            {% else %}
-                <span class="upload-field-label">{% trans "Response" %}:</span> {{ result.get_reaction_display|default:"—" }}
-            {% endif %}
-        </div>
+        {% if finding.response_field or result.updated_by_id or not report.review_is_waived %}
+            <div class="report-response">
+                {% if finding.response_field %}
+                    <label for="{{ finding.response_field.id_for_label }}">{{ finding.response_field.label }}</label>
+                    {{ finding.response_field.errors }}
+                    {{ finding.response_field }}
+                {% else %}
+                    <span class="upload-field-label">{% trans "Response" %}:</span> {{ result.get_reaction_display|default:"—" }}
+                {% endif %}
+            </div>
+        {% endif %}
     {% endif %}
 </article>

@@ -95,9 +95,10 @@ class PackageDecisionEditView(TeamScopedEditView):
     def get_task_function(self):
         return task_upload_workflow_publish_article
 
-    def process_decision(self, package, user, force_journal, force_issue):
+    def process_decision(self, package, user, force_journal, force_issue, reason=None):
         return package.process_qa_decision(
-            user, self.get_task_function(), force_journal, force_issue
+            user, self.get_task_function(), force_journal, force_issue,
+            critical_approval_reason=reason,
         )
 
     def form_valid(self, form):
@@ -137,11 +138,11 @@ class PackageDecisionEditView(TeamScopedEditView):
             self.request.user,
             force_journal_publication,
             force_issue_publication,
+            reason=form.cleaned_data.get("critical_approval_reason"),
         ):
             messages.success(self.request, self.success_message)
             return HttpResponseRedirect(self.get_success_url())
-        messages.error(self.request, self.error_message)
-
+        self.produced_error_message = self.error_message
         return self.form_invalid(form)
 
 

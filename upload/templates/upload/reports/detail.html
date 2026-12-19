@@ -96,7 +96,9 @@
 
         {% if report.review_is_waived and not report.producer_response_not_required %}
             <p><strong>{% trans "Response waived" %}</strong></p>
-            <p>{% trans "This report no longer requires a response for this version. The document awaits a new package." %}</p>
+            {% if report.package.work_status == "awaiting-new-package" %}
+                <p>{% trans "This report no longer requires a response for this version. The document awaits a new package." %}</p>
+            {% endif %}
         {% endif %}
 
         {% if can_respond %}
