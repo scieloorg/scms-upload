@@ -143,7 +143,6 @@ def test_document_summary_counts_saved_producer_responses(
         for _ in range(3)
     ]
     result_factory(report, XMLError, status=None)
-    result_factory(report, XMLError, status=choices.VALIDATION_RESULT_CRITICAL)
     package_report = report_factory(ValidationReport)
     result_factory(
         package_report, PkgValidationResult, status=choices.VALIDATION_RESULT_WARNING
@@ -158,7 +157,7 @@ def test_document_summary_counts_saved_producer_responses(
     response = client.get(url, headers={"Accept-Language": "en"})
     assert [
         row["unanswered"] for row in response.context["validation_response_rows"]
-    ] == [1, 1, 1, 3]
+    ] == [1, 1, 3]
     assert response.context["pending_review_count"] == 1
 
     report.save_responses(
@@ -172,6 +171,8 @@ def test_document_summary_counts_saved_producer_responses(
     )
 
     assert client.get(url).context["pending_review_count"] == 0
+    # Com erro crítico a revisão fica fechada: as respostas não se aplicam a ele.
+    result_factory(report, XMLError, status=choices.VALIDATION_RESULT_CRITICAL)
     detail = client.get(url, {"tab": "validations"}, headers={"Accept-Language": "en"})
     html = detail.content.decode()
     assert "Validation summary" not in html
