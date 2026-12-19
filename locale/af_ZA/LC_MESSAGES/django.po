@@ -5665,6 +5665,54 @@ msgstr "Hierdie verslag benodig nie meer 'n antwoord vir hierdie weergawe nie. D
 msgid "Reports still pending will not require a response for this version."
 msgstr "Verslae wat nog oop is, hoef nie vir hierdie weergawe beantwoord te word nie."
 
+msgid "Package received"
+msgstr "Pakket ontvang"
+
+msgid "Previous version published"
+msgstr "Vorige weergawe gepubliseer"
+
+msgid "Previous"
+msgstr "Vorige"
+
+msgid "Open previous version in production"
+msgstr "Maak die vorige weergawe in produksie oop"
+
+msgid "Versions"
+msgstr "Weergawes"
+
+msgid "Current version"
+msgstr "Huidige weergawe"
+
+msgid "Internal ID"
+msgstr "Interne ID"
+
+msgid "Previous version"
+msgstr "Vorige weergawe"
+
+msgid "Latest version in QA"
+msgstr "Jongste weergawe in QA"
+
+msgid "Package validation"
+msgstr "Pakketvalidering"
+
+msgid "Content validation"
+msgstr "Inhoudsvalidering"
+
+msgid "Finding type"
+msgstr "Soort bevinding"
+
+msgid "Not applicable"
+msgstr "Nie van toepassing nie"
+
+msgid "Consult the reports on package files and XML structure."
+msgstr "Raadpleeg die verslae oor die pakketlêers en XML-struktuur."
+
+msgid "Package validation summary"
+msgstr "Opsomming van pakketvalidering"
+
+msgid "Content validation summary"
+msgstr "Opsomming van inhoudsvalidering"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Los die blokkerende foute op voordat jy weer probeer publiseer."
 

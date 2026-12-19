@@ -17,11 +17,12 @@ DOCUMENT_SECTIONS = (
     ("overview", _("Overview")),
     ("files", _("Files and data")),
     ("validations", _("Validations")),
+    ("versions", _("Versions")),
     ("history", _("History")),
 )
 
 
-def get_document_sections(package_id, active_tab):
+def get_document_sections(package_id, active_tab, *, has_versions=False):
     document_url = reverse("wagtailsnippets_upload_package:inspect", args=[package_id])
     return [
         {
@@ -31,6 +32,7 @@ def get_document_sections(package_id, active_tab):
             "selected": key == active_tab,
         }
         for key, label in DOCUMENT_SECTIONS
+        if key != "versions" or has_versions
     ]
 
 

@@ -45,6 +45,7 @@ from upload.querysets import (
     documents_for_queue,
     get_scoped_package_queryset,
     with_document_work_status,
+    with_previous_publication,
 )
 from upload.utils.package_utils import render_html
 
@@ -176,10 +177,9 @@ class PackageAdminInspectView(TeamScopedInspectView):
             return []
         return [field for field in super().get_fields() if field != "file"]
 
-    def get_validation_responses(self, validation_counts):
+    def get_content_review_summary(self):
         finding_labels = dict(choices.VALIDATION_RESULT_DISPLAY)
         totals = Counter()
-        reviewable_totals = Counter()
         responses = {status: Counter() for status in finding_labels}
         # New findings default to "will fix" before the updater records a response.
         for result in (
@@ -192,7 +192,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
             .annotate(total=Count("pk"), answered=Count("updated_by"))
         ):
             status = result["status"]
-            reviewable_totals[(status or "").lower()] += result["total"]
             if status not in finding_labels:
                 status = choices.VALIDATION_RESULT_UNKNOWN
             totals[status] += result["total"]
@@ -214,24 +213,18 @@ class PackageAdminInspectView(TeamScopedInspectView):
                         },
                         "answered": answered,
                         "unanswered": totals[status] - sum(answered),
+                        "response_applies": status != choices.VALIDATION_RESULT_CRITICAL,
                     }
                 )
-
-        other_counts = []
-        for item in validation_counts:
-            other_total = item["total"] - reviewable_totals[item["status"]]
-            if other_total > 0:
-                other_counts.append({**item, "total": other_total})
 
         return {
             "validation_response_headers": [
                 label for _reaction, label in PRODUCER_RESPONSE_LABELS
             ],
             "validation_response_rows": rows,
-            "other_validation_counts": other_counts,
         }
 
-    def get_overview_context(self, decisions):
+    def get_overview_context(self):
         review_counts = self.object.xml_error_report.filter(
             creation=choices.REPORT_CREATION_DONE, xml_error__isnull=False
         ).aggregate(
@@ -248,13 +241,43 @@ class PackageAdminInspectView(TeamScopedInspectView):
 
         return {
             **review_counts,
-            "latest_activity": decisions.first(),
-            "submitted_package_filename": (
-                os.path.basename(self.object.pkg_zip.file.name)
-                if self.object.pkg_zip_id and self.object.pkg_zip.file
-                else ""
-            ),
+            "previous_public_version": self.get_previous_publication_context(),
+            "has_newer_version_in_qa": self.has_newer_version_published_in_qa(),
         }
+
+    def has_newer_version_published_in_qa(self):
+        if (
+            self.object.status != choices.PACKAGE_STATUS_ARCHIVED
+            or self.object.qa_ws_status != choices.PUBLISHED
+            or not self.object.article_id
+        ):
+            return False
+
+        versions = Package.document_versions(
+            get_scoped_package_queryset(self.request.user), self.object
+        ).filter(
+            pk__gt=self.object.pk,
+            article_id=self.object.article_id,
+            qa_ws_status=choices.PUBLISHED,
+        )
+        original_qa_collections = self.object.get_confirmed_publication_collections(QA)
+        return any(
+            original_qa_collections <= version.get_confirmed_publication_collections(QA)
+            for version in versions
+        )
+
+    def get_previous_publication_context(self):
+        if (
+            self.object.public_ws_status == choices.PUBLISHED
+            or not self.object.previous_package_id
+        ):
+            return None
+
+        scoped_packages = get_scoped_package_queryset(self.request.user)
+        version_id, url = with_previous_publication(scoped_packages).values_list(
+            "previous_public_version_id", "previous_publication_url"
+        ).get(pk=self.object.pk)
+        return {"url": url} if version_id else None
 
     def get_event_context(self, event, processing_in_progress=False):
         is_decision = event.name == "process_qa_decision"
@@ -348,11 +371,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
         )
 
         return {
-            "document_versions": with_document_work_status(
-                Package.document_versions(
-                    get_scoped_package_queryset(self.request.user), self.object
-                )
-            ),
             "history_filter": history_filter,
             "timeline_events": [
                 self.get_event_context(
@@ -372,35 +390,52 @@ class PackageAdminInspectView(TeamScopedInspectView):
             ),
         }
 
-    def get_validation_context(self, validation_in_progress):
-        counts = Counter()
-        for model in (PkgValidationResult, XMLError, XMLInfo):
-            for result in (
-                model.objects.filter(report__package=self.object)
-                .order_by()
-                .values("status")
-                .annotate(total=Count("pk"))
-            ):
-                counts[result["status"]] += result["total"]
+    def count_validation_results_by_status(self, result_model):
+        results = (
+            result_model.objects.filter(report__package=self.object)
+            .order_by()
+            .values("status")
+            .annotate(total=Count("pk"))
+        )
+        return Counter({result["status"]: result["total"] for result in results})
+
+    def get_validation_summaries(self, validation_in_progress):
+        package_counts = self.count_validation_results_by_status(PkgValidationResult)
+        content_counts = (
+            self.count_validation_results_by_status(XMLError)
+            + self.count_validation_results_by_status(XMLInfo)
+        )
+        creation = (
+            choices.REPORT_CREATION_WIP
+            if validation_in_progress
+            else choices.REPORT_CREATION_DONE
+        )
+
         return {
-            "validation_total": sum(counts.values()),
-            "validation_counts": [
-                {"status": status.lower(), "label": label, "total": counts[status]}
-                for status, label in choices.VALIDATION_RESULT_DISPLAY
-                if counts[status]
-            ],
-            "validation_outcome": BaseValidationReport.validation_state(
-                counts,
-                (
-                    choices.REPORT_CREATION_WIP
-                    if validation_in_progress
-                    else choices.REPORT_CREATION_DONE
-                ),
+            "package_validation_state": BaseValidationReport.validation_state(
+                package_counts, creation
             ),
+            "content_validation_state": BaseValidationReport.validation_state(
+                content_counts, creation
+            ),
+            "package_validation_rows": [
+                {
+                    "status": status.lower(),
+                    "label": label,
+                    "total": package_counts[status],
+                }
+                for status, label in choices.VALIDATION_RESULT_DISPLAY
+                if package_counts[status] and status not in (
+                    choices.VALIDATION_RESULT_SUCCESS,
+                    choices.VALIDATION_RESULT_INFO,
+                )
+            ],
         }
 
-    def get_document_context(self, active_tab, decisions):
-        validation_in_progress = (
+    def get_document_context(self, active_tab):
+        work_status = self.object.work_status
+        awaiting_change_submission = self.object.is_awaiting_editorial_submission
+        validation_in_progress = not awaiting_change_submission and (
             self.object.status
             in (
                 choices.PACKAGE_STATUS_SUBMITTED,
@@ -425,15 +460,14 @@ class PackageAdminInspectView(TeamScopedInspectView):
                     + f"?package_id={self.object.pk}&purpose={purpose}"
                 )
 
-        work_status = self.object.work_status
         data = {
             "document_identity": self.object.document_identity,
-            "article_change_requests": self.object.article_change_requests,
+            "change_request_groups": self.object.article_change_request_groups,
             "validation_in_progress": validation_in_progress,
             "active_tab": active_tab,
-            "document_sections": get_document_sections(self.object.pk, active_tab),
             "awaiting_new_package": (
                 work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+                and not awaiting_change_submission
             ),
             "show_correction_details": (
                 work_status == choices.DOCUMENT_WORK_STATUS_PENDING_CORRECTION
@@ -442,9 +476,6 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "work_status_label": self.object.work_status_label(),
             "qa_publication": publication[QA],
             "public_publication": publication[PUBLIC],
-            "latest_decision": decisions.filter(
-                detail__decision=choices.PACKAGE_STATUS_PENDING_CORRECTION
-            ).first(),
             "linked": self.object.linked.all(),
             "package_id": self.object.pk,
             "category": self.object.category,
@@ -473,6 +504,9 @@ class PackageAdminInspectView(TeamScopedInspectView):
                 self.object.files_list()["files"] if document_file_available else []
             ),
             "document_package_filename": os.path.basename(self.object.file.name or ""),
+            "submitted_package_creator": (
+                self.object.pkg_zip.creator if self.object.pkg_zip_id else self.object.creator
+            ),
         }
         if self.object.pkg_zip_id and self.object.pkg_zip.file:
             data["submitted_package_filename"] = os.path.basename(
@@ -482,27 +516,41 @@ class PackageAdminInspectView(TeamScopedInspectView):
             data.update(show_xml=True, xml=self.object.xml)
         return data
 
+    def get_document_versions_context(self, versions, active_tab):
+        latest_versions = list(versions.values_list("pk", "status")[:2])
+        has_versions = len(latest_versions) > 1
+        context = {"has_versions": has_versions, "current_version_id": None}
+        if has_versions:
+            latest_id, latest_status = latest_versions[0]
+            if latest_status != choices.PACKAGE_STATUS_ARCHIVED:
+                context["current_version_id"] = latest_id
+            if active_tab == "versions":
+                context["document_versions"] = with_document_work_status(versions)
+        return context
+
     def get_context_data(self, **kwargs):
         self.page_subtitle = str(self.object)
         active_tab = self.request.GET.get("tab", "overview")
-        if active_tab not in dict(DOCUMENT_SECTIONS):
-            active_tab = "overview"
-        decisions = (
-            self.object.upload_proc_result.filter(
-                name="process_qa_decision", completed=True
-            )
-            .select_related("creator")
-            .order_by("-created", "-pk")
+        versions = Package.document_versions(
+            get_scoped_package_queryset(self.request.user), self.object
         )
-        data = {**kwargs, **self.get_document_context(active_tab, decisions)}
+        version_context = self.get_document_versions_context(versions, active_tab)
+        has_versions = version_context["has_versions"]
+        if active_tab not in dict(DOCUMENT_SECTIONS) or (
+            active_tab == "versions" and not has_versions
+        ):
+            active_tab = "overview"
+        data = {**kwargs, **self.get_document_context(active_tab), **version_context}
+        data["document_sections"] = get_document_sections(
+            self.object.pk, active_tab, has_versions=has_versions
+        )
         validation_in_progress = data["validation_in_progress"]
 
-        if active_tab in ("overview", "validations"):
-            data.update(self.get_validation_context(validation_in_progress))
-            if not validation_in_progress:
-                data.update(self.get_validation_responses(data["validation_counts"]))
         if active_tab == "overview":
-            data.update(self.get_overview_context(decisions))
+            data.update(self.get_validation_summaries(validation_in_progress))
+            if not validation_in_progress:
+                data.update(self.get_content_review_summary())
+            data.update(self.get_overview_context())
         elif active_tab == "history":
             data.update(self.get_history_context(validation_in_progress))
         elif active_tab == "validations":

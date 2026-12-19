@@ -6,16 +6,88 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.test import RequestFactory
-from django.utils.translation import gettext
+from django.urls import reverse
+from django.utils.translation import gettext, override
 from lxml import etree
 
 from article import choices as article_choices
-from article.models import Article, RequestArticleChange
+from article.models import Article, ArticleWebPage, RequestArticleChange
 from upload import choices
 from upload.models import Package, PackageZip
 from upload.tasks import task_receive_packages
 from upload.validation.article_changes import validate_change_pair
 from upload.views.submissions import retry_processing
+
+
+def test_work_status_follows_editorial_change_submission(client, report_scope):
+    scope = report_scope
+    original = scope.package_1
+    original.article = Article.objects.create(
+        creator=scope.superuser, journal=original.journal
+    )
+    original.status = choices.PACKAGE_STATUS_PUBLISHED
+    original.public_ws_status = choices.PUBLISHED
+    original.qa_ws_status = choices.PUBLISHED
+    original.save()
+
+    change = RequestArticleChange.objects.create(
+        article=original.article,
+        creator=scope.superuser,
+        change_type=article_choices.RCT_ERRATUM,
+    )
+    assert original.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+    client.force_login(scope.superuser)
+    with override("en"):
+        url = reverse("wagtailsnippets_upload_package:inspect", args=[original.pk])
+        assert b"Awaiting new package \xe2\x80\x94 Erratum" in client.get(url).content
+
+    change.cancel(scope.superuser)
+    assert original.work_status == choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK
+
+    change.pk = None
+    change.status = article_choices.RCS_PENDING
+    change.save()
+    submission = PackageZip.objects.create(creator=scope.company_user)
+    revision = Package.objects.create(
+        creator=scope.company_user,
+        journal=original.journal,
+        pkg_zip=submission,
+        status=choices.PACKAGE_STATUS_ENQUEUED_FOR_VALIDATION,
+    )
+    change.receive_submission(scope.company_user, submission)
+    revision.bind_change_request(change, choices.CPR_ORIGINAL)
+    revision.accept_document_version(original.pk)
+    assert revision.work_status == choices.DOCUMENT_WORK_STATUS_ENQUEUED_FOR_VALIDATION
+    assert original.work_status == choices.DOCUMENT_WORK_STATUS_ARCHIVED
+
+    published_url = "https://public.example.org/article/"
+    ArticleWebPage.objects.create(
+        article=original.article, creator=scope.superuser,
+        purpose="PUBLIC", fmt="html", url=published_url,
+    )
+    url = reverse("wagtailsnippets_upload_package:inspect", args=[revision.pk])
+    assert client.get(url).context["previous_public_version"]["url"] == published_url
+    versions = client.get(f"{url}?tab=versions").context
+    assert versions["document_versions"][0] == revision
+    assert versions["current_version_id"] == revision.pk
+    original_url = reverse("wagtailsnippets_upload_package:inspect", args=[original.pk])
+    assert not client.get(original_url).context["has_newer_version_in_qa"]
+    Package.objects.filter(pk=revision.pk).update(qa_ws_status=choices.PUBLISHED)
+    qa_url = "https://qa.example.org/article/"
+    ArticleWebPage.objects.create(
+        article=original.article,
+        creator=scope.superuser,
+        purpose="QA",
+        fmt="html",
+        url=qa_url,
+    )
+    with override("en"):
+        overview = client.get(original_url)
+    assert overview.context["has_newer_version_in_qa"]
+    assert b"Latest version in QA" in overview.content
+    assert qa_url.encode() in overview.content
+    listing = client.get(reverse("wagtailsnippets_upload_package:list"))
+    assert published_url.encode() in listing.content
 
 
 @pytest.mark.parametrize("public_fails_once", [False, True])
@@ -343,3 +415,34 @@ def test_failed_submission_can_be_replaced_and_received_idempotently(report_scop
     assert package.article_id == article.pk
     assert package.category == article_choices.RCT_UPDATE
     assert package.change_requests.get() == received
+
+
+def test_change_request_in_progress_stays_visible_before_history(report_scope):
+    scope = report_scope
+    package = scope.package_1
+    package.article = Article.objects.create(
+        creator=scope.superuser, journal=package.journal
+    )
+    package.save()
+    pending, cancelled = [
+        RequestArticleChange.objects.create(
+            article=package.article,
+            creator=scope.superuser,
+            change_type=article_choices.RCT_UPDATE,
+            status=status,
+        )
+        for status in (article_choices.RCS_PENDING, article_choices.RCS_CANCELLED)
+    ]
+
+    assert package.article_change_request_groups == {
+        "current": [pending],
+        "history": [cancelled],
+    }
+
+    pending.status = article_choices.RCS_COMPLETED
+    pending.save()
+
+    assert package.article_change_request_groups == {
+        "current": [cancelled],
+        "history": [pending],
+    }

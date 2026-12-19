@@ -19,10 +19,6 @@
 
         {% include "upload/documents/toolbar.html" %}
 
-        {% if active_tab != "overview" %}
-            {% include "upload/documents/change_requests.html" %}
-        {% endif %}
-
         {% if active_tab == "overview" %}
             {% include "upload/documents/inspect/overview.html" %}
         {% elif active_tab == "validations" %}
@@ -31,6 +27,8 @@
             {% include "upload/documents/inspect/files.html" %}
         {% elif active_tab == "history" %}
             {% include "upload/documents/inspect/history.html" %}
+        {% elif active_tab == "versions" %}
+            {% include "upload/documents/inspect/versions.html" %}
         {% endif %}
     </div>
 {% endblock %}

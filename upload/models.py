@@ -15,7 +15,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, models, transaction
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.translation import gettext
@@ -772,6 +772,8 @@ class Package(CommonControlField, ClusterableModel):
             "document_type": article.get_article_type_display() if article else None,
             "title": strip_tags(title.text) if title and title.text else self.name,
             "identifier": self.name,
+            "package_id": self.pk,
+            "submitted_at": self.created,
             "batch": self.pkg_zip.name if self.pkg_zip_id else None,
         }
 
@@ -792,17 +794,24 @@ class Package(CommonControlField, ClusterableModel):
             self.status, choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK
         )
 
+    @property
+    def is_awaiting_editorial_submission(self):
+        return bool(getattr(self, "pending_change_type", None)) and (
+            self.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
+        )
+
     def work_status_label(self):
-        return choices.DOCUMENT_WORK_STATUS_LABELS.get(self.work_status, "")
+        status = self.work_status
+        label = choices.DOCUMENT_WORK_STATUS_LABELS.get(status, "")
+        if self.is_awaiting_editorial_submission:
+            change_label = dict(article_choices.REQUEST_CHANGE_TYPE)[self.pending_change_type]
+            return f"{label} — {change_label}"
+        return label
 
     work_status_label.short_description = _("Work status")
 
     @property
     def editorial_label(self):
-        if self.change_role == choices.CPR_ORIGINAL:
-            return _("Original updated via %(category)s") % {
-                "category": self.get_category_display()
-            }
         if self.change_role == choices.CPR_NOTICE:
             return {
                 choices.PC_ERRATUM: _("Erratum notice"),
@@ -811,14 +820,6 @@ class Package(CommonControlField, ClusterableModel):
                 choices.PC_PARTIAL_RETRACTION: _("Partial retraction notice"),
             }.get(self.category, self.get_category_display())
         return self.get_category_display()
-
-    @property
-    def editorial_history_label(self):
-        if self.change_role == choices.CPR_ORIGINAL:
-            return _("Original amended via %(category)s") % {
-                "category": self.get_category_display()
-            }
-        return self.editorial_label
 
     @property
     @display(description=_("Table of contents sections"))
@@ -904,13 +905,7 @@ class Package(CommonControlField, ClusterableModel):
     @classmethod
     def active_document_attempts(cls, queryset):
         """Keep the caller's scope when listing active submissions."""
-        published = queryset.filter(
-            document_root_id=OuterRef("document_root_id"),
-            public_ws_status=choices.PUBLISHED,
-        ).exclude(pk=OuterRef("pk"))
-        return queryset.exclude(status=choices.PACKAGE_STATUS_ARCHIVED).annotate(
-            has_published_version=Exists(published)
-        )
+        return queryset.exclude(status=choices.PACKAGE_STATUS_ARCHIVED)
 
     @classmethod
     def document_versions(cls, queryset, package):
@@ -1264,6 +1259,25 @@ class Package(CommonControlField, ClusterableModel):
             .order_by("-created", "-pk")
             .distinct()
         )
+
+    @property
+    def article_change_request_groups(self):
+        """Mantém à vista os pedidos em andamento; sem nenhum, o mais recente."""
+        change_requests = list(self.article_change_requests)
+        current = [
+            change_request
+            for change_request in change_requests
+            if change_request.status
+            in (article_choices.RCS_PENDING, article_choices.RCS_RECEIVED)
+        ] or change_requests[:1]
+        return {
+            "current": current,
+            "history": [
+                change_request
+                for change_request in change_requests
+                if change_request not in current
+            ],
+        }
 
     def bind_change_request(self, change_request, role):
         self.change_requests.add(change_request)
