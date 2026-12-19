@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
-from upload import choices
+from upload import choices, flow_checks
 from upload.flow_checks import PUBLIC, get_publication_retry
 from upload.models import Package, UploadProcResult
 from upload.permissions import PUBLISH_PACKAGE, REPUBLISH_PACKAGE
@@ -36,6 +36,12 @@ def retry_publication(request):
         pk=package_id,
     )
     destination = reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
+    if flow_checks.has_blocking_errors(package):
+        messages.error(
+            request, _("Resolve the blocking errors before retrying publication.")
+        )
+        return redirect(destination)
+
     retry = get_publication_retry(package)
     if retry is None:
         messages.error(
@@ -82,6 +88,23 @@ def retry_publication(request):
         messages.success(
             request, _("The publication was confirmed in all the collections.")
         )
+        return redirect(destination)
+
+    if (
+        purpose == PUBLIC
+        and package.critical_errors
+        and not any(collection_websites.values())
+    ):
+        if not package.get_collections_with_current_critical_approval():
+            reason = _(
+                "Retrying publication with critical errors requires a valid "
+                "exceptional approval for an eligible collection."
+            )
+        else:
+            reason = _(
+                "No pending collection covered by the exceptional approval can be retried."
+            )
+        messages.error(request, reason)
         return redirect(destination)
 
     attempt = UploadProcResult.create(

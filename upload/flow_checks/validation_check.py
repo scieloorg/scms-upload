@@ -49,6 +49,10 @@ def is_strict_publication_rule(publication_rule):
     return publication_rule == choices.STRICT_AUTO_PUBLICATION
 
 
+def is_xml_review_closed(closed_for_resubmission, critical_errors):
+    return closed_for_resubmission or bool(critical_errors)
+
+
 def requires_correction(status):
     """O status decidido pela regra da coleção exige a correção do pacote"""
     return status == choices.PACKAGE_STATUS_PENDING_CORRECTION
@@ -59,6 +63,30 @@ def requires_correction_for_critical_errors(validator, package):
     return bool(package.critical_errors) and (
         validator.decision_for_critical_errors
         == choices.PACKAGE_STATUS_PENDING_CORRECTION
+    )
+
+
+def is_production_approval_with_critical_errors(decision, critical_errors):
+    return decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH and bool(critical_errors)
+
+
+def requires_decision_justification(decision, critical_errors):
+    return requires_correction(decision) or is_production_approval_with_critical_errors(
+        decision, critical_errors
+    )
+
+
+def requires_manual_publication_correction(validator, package, approve_critical_errors):
+    if not (approve_critical_errors and package.critical_errors):
+        return requires_correction(validator.get_pos_validation_status(package))
+
+    numbers = package.numbers or {}
+    total_findings = (
+        numbers.get("total_xml_issues", 0) + numbers.get("total_pkg_issues", 0)
+    )
+    return (
+        is_strict_publication_rule(validator.publication_rule)
+        and total_findings > package.critical_errors
     )
 
 

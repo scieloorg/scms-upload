@@ -5686,3 +5686,24 @@ msgstr "Este informe ya no requiere respuesta para esta versión. El documento e
 
 msgid "Reports still pending will not require a response for this version."
 msgstr "Los informes pendientes no requerirán respuesta para esta versión."
+
+msgid "Resolve the blocking errors before retrying publication."
+msgstr "Corrija los errores bloqueantes antes de volver a intentar la publicación."
+
+msgid "Retrying publication with critical errors requires a valid exceptional approval for an eligible collection."
+msgstr "Para reintentar la publicación con errores críticos, se requiere una aprobación excepcional válida para una colección elegible."
+
+msgid "No pending collection covered by the exceptional approval can be retried."
+msgstr "No se puede reintentar la publicación en ninguna colección pendiente cubierta por la aprobación excepcional."
+
+msgid "Reason for exceptional approval"
+msgstr "Motivo de la aprobación excepcional"
+
+msgid "Confirmed false positive"
+msgstr "Falso positivo confirmado"
+
+msgid "Urgent publication with correction pending"
+msgstr "Publicación urgente con corrección pendiente"
+
+msgid "Publication authorized while the discrepancy is investigated"
+msgstr "Publicación autorizada mientras se investiga la discrepancia"
