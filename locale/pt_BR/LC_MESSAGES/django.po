@@ -5700,3 +5700,24 @@ msgstr "Resumo da validação do pacote"
 
 msgid "Content validation summary"
 msgstr "Resumo da validação de conteúdo"
+
+msgid "Resolve the blocking errors before retrying publication."
+msgstr "Resolva os erros bloqueantes antes de tentar publicar novamente."
+
+msgid "Retrying publication with critical errors requires a valid exceptional approval for an eligible collection."
+msgstr "Para tentar publicar novamente com erros críticos, é necessária uma aprovação excepcional válida para uma coleção elegível."
+
+msgid "No pending collection covered by the exceptional approval can be retried."
+msgstr "Nenhuma coleção pendente abrangida pela aprovação excepcional pode receber uma nova tentativa."
+
+msgid "Reason for exceptional approval"
+msgstr "Motivo da aprovação excepcional"
+
+msgid "Confirmed false positive"
+msgstr "Falso positivo confirmado"
+
+msgid "Urgent publication with correction pending"
+msgstr "Publicação urgente com correção pendente"
+
+msgid "Publication authorized while the discrepancy is investigated"
+msgstr "Publicação autorizada com divergência em investigação"

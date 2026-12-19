@@ -235,7 +235,7 @@ class PackageAdminInspectView(TeamScopedInspectView):
                 "pk", filter=Q(xml_producer_ack=True), distinct=True
             ),
         )
-        if self.object.xml_review_closed_for_resubmission:
+        if self.object.xml_review_is_closed:
             review_counts["waived_review_count"] = review_counts["pending_review_count"]
             review_counts["pending_review_count"] = 0
 
@@ -330,6 +330,9 @@ class PackageAdminInspectView(TeamScopedInspectView):
             "is_change_request": event.name == "request_article_change",
             "is_delegation": is_delegation,
             "previous_assignee": detail.get("previous_assignee"),
+            "critical_approval_reason": dict(choices.CRITICAL_APPROVAL_REASONS).get(
+                detail.get("critical_approval_reason")
+            ),
             "comment": detail.get("comment"),
             "assignee": detail.get("assignee"),
             "label": label,

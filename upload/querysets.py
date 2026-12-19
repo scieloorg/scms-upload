@@ -126,6 +126,19 @@ def with_previous_publication(queryset):
     )
 
 
+def current_critical_publication_approval(package_id):
+    """A aprovação só vale enquanto for a última decisão concluída do pacote."""
+    decisions = apps.get_model("upload", "UploadProcResult").objects.filter(
+        name="process_qa_decision", completed=True
+    )
+    later_completed_decisions = decisions.filter(
+        proc_id=OuterRef("proc_id"), pk__gt=OuterRef("pk")
+    )
+    return decisions.filter(
+        proc_id=package_id, detail__critical_publication_approved=True
+    ).exclude(Exists(later_completed_decisions))
+
+
 def with_document_work_status(queryset):
     findings = xml_review_findings(OuterRef("pk"))
     pending = flow_checks.pending_xml_review_findings(findings)
@@ -146,7 +159,16 @@ def with_document_work_status(queryset):
                 then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE),
             ),
             When(
-                xml_review_closed_for_resubmission=True,
+                Q(
+                    critical_errors__gt=0,
+                    qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
+                    blocking_errors=0,
+                )
+                & Exists(current_critical_publication_approval(OuterRef("pk"))),
+                then=Value(choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK),
+            ),
+            When(
+                Q(xml_review_closed_for_resubmission=True) | Q(critical_errors__gt=0),
                 then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE),
             ),
             When(

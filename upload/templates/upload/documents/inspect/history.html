@@ -53,6 +53,10 @@
                         <p>{% trans "Assignee" %}: {{ event.assignee }}</p>
                     {% endif %}
 
+                    {% if event.critical_approval_reason %}
+                        <p>{% trans "Reason for exceptional approval" %}: {{ event.critical_approval_reason }}</p>
+                    {% endif %}
+
                     {% if event.comment %}
                         <div class="timeline-comment">{{ event.comment|linebreaksbr }}</div>
                     {% endif %}

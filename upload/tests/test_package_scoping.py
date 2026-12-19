@@ -744,6 +744,15 @@ class PackageScopingTest(TestCase):
         self.assertEqual(package.status, choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS)
         self.assertIsNone(package.qa_decision)
 
+    def test_exceptional_publication_requires_a_reason_in_the_form(self):
+        self.package_1.critical_errors = 1
+        form = self.correction_form(
+            self.superuser, self.superuser, choices.PACKAGE_STATUS_READY_TO_PUBLISH
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("critical_approval_reason", form.errors)
+
     def test_correction_rejects_recipient_outside_company_and_missing_reason(self):
         form = self.correction_form(self.analyst_user, self.unrelated_user)
         form.data["qa_comment"] = " "

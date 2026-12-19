@@ -151,6 +151,12 @@ QA_DECISION = (
     (PACKAGE_STATUS_READY_TO_PUBLISH, _("Publish in Production")),
 )
 
+CRITICAL_APPROVAL_REASONS = (
+    ("false_positive", _("Confirmed false positive")),
+    ("correction_pending", _("Urgent publication with correction pending")),
+    ("under_investigation", _("Publication authorized while the discrepancy is investigated")),
+)
+
 # Model Package, Field category
 PC_ERRATUM = "erratum"
 PC_UPDATE = "update"
