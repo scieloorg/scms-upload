@@ -10,15 +10,12 @@ from upload.models import XMLError, XMLErrorReport, XMLInfo, XMLInfoReport, choi
 
 
 CATALOG_FIELDS_BY_VALIDATION = {
-    ("journal-meta", "publisher-name value"): ("publisher_name_list",),
-    ("journal-meta", "abbrev-journal-title value"): ("abbrev_journal_title",),
-    ("journal-meta", "nlm-ta value"): ("nlm_journal_title",),
-    ("journal-meta", "journal-title value"): ("journal_title",),
-    ("journal-meta", "publisher-id value"): ("journal_acron",),
-    ("journal-meta", "ISSN value"): ("issn_epub", "issn_ppub"),
-    ("bibliographic strip", "registered issue"): ("issues",),
-    ("subject", "registered table of contents section"): ("toc_sections",),
-    ("permissions", "license code"): ("license_code",),
+    ("journal-meta", "abbrev-journal-title value"): "abbrev_journal_title",
+    ("journal-meta", "publisher-name value"): "publisher_name_list",
+    ("journal-meta", "nlm-ta value"): "nlm_journal_title",
+    ("subject", "registered table of contents section"): "toc_sections",
+    ("bibliographic strip", "registered issue"): "issues",
+    ("permissions", "license code"): "license_code",
 }
 
 
@@ -33,11 +30,15 @@ class XMLDataChecker:
         # linhas contadas desde o início do arquivo (inclui <?xml?> e <!DOCTYPE>):
         # result["line"] e o "Line N:" de result["message"]
         self.xmltree = with_file_lines(package.xml_with_pre)
-        journal_params = self.get_journal_params()
-        self.catalog_journal_data = journal_params.get("journal_data", {})
+        journal_params = self._get_journal_params()
         self.params = {**(params or {}), **journal_params}
+        self.catalog_journal_data = journal_params.get("journal_data", {})
 
-    def get_journal_params(self):
+    def _get_journal_params(self):
+        """Monta os parâmetros do Packtools com os dados do periódico cadastrado."""
+        if self.journal is None:
+            return {}
+
         try:
             journal_data = {
                 "abbrev_journal_title": self.journal.short_title,
@@ -69,14 +70,21 @@ class XMLDataChecker:
             reset_validations=False,
         )
 
-    def expected_value_is_from_catalog(self, group, result):
-        fields = CATALOG_FIELDS_BY_VALIDATION.get((group, result.get("title")), ())
-        if "toc_sections" in fields:
+    def get_catalog_field(self, group, result):
+        """
+        Retorna a chave consultada quando o valor esperado vem do catálogo.
+        Uma regra própria de seções tem precedência sobre os dados do periódico.
+        """
+        field = CATALOG_FIELDS_BY_VALIDATION.get((group, result.get("title")))
+        if not field or not self.catalog_journal_data.get(field):
+            return None
+
+        if field == "toc_sections":
             section_rules = self.params.get("article_toc_section_rules") or {}
             if section_rules.get("toc_sections") or "journal_data" in section_rules:
-                return False
+                return None
 
-        return any(self.catalog_journal_data.get(field) for field in fields)
+        return field
 
     def create_error_report(self, report_name):
         return XMLErrorReport.create_or_update(
@@ -156,11 +164,13 @@ class XMLDataChecker:
                 report = self.info_report
             else:
                 report = self.create_error_report(group or "")
-                if self.expected_value_is_from_catalog(group, result):
+                catalog_field = self.get_catalog_field(group, result)
+                if catalog_field:
                     status_ = choices.VALIDATION_RESULT_BLOCKING
                     result = {
                         **result,
                         "expected_value_source": choices.CATALOG_EXPECTED_VALUE_SOURCE,
+                        "catalog_field": catalog_field,
                     }
 
             validation_result = report.ValidationResultClass(

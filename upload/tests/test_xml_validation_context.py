@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, PropertyMock, patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -81,14 +81,23 @@ def test_packtools_checks_issue_and_section_against_registered_journal(registere
     assert set(checked) == {"registered issue", "registered table of contents section"}
     assert all((item["response"] == "OK") == registered for item in checked.values())
     section = checked["registered table of contents section"]
-    assert checker.expected_value_is_from_catalog("subject", section)
-    assert checker.expected_value_is_from_catalog(
+    assert checker.get_catalog_field("subject", section) == "toc_sections"
+    assert checker.get_catalog_field(
         "bibliographic strip", checked["registered issue"]
-    )
+    ) == "issues"
     checker.params["article_toc_section_rules"] = {"toc_sections": {"en": ["Other"]}}
-    assert not checker.expected_value_is_from_catalog("subject", section)
+    assert not checker.get_catalog_field("subject", section)
     assert checker.params["journal_data"]["abbrev_journal_title"] == journal.short_title
     assert ("nlm_journal_title" in checker.params["journal_data"]) == registered
+
+    journal_findings = list(xml_validations.validate_journal_meta(xml, params))
+    missing_abbreviation = next(
+        finding
+        for finding in journal_findings
+        if finding and finding["title"] == "abbrev-journal-title"
+    )
+    assert checker.get_catalog_field("journal-meta", missing_abbreviation) is None
+
     license_results = list(xml_validations.validate_permissions(xml, params))
 
     assert any(
@@ -105,23 +114,35 @@ def test_packtools_checks_issue_and_section_against_registered_journal(registere
         for item in xml_validations.validate_permissions(xml, params)
         if item and item["title"] == "license code"
     )
-    assert not checker_without_license.expected_value_is_from_catalog(
+    assert not checker_without_license.get_catalog_field(
         "permissions", unchecked
     )
 
 
-def test_catalog_divergence_blocks_publication(report_scope):
+@pytest.mark.parametrize(
+    "group, title, catalog_field",
+    [
+        ("permissions", "license code", "license_code"),
+        ("journal-meta", "publisher-name value", "publisher_name_list"),
+    ],
+)
+def test_catalog_divergence_blocks_publication(report_scope, group, title, catalog_field):
     package = report_scope.package_1
     package.journal.license_code = "BY"
     document = Mock(xmltree=etree.Element("article"), xmlpre="")
-    with patch.object(Package, "xml_with_pre", document):
+    with (
+        patch.object(Package, "xml_with_pre", document),
+        patch.object(
+            Journal, "publisher_names", new_callable=PropertyMock,
+            return_value=["Registered publisher"],
+        ),
+    ):
         checker = XMLDataChecker(package, package.journal, None)
 
-    finding = checker._handle_result(
-        "permissions", {"response": "WARNING", "title": "license code"}, 0
-    )
+    finding = checker._handle_result(group, {"response": "WARNING", "title": title}, 0)
     package.calculate_validation_numbers()
     assert finding.status == choices.VALIDATION_RESULT_BLOCKING
+    assert finding.data["catalog_field"] == catalog_field
     assert finding.reaction is None
     assert package.blocking_errors == 1
 
