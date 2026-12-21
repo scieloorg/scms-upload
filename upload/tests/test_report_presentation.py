@@ -18,7 +18,7 @@ def test_catalog_comparison_identifies_both_values_in_report(
         report,
         XMLError,
         status=choices.VALIDATION_RESULT_BLOCKING,
-        data={"expected_value_source": "catalog"},
+        data={"expected_value_source": "catalog", "catalog_field": "publisher_name_list"},
         attribute="publisher/publisher-name",
         got_value="XML publisher",
         expected_value="Registered publisher",
@@ -32,9 +32,15 @@ def test_catalog_comparison_identifies_both_values_in_report(
     )
 
     html = response.content.decode()
-    for value in ("In the XML", "In the catalog publisher_name is:", "Registered publisher", "XML publisher"):
+    for value in (
+        "In the XML",
+        "In the catalog publisher_name_list is:",
+        "Registered publisher",
+        "XML publisher",
+    ):
         assert value in html
     assert "Found value" in html and "Expected value" in html
+    assert "request a review of the catalog entry" in html
 
     warning.delete()
     inspection = reverse("wagtailsnippets_upload_package:inspect", args=[report.package_id])
