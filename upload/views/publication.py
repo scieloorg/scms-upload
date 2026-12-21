@@ -36,17 +36,15 @@ def retry_publication(request):
         pk=package_id,
     )
     destination = reverse("wagtailsnippets_upload_package:inspect", args=[package.pk])
-    if flow_checks.has_blocking_errors(package):
-        messages.error(
-            request, _("Resolve the blocking errors before retrying publication.")
-        )
-        return redirect(destination)
-
     retry = get_publication_retry(package)
     if retry is None:
-        messages.error(
-            request, _("No failed publication attempt is available to retry.")
-        )
+        reason = _("No failed publication attempt is available to retry.")
+        if package.blocking_errors:
+            if package.status != choices.PACKAGE_STATUS_READY_TO_PUBLISH:
+                reason = _("Resolve the blocking errors before retrying publication.")
+            elif not package.get_collections_with_current_exceptional_approval():
+                reason = _("Publication requires a valid exceptional approval for the collection.")
+        messages.error(request, reason)
         return redirect(destination)
 
     purpose, situation = retry
@@ -92,19 +90,13 @@ def retry_publication(request):
 
     if (
         purpose == PUBLIC
-        and package.critical_errors
         and not any(collection_websites.values())
+        and flow_checks.retry_requires_exceptional_approval(package)
     ):
-        if not package.get_collections_with_current_exceptional_approval():
-            reason = _(
-                "Retrying publication with critical errors requires a valid "
-                "exceptional approval for an eligible collection."
-            )
-        else:
-            reason = _(
-                "No pending collection covered by the exceptional approval can be retried."
-            )
-        messages.error(request, reason)
+        messages.error(
+            request,
+            _("No pending collection covered by the exceptional approval can be retried."),
+        )
         return redirect(destination)
 
     attempt = UploadProcResult.create(

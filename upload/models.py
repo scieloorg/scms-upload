@@ -2455,14 +2455,18 @@ class Package(CommonControlField, ClusterableModel):
         publicação ainda não foi confirmada; a coleção que confirmou não
         recebe a publicação de novo. Sem ciclo registrado para o site, os
         sites decididos para cada coleção (get_collection_websites).
-        Com erro crítico, a aprovação excepcional e as regras atuais
-        continuam obrigatórias mesmo quando já houve despacho.
+        Quando há uma aprovação excepcional ou ela é obrigatória, a
+        retentativa em produção respeita as coleções elegíveis cobertas
+        pela aprovação vigente, mesmo quando já houve despacho.
         """
         decided = self.get_collection_websites(websites)
         pending = {
             kind: self.get_pending_publication_collections(kind) for kind in websites
         }
-        if self.critical_errors and pending.get(flow_checks.PUBLIC) is not None:
+        if (
+            pending.get(flow_checks.PUBLIC) is not None
+            and flow_checks.retry_requires_exceptional_approval(self)
+        ):
             pending[flow_checks.PUBLIC].intersection_update(
                 acron for acron, sites in decided.items() if flow_checks.PUBLIC in sites
             )

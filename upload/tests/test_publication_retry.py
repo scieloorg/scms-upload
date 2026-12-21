@@ -144,7 +144,8 @@ def test_retry_explains_blocking_errors_before_checking_the_last_attempt(
 ):
     package = report_scope.package_1
     package.critical_errors = package.blocking_errors = 1
-    package.save(update_fields=["critical_errors", "blocking_errors"])
+    package.status = choices.PACKAGE_STATUS_READY_TO_PUBLISH
+    package.save(update_fields=["critical_errors", "blocking_errors", "status"])
     client.force_login(report_scope.superuser)
 
     response = client.post(
@@ -153,7 +154,7 @@ def test_retry_explains_blocking_errors_before_checking_the_last_attempt(
         follow=True,
         headers={"Accept-Language": "en"},
     )
-    assert b"Resolve the blocking errors before retrying publication." in response.content
+    assert b"Publication requires a valid exceptional approval for the collection." in response.content
     assert not package.upload_proc_result.filter(
         name__startswith=PUBLICATION_ATTEMPT_PREFIX
     ).exists()
