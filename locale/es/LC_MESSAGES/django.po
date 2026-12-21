@@ -5720,3 +5720,9 @@ msgstr "Publicación autorizada mientras se investiga la discrepancia"
 
 msgid "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
 msgstr "Compruebe ambos valores. Corrija el XML o solicite una revisión del registro del catálogo y vuelva a validar."
+
+#, python-format
+msgid "%(total)d blocking finding in total."
+msgid_plural "%(total)d blocking findings in total."
+msgstr[0] "%(total)d hallazgo bloqueante en total."
+msgstr[1] "%(total)d hallazgos bloqueantes en total."

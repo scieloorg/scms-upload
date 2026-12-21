@@ -5698,3 +5698,9 @@ msgstr "Publikasie gemagtig terwyl die verskil ondersoek word"
 
 msgid "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
 msgstr "Gaan albei waardes na. Korrigeer die XML of vra dat die katalogusinskrywing hersien word, en valideer dan weer."
+
+#, python-format
+msgid "%(total)d blocking finding in total."
+msgid_plural "%(total)d blocking findings in total."
+msgstr[0] "%(total)d blokkerende bevinding in totaal."
+msgstr[1] "%(total)d blokkerende bevindings in totaal."

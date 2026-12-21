@@ -5683,3 +5683,10 @@ msgstr "Публикация разрешена на время проверки
 
 msgid "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
 msgstr "Проверьте оба значения. Исправьте XML или запросите проверку записи в каталоге, затем повторите проверку."
+
+#, python-format
+msgid "%(total)d blocking finding in total."
+msgid_plural "%(total)d blocking findings in total."
+msgstr[0] "Всего %(total)d блокирующее замечание."
+msgstr[1] "Всего %(total)d блокирующих замечания."
+msgstr[2] "Всего %(total)d блокирующих замечаний."
