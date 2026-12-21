@@ -5689,3 +5689,6 @@ msgstr "Publicação urgente com correção pendente"
 
 msgid "Publication authorized while the discrepancy is investigated"
 msgstr "Publicação autorizada com divergência em investigação"
+
+msgid "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
+msgstr "Verifique os dois valores. Corrija o XML ou solicite a revisão do registo no catálogo e, em seguida, valide novamente."

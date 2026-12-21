@@ -5695,3 +5695,6 @@ msgstr "Dringende publikasie met regstelling hangende"
 
 msgid "Publication authorized while the discrepancy is investigated"
 msgstr "Publikasie gemagtig terwyl die verskil ondersoek word"
+
+msgid "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
+msgstr "Gaan albei waardes na. Korrigeer die XML of vra dat die katalogusinskrywing hersien word, en valideer dan weer."

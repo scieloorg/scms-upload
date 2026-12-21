@@ -5680,3 +5680,6 @@ msgstr "Срочная публикация с отложенным исправ
 
 msgid "Publication authorized while the discrepancy is investigated"
 msgstr "Публикация разрешена на время проверки расхождения"
+
+msgid "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
+msgstr "Проверьте оба значения. Исправьте XML или запросите проверку записи в каталоге, затем повторите проверку."
