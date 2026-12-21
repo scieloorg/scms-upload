@@ -5692,3 +5692,6 @@ msgid "%(total)d blocking finding in total."
 msgid_plural "%(total)d blocking findings in total."
 msgstr[0] "%(total)d apontamento bloqueante no total."
 msgstr[1] "%(total)d apontamentos bloqueantes no total."
+
+msgid "Publication requires a valid exceptional approval for the collection."
+msgstr "A publicação exige uma aprovação excepcional válida para a coleção."

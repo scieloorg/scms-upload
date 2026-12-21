@@ -5690,3 +5690,6 @@ msgid_plural "%(total)d blocking findings in total."
 msgstr[0] "Всего %(total)d блокирующее замечание."
 msgstr[1] "Всего %(total)d блокирующих замечания."
 msgstr[2] "Всего %(total)d блокирующих замечаний."
+
+msgid "Publication requires a valid exceptional approval for the collection."
+msgstr "Для публикации требуется действующее исключительное одобрение для коллекции."
