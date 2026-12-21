@@ -2033,6 +2033,7 @@ class Package(CommonControlField, ClusterableModel):
         items=None,
         collection_errors=None,
         public_collections=None,
+        allow_exceptional_publication=False,
     ):
         """
         Decide os sites de cada coleção do pacote.
@@ -2047,7 +2048,9 @@ class Package(CommonControlField, ClusterableModel):
             websites: sites de pelo menos uma coleção
             collections: sites por acrônimo da coleção
         """
-        blocking_errors = self.blocking_validation_messages
+        blocking_errors = (
+            [] if public and allow_exceptional_publication else self.blocking_validation_messages
+        )
 
         if items is None:
             items, collection_errors = self.get_packages_in_collections()
@@ -2104,7 +2107,7 @@ class Package(CommonControlField, ClusterableModel):
                 )
 
             websites = []
-            if flow_checks.requires_qa_publication(qa, xml_changed):
+            if flow_checks.requires_qa_publication(qa, xml_changed) and not self.blocking_errors:
                 websites.append(flow_checks.QA)
             if public and (
                 public_acrons is None or item.collection_acron in public_acrons
@@ -2142,11 +2145,19 @@ class Package(CommonControlField, ClusterableModel):
         }
 
     def prepare_to_publish(
-        self, user, qa=None, public=None, force_update=None, public_collections=None
+        self,
+        user,
+        qa=None,
+        public=None,
+        force_update=None,
+        public_collections=None,
+        *,
+        allow_exceptional_publication=False,
     ):
         """
-        public_collections: coleções em que o pacote pode ser publicado no
-            site público (padrão: todas as coleções do pacote)
+        Prepara o pacote para os destinos solicitados. A aprovação
+        excepcional permite ignorar bloqueantes apenas em produção.
+        Sem public_collections, considera todas as coleções do pacote.
         """
         # verifica se há impedimentos de tornar o artigo público
         detail = {"qa": qa, "public": public}
@@ -2172,6 +2183,7 @@ class Package(CommonControlField, ClusterableModel):
                 items=prepared,
                 collection_errors=errors,
                 public_collections=public_collections,
+                allow_exceptional_publication=allow_exceptional_publication,
             )
 
             detail.update(result)
