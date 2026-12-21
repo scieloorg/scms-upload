@@ -76,7 +76,7 @@ from upload.publication_results import (
 )
 from upload.querysets import (
     DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS,
-    current_critical_publication_approval,
+    current_exceptional_publication_approval,
     get_scoped_package_queryset,
     review_assignee_queryset,
     with_document_work_status,
@@ -1447,9 +1447,6 @@ class Package(CommonControlField, ClusterableModel):
         Para pacotes sem erros críticos, inclui as coleções que aceitam o
         pacote e as que já publicaram o artigo.
         """
-        if self.critical_errors and not allow_critical_publication_exception:
-            return self.get_collections_with_current_critical_approval()
-
         eligible = self.upload_validator.get_manual_publication_collections(
             self, allow_critical_publication_exception=allow_critical_publication_exception
         )
@@ -1457,14 +1454,24 @@ class Package(CommonControlField, ClusterableModel):
             return eligible
         return merge_collections(eligible, self.get_published_collections())
 
-    def get_collections_with_current_critical_approval(self):
-        if not flow_checks.is_production_approval_with_critical_errors(
-            self.qa_decision, self.critical_errors
-        ):
-            return []
-        approval = current_critical_publication_approval(self.pk).first()
-        if not approval:
-            return []
+    def get_current_exceptional_publication_approval(self):
+        """
+        Consulta a aprovação excepcional enquanto a decisão do pacote
+        for publicar em produção.
+        """
+        if self.qa_decision != choices.PACKAGE_STATUS_READY_TO_PUBLISH:
+            return None
+        return current_exceptional_publication_approval(self.pk).first()
+
+    def get_collections_with_current_exceptional_approval(self):
+        """
+        Retorna as coleções elegíveis entre as registradas na aprovação.
+        Retorna None se não houver aprovação vigente ou uma lista vazia
+        se houver aprovação e nenhuma das coleções puder publicar.
+        """
+        approval = self.get_current_exceptional_publication_approval()
+        if approval is None:
+            return None
 
         return self.upload_validator.get_manual_publication_collections(
             self, approved_acronyms=set(approval.detail["public_collections"])
@@ -1472,16 +1479,20 @@ class Package(CommonControlField, ClusterableModel):
 
     def get_public_publication_collections(self):
         """
-        Coleções em que o pacote pode ser publicado no site público,
-        conforme as regras de cada coleção: as que aceitam o pacote, se a
-        publicação foi aprovada manualmente, ou as que permitem a
-        publicação automática; além das coleções em que o artigo já está
-        publicado (atualização)
+        Restringe a publicação excepcional às coleções da aprovação vigente.
+        Nas demais publicações, inclui as coleções que já publicaram o artigo.
         """
-        if self.is_manual_publication_approved:
-            return self.get_manual_publication_collections()
-        if self.critical_errors:
+        manual = self.is_manual_publication_approved
+        if manual:
+            approved = self.get_collections_with_current_exceptional_approval()
+            if approved is not None:
+                return approved
+
+        if flow_checks.requires_exceptional_publication_approval(self):
             return []
+        if manual:
+            return self.get_manual_publication_collections()
+
         return merge_collections(
             self.get_automatic_publication_collections(),
             self.get_published_collections(),

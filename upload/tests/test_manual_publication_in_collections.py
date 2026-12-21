@@ -243,7 +243,7 @@ def test_correction_invalidates_previous_critical_approval(package, collections)
         detail__decision=choices.PACKAGE_STATUS_PENDING_CORRECTION,
     ).exists()
     assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
-    assert package.get_collections_with_current_critical_approval() == []
+    assert package.get_collections_with_current_exceptional_approval() is None
 
 
 def test_critical_retry_rechecks_rules_after_dispatch(package, collections):

@@ -99,8 +99,12 @@ def xml_review_findings(package_id):
     )
 
 
-def current_critical_publication_approval(package_id):
-    """A aprovação só vale enquanto for a última decisão concluída do pacote."""
+def current_exceptional_publication_approval(package_id):
+    """
+    Seleciona a aprovação excepcional quando ela é a última decisão
+    concluída do pacote. Uma aprovação antiga, registrada apenas para
+    críticos, continua válida para pacotes sem bloqueantes.
+    """
     decisions = apps.get_model("upload", "UploadProcResult").objects.filter(
         name="process_qa_decision", completed=True
     )
@@ -108,7 +112,9 @@ def current_critical_publication_approval(package_id):
         proc_id=OuterRef("proc_id"), pk__gt=OuterRef("pk")
     )
     return decisions.filter(
-        proc_id=package_id, detail__critical_publication_approved=True
+        Q(detail__exceptional_publication_approved=True)
+        | Q(detail__critical_publication_approved=True, proc__blocking_errors=0),
+        proc_id=package_id,
     ).exclude(Exists(later_completed_decisions))
 
 
@@ -123,12 +129,8 @@ def with_document_work_status(queryset):
                 for package_status, work_status in DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS.items()
             ),
             When(
-                Q(
-                    critical_errors__gt=0,
-                    qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH,
-                    blocking_errors=0,
-                )
-                & Exists(current_critical_publication_approval(OuterRef("pk"))),
+                Q(qa_decision=choices.PACKAGE_STATUS_READY_TO_PUBLISH)
+                & Exists(current_exceptional_publication_approval(OuterRef("pk"))),
                 then=Value(choices.DOCUMENT_WORK_STATUS_NO_PENDING_WORK),
             ),
             When(

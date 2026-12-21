@@ -40,6 +40,7 @@ from upload.flow_checks.validation_check import (  # noqa: F401
     requires_correction_for_critical_errors,
     is_production_approval_with_critical_errors,
     requires_decision_justification,
+    requires_exceptional_publication_approval,
     requires_manual_publication_correction,
     requires_approval_of_all_collections,
     most_favorable_status,

@@ -100,6 +100,14 @@ def requires_manual_publication_correction(validator, package, approve_critical_
     )
 
 
+def requires_exceptional_publication_approval(package):
+    """
+    Indica quando a publicação em produção exige aprovação excepcional,
+    devido a um apontamento crítico ou bloqueante.
+    """
+    return bool(package.critical_errors or package.blocking_errors)
+
+
 def requires_approval_of_all_collections(release):
     """
     A liberação automática do artigo em mais de uma coleção exige que as

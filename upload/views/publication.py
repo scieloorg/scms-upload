@@ -95,7 +95,7 @@ def retry_publication(request):
         and package.critical_errors
         and not any(collection_websites.values())
     ):
-        if not package.get_collections_with_current_critical_approval():
+        if not package.get_collections_with_current_exceptional_approval():
             reason = _(
                 "Retrying publication with critical errors requires a valid "
                 "exceptional approval for an eligible collection."
