@@ -850,6 +850,9 @@ class Package(CommonControlField, ClusterableModel):
             and self.blocking_errors > 0
             and self.qa_ws_status != choices.PUBLISHED
             and self.public_ws_status != choices.PUBLISHED
+            and PkgValidationResult.objects.filter(
+                report__package=self, status=choices.VALIDATION_RESULT_BLOCKING
+            ).exists()
         )
 
     def can_receive_package(self, user):
@@ -1563,7 +1566,9 @@ class Package(CommonControlField, ClusterableModel):
         if self.status == choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS:
             findings = xml_review_findings(self.pk)
             return (
-                flow_checks.reviewable_xml_findings(findings).exists() or not findings.exists()
+                flow_checks.has_blocking_errors(self)
+                or flow_checks.reviewable_xml_findings(findings).exists()
+                or not findings.exists()
             )
         return (
             self.status in PUBLICATION_STATES_ALLOWING_RESUBMISSION

@@ -10,8 +10,9 @@ from packtools.sps.validation.xml_validator_rules import get_default_rules
 from collection.models import Language
 from issue.models import Issue
 from journal.models import Journal, JournalSection
-from upload import choices
+from upload import choices, flow_checks
 from upload.models import Package
+from upload.publication_results import PUBLICATION_FAILED
 from upload.validation.xml_data_checker import XMLDataChecker
 
 
@@ -149,3 +150,14 @@ def test_catalog_divergence_blocks_publication(report_scope, group, title, catal
     publish = Mock()
     package.publish(package.creator, publish, website_kind="PUBLIC", api_data={})
     publish.assert_not_called()
+
+    package.status = choices.PACKAGE_STATUS_READY_TO_PUBLISH
+    assert flow_checks.get_publication_retry(
+        package, situations={flow_checks.PUBLIC: {"state": PUBLICATION_FAILED}}
+    ) is None
+
+    package.status = choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS
+    package.save(update_fields=["status"])
+    assert package.finish_deposit(task_upload_workflow_publish_article=None)
+    assert package.status == choices.PACKAGE_STATUS_PENDING_CORRECTION
+    assert not package.has_interrupted_reception
