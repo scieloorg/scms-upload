@@ -1690,7 +1690,7 @@ class Package(CommonControlField, ClusterableModel):
         if not (self.qa_comment or "").strip():
             raise ValidationError(_("Justify your decision about the package"))
         if critical_approval_reason not in dict(choices.CRITICAL_APPROVAL_REASONS):
-            raise ValidationError(_("Reason for exceptional approval"))
+            raise ValidationError(_("Choose the reason for the exceptional approval."))
 
     def process_qa_decision(
         self,

@@ -5672,3 +5672,6 @@ msgstr[1] "%(total)d blocking findings in total."
 
 msgid "Publication requires a valid exceptional approval for the collection."
 msgstr "Publication requires a valid exceptional approval for the collection."
+
+msgid "Choose the reason for the exceptional approval."
+msgstr "Choose the reason for the exceptional approval."

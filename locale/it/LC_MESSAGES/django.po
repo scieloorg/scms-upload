@@ -5719,3 +5719,6 @@ msgstr[1] "%(total)d segnalazioni bloccanti in totale."
 
 msgid "Publication requires a valid exceptional approval for the collection."
 msgstr "La pubblicazione richiede un’approvazione eccezionale valida per la collezione."
+
+msgid "Choose the reason for the exceptional approval."
+msgstr "Seleziona il motivo dell’approvazione eccezionale."

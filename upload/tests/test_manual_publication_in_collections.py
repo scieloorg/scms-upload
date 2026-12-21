@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, PropertyMock, patch
 
 import pytest
+from django.utils.translation import override
 
 from article import choices as article_choices
 from article.models import Article, RequestArticleChange
@@ -195,7 +196,12 @@ def test_exceptional_approval_requires_a_public_destination(
     assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
 
     package.sps_pkg.registered_in_core = True
-    assert not _process_qa_decision(package, collections, rules, task, reason=None)
+    with override("en"):
+        assert not _process_qa_decision(package, collections, rules, task, reason=None)
+    refusal = package.upload_proc_result.filter(name="process_qa_decision").latest("pk")
+    assert "Choose the reason for the exceptional approval." in refusal.detail["exception_message"]
+    task.apply_async.assert_not_called()
+
     assert _process_qa_decision(package, collections, rules, task, reason="false_positive")
     assert task.apply_async.call_args.kwargs["kwargs"]["collection_websites"] == {
         "psi": ["PUBLIC"],

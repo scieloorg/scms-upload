@@ -5693,3 +5693,6 @@ msgstr[2] "Всего %(total)d блокирующих замечаний."
 
 msgid "Publication requires a valid exceptional approval for the collection."
 msgstr "Для публикации требуется действующее исключительное одобрение для коллекции."
+
+msgid "Choose the reason for the exceptional approval."
+msgstr "Выберите причину исключительного одобрения."

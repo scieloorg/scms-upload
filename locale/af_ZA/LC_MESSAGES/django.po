@@ -5707,3 +5707,6 @@ msgstr[1] "%(total)d blokkerende bevindings in totaal."
 
 msgid "Publication requires a valid exceptional approval for the collection."
 msgstr "Publikasie vereis 'n geldige uitsonderlike goedkeuring vir die versameling."
+
+msgid "Choose the reason for the exceptional approval."
+msgstr "Kies die rede vir die uitsonderlike goedkeuring."
