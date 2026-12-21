@@ -66,15 +66,15 @@
                             {% include "upload/reports/findings.html" %}
                         </td>
                         <td data-label="{% trans 'Review' %}">
-                            {% if report.creation == "doing" or report.producer_response_not_required %}
+                            {% if report.creation == "doing" or report.has_only_critical_findings and not document_review_is_closed %}
                                 <span class="document-summary-note">—</span>
                             {% else %}
-                                <a class="button button-secondary button--icon upload-review-control {% if report.xml_producer_ack %}report-review-completed{% elif not report.review_is_waived %}report-review-pending{% endif %}"
+                                <a class="button button-secondary button--icon upload-review-control {% if report.xml_producer_ack %}report-review-completed{% elif not document_review_is_closed %}report-review-pending{% endif %}"
                                    href="{% url 'upload:xml_error_report' report.id %}{% if can_review_reports %}#report-responses{% endif %}"
-                                   title="{% if can_review_reports and not report.xml_producer_ack and not report.review_is_waived %}{% trans 'Review report' %}{% else %}{% trans 'View review' %}{% endif %}">
+                                   title="{% if can_review_reports and not report.xml_producer_ack and not document_review_is_closed %}{% trans 'Review report' %}{% else %}{% trans 'View review' %}{% endif %}">
                                     {% if report.xml_producer_ack %}
                                         {% icon name="check" classname="w-mr-1" %} {% translate "Completed" context "report review" %}
-                                    {% elif report.review_is_waived %}
+                                    {% elif document_review_is_closed %}
                                         {% trans "Response waived" %}
                                     {% else %}
                                         {% icon name="edit" classname="w-mr-1" %} {% translate "Pending" context "report review" %}

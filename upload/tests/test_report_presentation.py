@@ -41,6 +41,11 @@ def test_catalog_comparison_identifies_both_values_in_report(
     assert "Found value" in html and "Expected value" in html
     assert "request a review of the catalog entry" in html
 
+    inspection = reverse("wagtailsnippets_upload_package:inspect", args=[report.package_id])
+    response = client.get(inspection, {"tab": "validations"})
+
+    assert not response.context["xml_error_reports"].get(pk=report.pk).has_only_critical_findings
+
 
 def test_complete_long_text_is_saved_and_displayed(
     client, report_case, report_factory, result_factory

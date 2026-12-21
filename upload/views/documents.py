@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.admin.utils import quote
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -501,11 +501,17 @@ class PackageAdminInspectView(TeamScopedInspectView):
         elif active_tab == "history":
             data.update(self.get_history_context(validation_in_progress))
         elif active_tab == "validations":
+            findings = XMLError.objects.filter(report_id=OuterRef("pk"))
+            critical_findings = findings.filter(status=choices.VALIDATION_RESULT_CRITICAL)
+            reviewable_findings = flow_checks.reviewable_xml_findings(findings)
+
             data.update(
+                document_review_is_closed=self.object.xml_review_is_closed,
                 reports=self.object.validation_report.order_by("created", "pk"),
-                xml_error_reports=self.object.xml_error_report.order_by(
-                    "created", "pk"
-                ),
+                xml_error_reports=self.object.xml_error_report.annotate(
+                    has_only_critical_findings=Exists(critical_findings)
+                    & ~Exists(reviewable_findings),
+                ).order_by("created", "pk"),
                 xml_info_reports=self.object.xml_info_report.order_by("created", "pk"),
                 can_review_reports=UploadModelPermissionPolicy(
                     XMLErrorReport
