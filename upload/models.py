@@ -1728,9 +1728,8 @@ class Package(CommonControlField, ClusterableModel):
 
                 qa = self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
                 public_collections = None
-                is_exceptional_approval = not qa and (
-                    bool(critical_approval_reason)
-                    or flow_checks.requires_exceptional_publication_approval(self)
+                is_exceptional_approval = flow_checks.is_exceptional_publication_decision(
+                    self, qa_decision, critical_approval_reason
                 )
                 if is_exceptional_approval:
                     self.validate_exceptional_publication_decision(user, critical_approval_reason)

@@ -76,36 +76,19 @@ def requires_correction_for_critical_errors(validator, package):
     )
 
 
-def is_production_approval_with_critical_errors(decision, critical_errors):
-    return decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH and bool(critical_errors)
-
-
-def requires_decision_justification(decision, critical_errors):
-    return requires_correction(decision) or is_production_approval_with_critical_errors(
-        decision, critical_errors
-    )
-
-
-def requires_manual_publication_correction(validator, package, approve_critical_errors):
-    if not (approve_critical_errors and package.critical_errors):
-        return requires_correction(validator.get_pos_validation_status(package))
-
-    numbers = package.numbers or {}
-    total_findings = (
-        numbers.get("total_xml_issues", 0) + numbers.get("total_pkg_issues", 0)
-    )
-    return (
-        is_strict_publication_rule(validator.publication_rule)
-        and total_findings > package.critical_errors
-    )
-
-
 def requires_exceptional_publication_approval(package):
     """
     Indica quando a publicação em produção exige aprovação excepcional,
     devido a um apontamento crítico ou bloqueante.
     """
     return bool(package.critical_errors or package.blocking_errors)
+
+
+def is_exceptional_publication_decision(package, decision, reason=None):
+    """Identifica uma aprovação em produção solicitada ou exigida por exceção."""
+    return decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH and (
+        bool(reason) or requires_exceptional_publication_approval(package)
+    )
 
 
 def requires_approval_of_all_collections(release):

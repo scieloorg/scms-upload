@@ -211,12 +211,18 @@ class PackageDecisionForm(CoreAdminModelForm):
             else self.initial.get("qa_decision")
         )
 
-        if self.instance.critical_errors:
-            self.fields["critical_approval_reason"].required = (
-                flow_checks.is_production_approval_with_critical_errors(
-                    decision, self.instance.critical_errors
-                )
+        if choices.PACKAGE_STATUS_READY_TO_PUBLISH in allowed_decisions:
+            requires_exception = flow_checks.requires_exceptional_publication_approval(
+                self.instance
             )
+            reason = self.fields["critical_approval_reason"]
+            reason.required = flow_checks.is_exceptional_publication_decision(
+                self.instance, decision
+            )
+            reason.widget.attrs.update({
+                "data-exception-required": str(requires_exception).lower(),
+                "data-action": "change->upload-decision#refresh",
+            })
         else:
             self.fields.pop("critical_approval_reason")
 
@@ -267,9 +273,13 @@ class PackageDecisionForm(CoreAdminModelForm):
         if not decision:
             self.add_error("qa_decision", _("Choose an action for this document"))
 
-        if flow_checks.requires_decision_justification(
-            decision, self.instance.critical_errors
-        ) and not (cleaned_data.get("qa_comment") or "").strip():
+        exceptional = flow_checks.is_exceptional_publication_decision(
+            self.instance, decision, cleaned_data.get("critical_approval_reason")
+        )
+        if (
+            (flow_checks.requires_correction(decision) or exceptional)
+            and not (cleaned_data.get("qa_comment") or "").strip()
+        ):
             self.add_error("qa_comment", _("Justify your decision about the package"))
 
         if flow_checks.requires_correction(decision) and not cleaned_data.get(
