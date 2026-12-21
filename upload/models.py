@@ -20,7 +20,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import gettext_noop
+from django.utils.translation import gettext_noop, ngettext
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from packtools.sps.pid_provider.xml_sps_lib import XMLWithPre
@@ -91,6 +91,7 @@ PUBLICATION_STATES_ALLOWING_RESUBMISSION = (
     choices.PACKAGE_STATUS_READY_TO_PUBLISH,
     choices.PACKAGE_STATUS_PUBLISHED,
 )
+MAX_BLOCKING_VALIDATION_MESSAGES = 20
 DELEGATION_EVENT = "delegate_review"
 NEWER_DOCUMENT = _(
     "A newer version of this document has already been accepted. Open the latest document instead."
@@ -1047,16 +1048,36 @@ class Package(CommonControlField, ClusterableModel):
 
     @property
     def blocking_validation_messages(self):
+        """
+        Reúne as mensagens bloqueantes do pacote e do XML para o resumo.
+        Informa o total de apontamentos quando há mensagens além do limite.
+        """
         if self.pk is None:
             return []
 
-        return [
-            message
+        results = [
+            model.objects.filter(report__package=self, status=choices.VALIDATION_RESULT_BLOCKING)
             for model in (PkgValidationResult, XMLError)
-            for message in model.objects.filter(
-                report__package=self, status=choices.VALIDATION_RESULT_BLOCKING
-            ).values_list("message", flat=True)
         ]
+        messages = []
+
+        for findings in results:
+            remaining = MAX_BLOCKING_VALIDATION_MESSAGES - len(messages)
+            messages.extend(
+                findings.order_by("pk").values_list("message", flat=True)[:remaining + 1]
+            )
+
+            if len(messages) > MAX_BLOCKING_VALIDATION_MESSAGES:
+                total = sum(queryset.count() for queryset in results)
+                return messages[:MAX_BLOCKING_VALIDATION_MESSAGES] + [
+                    ngettext(
+                        "%(total)d blocking finding in total.",
+                        "%(total)d blocking findings in total.",
+                        total,
+                    ) % {"total": total}
+                ]
+
+        return messages
 
     def get_collections(self):
         """
