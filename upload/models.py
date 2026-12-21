@@ -1718,69 +1718,35 @@ class Package(CommonControlField, ClusterableModel):
                 operation.finish(user, completed=True, detail=detail)
 
             elif flow_checks.is_decision_to_publish(self.qa_decision):
-                if not self.is_validation_finished:
-                    raise ValidationError(_("Package validation has not finished."))
-                if (
-                    self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
-                    and flow_checks.has_blocking_errors(self)
-                ):
-                    raise ValidationError(self.blocking_validation_messages or [_("Blocking errors")])
-
-                qa = self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
-                public_collections = None
-                is_exceptional_approval = flow_checks.is_exceptional_publication_decision(
+                exceptional = flow_checks.is_exceptional_publication_decision(
                     self, qa_decision, critical_approval_reason
                 )
-                if is_exceptional_approval:
-                    self.validate_exceptional_publication_decision(user, critical_approval_reason)
-                    detail["critical_approval_reason"] = critical_approval_reason
 
-                if not qa:
-                    public_collections = self._select_production_destinations(
-                        detail, is_exceptional_approval
-                    )
-                    if flow_checks.requires_joint_publication_decision(self):
-                        self._record_joint_publication_approval()
-
-                public = not qa and self.is_manual_publication_approved
-                if not qa and not public:
-                    detail["waiting_for_related_packages"] = True
-                    if is_exceptional_approval:
-                        detail["exceptional_publication_approved"] = True
-                    operation.finish(user, completed=True, detail=detail)
-                    return True
-
-                response = self.prepare_to_publish(
-                    user,
-                    qa,
-                    public,
-                    force_update=True,
-                    public_collections=public_collections,
-                    allow_exceptional_publication=is_exceptional_approval,
+                response = self._prepare_decided_publication(
+                    user, detail, exceptional, critical_approval_reason
                 )
-                if is_exceptional_approval and flow_checks.PUBLIC not in (
-                    response.get("websites") or []
-                ):
+
+                if response is not None:
+                    self.update_status_and_add_comments(
+                        user, response["result"], response["new_status"]
+                    )
                     detail.update(response)
-                    raise ValidationError(
-                        _("The rules of the package collections do not allow its publication")
-                    )
-                self.update_status_and_add_comments(
-                    user, response.get("result"), response.get("new_status")
-                )
 
-                detail.update(response or {})
-                if is_exceptional_approval:
+                if exceptional:
                     detail["exceptional_publication_approved"] = True
+
                 operation.finish(user, completed=True, detail=detail)
+
+                if response is None:
+                    return True
 
                 self.run_task_upload_workflow_publish_article(
                     user,
                     task_upload_workflow_publish_article,
-                    response.get("websites") or [],
+                    response["websites"],
                     force_journal_publication,
                     force_issue_publication,
-                    collection_websites=response.get("collections"),
+                    collection_websites=response["collections"],
                 )
 
             elif flow_checks.is_decision_to_depublish(self.qa_decision):
@@ -1798,9 +1764,54 @@ class Package(CommonControlField, ClusterableModel):
                 detail=detail,
             )
             return False
-        if qa_decision == self.qa_decision:
-            return True
-        return False
+
+        return qa_decision == self.qa_decision
+
+    def _prepare_decided_publication(
+        self, user, detail, exceptional, critical_approval_reason
+    ):
+        """
+        Valida a decisão e prepara a publicação em QA ou em produção.
+        Retorna None se ainda faltar uma decisão de um pacote vinculado.
+        """
+        if not self.is_validation_finished:
+            raise ValidationError(_("Package validation has not finished."))
+
+        qa = self.qa_decision == choices.PACKAGE_STATUS_READY_TO_PREVIEW
+        if qa and flow_checks.has_blocking_errors(self):
+            raise ValidationError(self.blocking_validation_messages or [_("Blocking errors")])
+
+        if exceptional:
+            self.validate_exceptional_publication_decision(user, critical_approval_reason)
+            detail["critical_approval_reason"] = critical_approval_reason
+
+        public_collections = None
+        if not qa:
+            public_collections = self._select_production_destinations(detail, exceptional)
+
+            if flow_checks.requires_joint_publication_decision(self):
+                self._record_joint_publication_approval()
+
+            if not self.is_manual_publication_approved:
+                detail["waiting_for_related_packages"] = True
+                return None
+
+        response = self.prepare_to_publish(
+            user,
+            qa=qa,
+            public=not qa,
+            force_update=True,
+            public_collections=public_collections,
+            allow_exceptional_publication=exceptional,
+        )
+
+        if exceptional and flow_checks.PUBLIC not in response["websites"]:
+            detail.update(response)
+            raise ValidationError(
+                _("The rules of the package collections do not allow its publication")
+            )
+
+        return response
 
     def _select_production_destinations(self, detail, exceptional):
         """Seleciona as coleções elegíveis e registra os destinos no histórico da decisão."""
