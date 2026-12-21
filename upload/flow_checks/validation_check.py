@@ -4,8 +4,6 @@ publicação: resultados da validação, regras de cada coleção e
 decisões de QA.
 """
 
-from django.db.models import Q
-
 from upload import choices
 
 AUTOMATIC_PUBLICATION_RULES = (
@@ -31,10 +29,11 @@ def has_blocking_errors(package):
 
 
 def reviewable_xml_findings(findings):
-    return findings.exclude(report__title=choices.JOURNAL_METADATA_REPORT_TITLE).filter(
-        Q(data__expected_value_source__isnull=True)
-        | ~Q(data__expected_value_source=choices.CATALOG_EXPECTED_VALUE_SOURCE)
-    )
+    """
+    Exclui os apontamentos críticos. O fechamento da revisão da versão
+    é avaliado separadamente pelo pacote.
+    """
+    return findings.exclude(status=choices.VALIDATION_RESULT_CRITICAL)
 
 
 def pending_xml_review_findings(findings):

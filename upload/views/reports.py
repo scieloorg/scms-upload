@@ -80,7 +80,7 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
             )
 
         self.reaction_filter = ""
-        if isinstance(self.report, XMLErrorReport) and not self.report.producer_response_not_required:
+        if isinstance(self.report, XMLErrorReport):
             self.reaction_filter = request.GET.get("reaction", "")
             if self.reaction_filter in dict(choices.ERROR_REACTION):
                 self.filtered_results = flow_checks.reviewable_xml_findings(
@@ -93,7 +93,7 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
         self.response_results = [
             result
             for result in self.page.object_list
-            if isinstance(result, XMLError) and not result.is_catalog_comparison
+            if isinstance(result, XMLError) and result.status != choices.VALIDATION_RESULT_CRITICAL
         ]
 
         self.allow_completion = (
@@ -344,8 +344,7 @@ class ValidationReportEditView(XMLInfoReportEditView):
 class XMLErrorReportEditView(XMLInfoReportEditView):
     def get_object(self, queryset=None):
         report = super().get_object(queryset)
-        # A edição inline não aplica as restrições por apontamento do relatório.
-        if report.is_review_read_only_for(self.request.user) or report.catalog_findings.exists():
+        if report.is_review_read_only_for(self.request.user):
             raise PermissionDenied
         return report
 

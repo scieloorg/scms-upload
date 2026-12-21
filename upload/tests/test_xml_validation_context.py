@@ -143,7 +143,7 @@ def test_catalog_divergence_blocks_publication(report_scope, group, title, catal
     package.calculate_validation_numbers()
     assert finding.status == choices.VALIDATION_RESULT_BLOCKING
     assert finding.data["catalog_field"] == catalog_field
-    assert finding.reaction is None
+    assert finding.reaction == choices.ER_REACTION_FIX
     assert package.blocking_errors == 1
 
     publish = Mock()

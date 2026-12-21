@@ -13,21 +13,35 @@ from upload.models import (
 )
 
 
-def test_mixed_report_accepts_only_responses_to_reviewable_findings(
+def test_mixed_journal_meta_report_accepts_responses_in_both_forms(
     report_scope, client, report_factory, result_factory
 ):
     report = report_factory(XMLErrorReport)
-    catalog = result_factory(report, XMLError, data={"expected_value_source": "catalog"})
+    report.title = "XML Error Report: journal-meta"
+    report.save(update_fields=["title"])
+    catalog = result_factory(
+        report, XMLError, status=choices.VALIDATION_RESULT_BLOCKING,
+        data={"expected_value_source": "catalog"},
+    )
     warning = result_factory(report, XMLError, status=choices.VALIDATION_RESULT_WARNING)
     client.force_login(report_scope.company_user)
     url = reverse("upload:xml_error_report", args=[report.pk])
+    edit_url = reverse("wagtailsnippets_upload_xmlerrorreport:edit", args=[report.pk])
 
     form = client.get(url).context["form"]
     assert f"reaction_{warning.pk}" in form.fields
-    assert f"reaction_{catalog.pk}" not in form.fields
-    with pytest.raises(ValidationError) as error:
-        report.save_responses({catalog.pk: choices.ER_REACTION_FIX}, report_scope.company_user)
-    assert error.value.code == "report_changed"
+    assert f"reaction_{catalog.pk}" in form.fields
+    assert client.get(edit_url).status_code == 200
+
+    responses = {
+        f"reaction_{warning.pk}": choices.ER_REACTION_FIX,
+        f"reaction_{catalog.pk}": choices.ER_REACTION_NOT_TO_FIX,
+    }
+    assert client.post(url, responses).status_code == 302
+    catalog.refresh_from_db()
+    warning.refresh_from_db()
+    assert catalog.reaction == choices.ER_REACTION_NOT_TO_FIX
+    assert warning.reaction == choices.ER_REACTION_FIX
 
 
 def test_critical_finding_closes_review_at_the_end_of_validation(

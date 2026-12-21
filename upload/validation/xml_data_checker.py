@@ -196,7 +196,7 @@ class XMLDataChecker:
                 validation_result.expected_value = result.get("expected_value")
                 validation_result.got_value = result.get("got_value")
                 validation_result.reaction = (
-                    None if validation_result.is_catalog_comparison else choices.ER_REACTION_FIX
+                    None if status_ == choices.VALIDATION_RESULT_CRITICAL else choices.ER_REACTION_FIX
                 )
 
             validation_result.save()

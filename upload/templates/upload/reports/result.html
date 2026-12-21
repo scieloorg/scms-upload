@@ -112,7 +112,7 @@
         </details>
     </div>
 
-    {% if is_xml_errors and not report_in_progress and not result.is_catalog_comparison and not report.is_journal_metadata %}
+    {% if is_xml_errors and not report_in_progress and result.status != "CRITICAL" %}
         {% if finding.response_field or result.updated_by_id or not report.review_is_waived %}
             <div class="report-response">
                 {% if finding.response_field %}

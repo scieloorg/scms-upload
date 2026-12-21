@@ -3228,29 +3228,8 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
             and self.package.xml_review_is_closed
         )
 
-    @property
-    def is_journal_metadata(self):
-        return self.title == choices.JOURNAL_METADATA_REPORT_TITLE
-
-    @property
-    def catalog_findings(self):
-        return self.validation_results.filter(
-            data__expected_value_source=choices.CATALOG_EXPECTED_VALUE_SOURCE
-        )
-
-    @property
-    def producer_response_not_required(self):
-        return self.is_journal_metadata or (
-            self.catalog_findings.exists()
-            and not flow_checks.reviewable_xml_findings(self.validation_results).exists()
-        )
-
     def is_review_read_only_for(self, user):
-        if (
-            not self.package_id
-            or self.package.xml_review_is_closed
-            or self.producer_response_not_required
-        ):
+        if not self.package_id or self.package.xml_review_is_closed:
             return True
         if XMLError.objects.filter(
             report__package_id=self.package_id, status=choices.VALIDATION_RESULT_CRITICAL
