@@ -11,10 +11,11 @@ from collection.models import Collection
 from journal.models import Journal, JournalCollection, OfficialJournal
 from team.management.commands.create_user_groups import Command
 from team.models import CollectionTeamMember, JournalTeamMember, TeamRole
-from upload import choices
+from upload import choices, flow_checks
 from upload.models import Package, UploadProcResult
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
+    PUBLICATION_FAILED,
     destination_result,
     record_publication_results,
 )
@@ -158,3 +159,42 @@ def test_retry_explains_blocking_errors_before_checking_the_last_attempt(
     assert not package.upload_proc_result.filter(
         name__startswith=PUBLICATION_ATTEMPT_PREFIX
     ).exists()
+
+
+@pytest.mark.parametrize("confirmed", [False, True], ids=["pending", "confirmed"])
+def test_qa_retry_with_blocking_errors_only_reconciles_confirmed_publication(
+    client, report_scope, django_capture_on_commit_callbacks, confirmed
+):
+    package = report_scope.package_1
+    collection = report_scope.collection
+    user = report_scope.superuser
+    purpose = flow_checks.QA
+    package.status = choices.PACKAGE_STATUS_READY_TO_PREVIEW
+    package.qa_ws_status = choices.UNRELEASED
+    package.blocking_errors = 1
+    package.save(update_fields=["status", "qa_ws_status", "blocking_errors"])
+
+    package.record_publication_dispatch(user, {collection.acron: [purpose]})
+    attempt = UploadProcResult.create(user, package, f"{PUBLICATION_ATTEMPT_PREFIX} {[purpose]}")
+    attempt.finish(
+        user, completed=False, detail={"websites": [purpose], "state": PUBLICATION_FAILED}
+    )
+    if confirmed:
+        confirmation = UploadProcResult.create(
+            user, package, flow_checks.get_publication_operation_name(purpose, collection)
+        )
+        confirmation.finish(user, completed=True, detail={})
+
+    client.force_login(user)
+    url = reverse("upload:retry_publication") + f"?purpose={purpose}"
+    with (
+        patch("upload.views.publication.task_upload_workflow_publish_article.apply_async") as enqueue,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        response = client.post(url, {"package_id": package.pk})
+
+    assert response.status_code == 302
+    enqueue.assert_not_called()
+    assert package.upload_proc_result.filter(name__startswith=PUBLICATION_ATTEMPT_PREFIX).count() == 1
+    package.refresh_from_db()
+    assert package.qa_ws_status == (choices.PUBLISHED if confirmed else choices.UNRELEASED)

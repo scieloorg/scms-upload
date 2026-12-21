@@ -78,8 +78,6 @@ def retry_publication(request):
             },
         )
 
-    # somente as coleções que não confirmaram a publicação
-    collection_websites = package.get_pending_collection_websites([purpose])
     if package.get_pending_publication_collections(purpose) == set():
         # todas as coleções confirmaram: conclui a publicação do pacote
         package.update_publication_stage(purpose, True)
@@ -88,6 +86,7 @@ def retry_publication(request):
         )
         return redirect(destination)
 
+    collection_websites = package.get_pending_collection_websites([purpose])
     if (
         purpose == PUBLIC
         and not any(collection_websites.values())
