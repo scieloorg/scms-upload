@@ -1736,30 +1736,11 @@ class Package(CommonControlField, ClusterableModel):
                     detail["critical_approval_reason"] = critical_approval_reason
 
                 if not qa:
-                    public_collections = self.get_manual_publication_collections(
-                        allow_exceptional_publication=is_exceptional_approval
+                    public_collections = self._select_production_destinations(
+                        detail, is_exceptional_approval
                     )
-                    detail["public_collections"] = [
-                        item.acron for item in public_collections
-                    ]
-                    detail["published_collections"] = [
-                        item.acron for item in self.get_published_collections()
-                    ]
-                    if not public_collections:
-                        detail["collection_decisions"] = (
-                            self.upload_validator.get_decisions(self)
-                        )
-                        raise ValidationError(
-                            _(
-                                "The rules of the package collections do not "
-                                "allow its publication"
-                            )
-                        )
-
-                if not qa and flow_checks.requires_joint_publication_decision(self):
-                    self.validate_change_publication(require_group_approval=False)
-                    self.status = choices.PACKAGE_STATUS_READY_TO_PUBLISH
-                    self.save(update_fields=["status", "updated"])
+                    if flow_checks.requires_joint_publication_decision(self):
+                        self._record_joint_publication_approval()
 
                 public = not qa and self.is_manual_publication_approved
                 if not qa and not public:
@@ -1820,6 +1801,31 @@ class Package(CommonControlField, ClusterableModel):
         if qa_decision == self.qa_decision:
             return True
         return False
+
+    def _select_production_destinations(self, detail, exceptional):
+        """Seleciona as coleções elegíveis e registra os destinos no histórico da decisão."""
+        collections = self.get_manual_publication_collections(
+            allow_exceptional_publication=exceptional
+        )
+
+        detail["public_collections"] = [item.acron for item in collections]
+        detail["published_collections"] = [
+            item.acron for item in self.get_published_collections()
+        ]
+
+        if not collections:
+            detail["collection_decisions"] = self.upload_validator.get_decisions(self)
+            raise ValidationError(
+                _("The rules of the package collections do not allow its publication")
+            )
+
+        return collections
+
+    def _record_joint_publication_approval(self):
+        """Registra a aprovação do pacote antes de verificar se o grupo pode publicar."""
+        self.validate_change_publication(require_group_approval=False)
+        self.status = choices.PACKAGE_STATUS_READY_TO_PUBLISH
+        self.save(update_fields=["status", "updated"])
 
     def update_status_and_add_comments(self, user, result, new_status=None):
         if new_status and new_status != self.status:
