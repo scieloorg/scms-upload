@@ -5630,6 +5630,54 @@ msgstr "This report no longer requires a response for this version. The document
 msgid "Reports still pending will not require a response for this version."
 msgstr "Reports still pending will not require a response for this version."
 
+msgid "Package received"
+msgstr "Package received"
+
+msgid "Previous version published"
+msgstr "Previous version published"
+
+msgid "Previous"
+msgstr "Previous"
+
+msgid "Open previous version in production"
+msgstr "Open previous version in production"
+
+msgid "Versions"
+msgstr "Versions"
+
+msgid "Current version"
+msgstr "Current version"
+
+msgid "Internal ID"
+msgstr "Internal ID"
+
+msgid "Previous version"
+msgstr "Previous version"
+
+msgid "Latest version in QA"
+msgstr "Latest version in QA"
+
+msgid "Package validation"
+msgstr "Package validation"
+
+msgid "Content validation"
+msgstr "Content validation"
+
+msgid "Finding type"
+msgstr "Finding type"
+
+msgid "Not applicable"
+msgstr "Not applicable"
+
+msgid "Consult the reports on package files and XML structure."
+msgstr "Consult the reports on package files and XML structure."
+
+msgid "Package validation summary"
+msgstr "Package validation summary"
+
+msgid "Content validation summary"
+msgstr "Content validation summary"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Resolve the blocking errors before retrying publication."
 

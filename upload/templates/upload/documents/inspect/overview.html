@@ -19,25 +19,44 @@
             </dd>
         </div>
         <div>
-            <dt>{% trans "Assignee" %}</dt>
+            <dt>
+                {% if show_correction_details %}
+                    {% trans "Responsible for corrections" %}
+                {% else %}
+                    {% trans "Assignee" %}
+                {% endif %}
+            </dt>
             <dd>{{ object.assignee|default:"—" }}</dd>
         </div>
         <div>
             <dt>QA</dt>
             <dd>
-                {% if website_urls.QA %}
-                    <a class="upload-link" href="{{ website_urls.QA }}" target="_blank" rel="noopener noreferrer" title="{% trans 'Open QA' %}" aria-label="{% trans 'Open QA' %}: {{ qa_publication.label }}">
-                        {{ qa_publication.label|default:"—" }} {% icon name="link-external" %}
-                    </a>
-                {% else %}
-                    {{ qa_publication.label|default:"—" }}
+                {% if has_newer_version_in_qa %}
+                    {% trans "Latest version in QA" as newer_qa_label %}
                 {% endif %}
+                {% with qa_label=newer_qa_label|default:qa_publication.label|default:"—" %}
+                    {% if website_urls.QA %}
+                        <a class="upload-link" href="{{ website_urls.QA }}" target="_blank" rel="noopener noreferrer" title="{% trans 'Open QA' %}" aria-label="{% trans 'Open QA' %}: {{ qa_label }}">
+                            {{ qa_label }} {% icon name="link-external" %}
+                        </a>
+                    {% else %}
+                        {{ qa_label }}
+                    {% endif %}
+                {% endwith %}
             </dd>
         </div>
         <div>
             <dt>{% trans "Production" %}</dt>
             <dd>
-                {% if website_urls.PUBLIC %}
+                {% if previous_public_version %}
+                    {% if previous_public_version.url %}
+                        <a class="upload-link" href="{{ previous_public_version.url }}" target="_blank" rel="noopener noreferrer">
+                            {% trans "Previous version published" %} {% icon name="link-external" %}
+                        </a>
+                    {% else %}
+                        {% trans "Previous version published" %}
+                    {% endif %}
+                {% elif website_urls.PUBLIC %}
                     <a class="upload-link" href="{{ website_urls.PUBLIC }}" target="_blank" rel="noopener noreferrer" title="{% trans 'Open in Production' %}" aria-label="{% trans 'Open in Production' %}: {{ public_publication.label }}">
                         {{ public_publication.label|default:"—" }} {% icon name="link-external" %}
                     </a>
@@ -56,18 +75,6 @@
         <section class="document-correction" aria-labelledby="correction-request-heading">
             <h3 id="correction-request-heading">{% trans "Correction request" %}</h3>
 
-            <p class="document-correction-assignee">
-                <span class="upload-field-label">{% trans "Responsible for corrections" %}:</span>
-                <span>{{ object.assignee|default:"—" }}</span>
-            </p>
-
-            {% if latest_decision %}
-                <p class="document-correction-metadata">
-                    {{ latest_decision.creator }} —
-                    <time datetime="{{ latest_decision.created|date:'c' }}">{{ latest_decision.created }}</time>
-                </p>
-            {% endif %}
-
             <div class="document-correction-instructions">
                 {{ object.qa_comment|default:"—"|linebreaks }}
             </div>
@@ -75,6 +82,9 @@
     {% endif %}
 
 </section>
+{% include "upload/documents/change_requests.html" %}
+
+{% include "upload/documents/inspect/summary.html" %}
 
 {% if blocking_errors %}
 <section class="document-section document-issue-card document-issue-card--danger" aria-labelledby="document-blocking-heading">
@@ -95,92 +105,3 @@
 {% trans "Production" as production_label %}
 {% trans "Retry publishing in Production" as retry_production_label %}
 {% include "upload/documents/inspect/publication_diagnostic.html" with situation=public_publication purpose="PUBLIC" destination=production_label retry_label=retry_production_label only %}
-
-{% include "upload/documents/change_requests.html" %}
-
-{% if not validation_in_progress %}
-    {% include "upload/documents/inspect/summary.html" %}
-{% endif %}
-
-<div class="document-overview-grid">
-    <section class="document-section">
-        <div class="upload-section-heading">
-            <h2>{% trans "Report review" %}</h2>
-            <a class="upload-link" href="?tab=validations">
-                {% trans "View reports" %} {% icon name="arrow-right" %}
-            </a>
-        </div>
-
-        {% if validation_in_progress %}
-            <p class="document-summary-note">{% trans "Review will be available after report generation finishes." %}</p>
-        {% else %}
-            <dl class="overview-review-counts upload-fields upload-statistics">
-                <div>
-                    <dt>{% trans "Review pending" %}</dt>
-                    <dd class="{% if pending_review_count %}overview-pending{% endif %}">{{ pending_review_count }}</dd>
-                </div>
-                <div>
-                    <dt>{% trans "Review completed" %}</dt>
-                    <dd>{{ completed_review_count }}</dd>
-                </div>
-                {% if waived_review_count %}
-                    <div>
-                        <dt>{% trans "Response waived" %}</dt>
-                        <dd>{{ waived_review_count }}</dd>
-                    </div>
-                {% endif %}
-            </dl>
-
-            {% if pending_review_count %}
-                <p class="document-summary-note">{% trans "Open the validation reports to review the findings and record your responses." %}</p>
-            {% endif %}
-        {% endif %}
-    </section>
-
-    <section class="document-section">
-        <div class="upload-section-heading">
-            <h2>{% trans "Submitted package" %}</h2>
-            <a class="upload-link" href="?tab=files">
-                {% trans "Files and data" %} {% icon name="arrow-right" %}
-            </a>
-        </div>
-
-        <dl class="overview-metadata upload-metadata">
-            {% if submitted_package_filename %}
-                <div>
-                    <dt>{% trans "File" %}</dt>
-                    <dd>{{ submitted_package_filename }}</dd>
-                </div>
-            {% endif %}
-
-            <div>
-                <dt>{% trans "Date" %}</dt>
-                <dd>{{ object.pkg_zip.created|default:object.created }}</dd>
-            </div>
-            <div>
-                <dt>{% trans "Creator" %}</dt>
-                <dd>{{ object.pkg_zip.creator|default:object.creator }}</dd>
-            </div>
-        </dl>
-    </section>
-</div>
-
-<section class="document-section">
-    <div class="upload-section-heading">
-        <h2>{% trans "Latest decision" %}</h2>
-        <a class="upload-link" href="?tab=history">
-            {% trans "View history" %} {% icon name="arrow-right" %}
-        </a>
-    </div>
-
-    {% if latest_activity %}
-        <p>{{ latest_activity.decision_display }}</p>
-        <p class="document-summary-note">{{ latest_activity.created }} · {{ latest_activity.creator }}</p>
-
-        {% if latest_activity.detail.comment and object.status != "pending-correction" %}
-            <p>{{ latest_activity.detail.comment|linebreaksbr }}</p>
-        {% endif %}
-    {% else %}
-        <p class="document-empty">{% trans "No decisions recorded." %}</p>
-    {% endif %}
-</section>

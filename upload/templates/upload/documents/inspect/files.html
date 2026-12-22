@@ -48,6 +48,13 @@
                 </div>
             {% endif %}
 
+            {% if submitted_package_creator %}
+                <div>
+                    <dt>{% trans "Creator" %}</dt>
+                    <dd>{{ submitted_package_creator }}</dd>
+                </div>
+            {% endif %}
+
             {% if document_package_filename %}
                 <div>
                     <dt>{% trans "Document package" %}</dt>

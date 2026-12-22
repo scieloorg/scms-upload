@@ -5659,6 +5659,54 @@ msgstr "Já não é necessário responder a este relatório nesta versão. O doc
 msgid "Reports still pending will not require a response for this version."
 msgstr "Não será necessário responder aos relatórios ainda pendentes nesta versão."
 
+msgid "Package received"
+msgstr "Pacote recebido"
+
+msgid "Previous version published"
+msgstr "Versão anterior publicada"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Open previous version in production"
+msgstr "Abrir versão anterior em produção"
+
+msgid "Versions"
+msgstr "Versões"
+
+msgid "Current version"
+msgstr "Versão atual"
+
+msgid "Internal ID"
+msgstr "ID interno"
+
+msgid "Previous version"
+msgstr "Versão anterior"
+
+msgid "Latest version in QA"
+msgstr "Versão mais recente em QA"
+
+msgid "Package validation"
+msgstr "Validação do pacote"
+
+msgid "Content validation"
+msgstr "Validação de conteúdo"
+
+msgid "Finding type"
+msgstr "Tipo de apontamento"
+
+msgid "Not applicable"
+msgstr "Não aplicável"
+
+msgid "Consult the reports on package files and XML structure."
+msgstr "Consulte os relatórios sobre os ficheiros do pacote e a estrutura do XML."
+
+msgid "Package validation summary"
+msgstr "Resumo da validação do pacote"
+
+msgid "Content validation summary"
+msgstr "Resumo da validação de conteúdo"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Resolva os erros bloqueantes antes de tentar publicar novamente."
 

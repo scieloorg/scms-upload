@@ -24,4 +24,12 @@
             <a class="upload-link" href="{{ website_urls.PUBLIC }}" target="_blank" rel="noopener noreferrer" title="{% trans 'Open in Production' %}" aria-label="{% trans 'Open in Production' %}">{% icon name="link-external" %}</a>
         </div>
     {% endif %}
+    {% if instance.previous_publication_url and instance.public_ws_status != "published" %}
+        <div class="document-publication-destination">
+            {% trans "Open previous version in production" as open_previous %}
+            <span>{% trans "Production" %}:</span>
+            <a class="upload-link" href="{{ instance.previous_publication_url }}" target="_blank" rel="noopener noreferrer" title="{{ open_previous }}" aria-label="{{ open_previous }}">{% icon name="link-external" %}</a>
+            <span class="w-status">{% trans "Previous" %}</span>
+        </div>
+    {% endif %}
 </td>
