@@ -55,7 +55,12 @@
         </div>
     {% endif %}
 
-    {% if finding.advice and finding.advice != finding.message %}
+    {% if result.is_catalog_comparison %}
+        <div class="report-value report-advice">
+            <strong>{% trans "Advice" %}</strong>
+            <p>{% trans "Check both values. Correct the XML or request a review of the catalog entry, then validate again." %}</p>
+        </div>
+    {% elif finding.advice and finding.advice != finding.message %}
         <div class="report-value report-advice">
             <strong>{% trans "Advice" %}</strong>
             <pre>{{ finding.advice }}</pre>
@@ -63,8 +68,17 @@
     {% endif %}
 
     {% if is_xml_errors %}
-        {% trans "Found value" as found_label %}
-        {% trans "Expected value" as expected_label %}
+        {% if result.is_catalog_comparison %}
+            {% trans "In the XML" as found_label %}
+            {% if finding.catalog_field %}
+                {% blocktrans with field=finding.catalog_field asvar expected_label %}In the catalog {{ field }} is:{% endblocktrans %}
+            {% else %}
+                {% trans "In the catalog" as expected_label %}
+            {% endif %}
+        {% else %}
+            {% trans "Found value" as found_label %}
+            {% trans "Expected value" as expected_label %}
+        {% endif %}
 
         <dl class="report-comparison">
             {% include "upload/reports/value.html" with label=found_label variant="found" value=result.got_value|validation_value only %}
@@ -98,7 +112,7 @@
         </details>
     </div>
 
-    {% if is_xml_errors and not report_in_progress %}
+    {% if is_xml_errors and not report_in_progress and result.status != "CRITICAL" %}
         {% if finding.response_field or result.updated_by_id or not report.review_is_waived %}
             <div class="report-response">
                 {% if finding.response_field %}

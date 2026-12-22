@@ -5650,6 +5650,16 @@ msgstr "Для этой версии ответ на отчёт больше н�
 msgid "Reports still pending will not require a response for this version."
 msgstr "Для этой версии не нужно отвечать на оставшиеся отчёты."
 
+msgid "In the XML"
+msgstr "В XML"
+
+msgid "In the catalog"
+msgstr "В каталоге"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "В каталоге %(field)s:"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Устраните блокирующие ошибки перед повторной попыткой публикации."
 
@@ -5670,3 +5680,19 @@ msgstr "Срочная публикация с отложенным исправ
 
 msgid "Publication authorized while the discrepancy is investigated"
 msgstr "Публикация разрешена на время проверки расхождения"
+
+msgid "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
+msgstr "Проверьте оба значения. Исправьте XML или запросите проверку записи в каталоге, затем повторите проверку."
+
+#, python-format
+msgid "%(total)d blocking finding in total."
+msgid_plural "%(total)d blocking findings in total."
+msgstr[0] "Всего %(total)d блокирующее замечание."
+msgstr[1] "Всего %(total)d блокирующих замечания."
+msgstr[2] "Всего %(total)d блокирующих замечаний."
+
+msgid "Publication requires a valid exceptional approval for the collection."
+msgstr "Для публикации требуется действующее исключительное одобрение для коллекции."
+
+msgid "Choose the reason for the exceptional approval."
+msgstr "Выберите причину исключительного одобрения."

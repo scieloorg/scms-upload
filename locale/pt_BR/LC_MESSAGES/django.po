@@ -5653,6 +5653,16 @@ msgstr "Este relatório não precisa mais ser respondido nesta versão. O docume
 msgid "Reports still pending will not require a response for this version."
 msgstr "Os relatórios ainda pendentes não precisarão ser respondidos nesta versão."
 
+msgid "In the XML"
+msgstr "No XML"
+
+msgid "In the catalog"
+msgstr "No catálogo"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "No catálogo %(field)s é:"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Resolva os erros bloqueantes antes de tentar publicar novamente."
 
@@ -5673,3 +5683,18 @@ msgstr "Publicação urgente com correção pendente"
 
 msgid "Publication authorized while the discrepancy is investigated"
 msgstr "Publicação autorizada com divergência em investigação"
+
+msgid "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
+msgstr "Confira os dois valores. Corrija o XML ou solicite uma revisão do cadastro no catálogo e, em seguida, valide novamente."
+
+#, python-format
+msgid "%(total)d blocking finding in total."
+msgid_plural "%(total)d blocking findings in total."
+msgstr[0] "%(total)d apontamento bloqueante no total."
+msgstr[1] "%(total)d apontamentos bloqueantes no total."
+
+msgid "Publication requires a valid exceptional approval for the collection."
+msgstr "A publicação exige uma aprovação excepcional válida para a coleção."
+
+msgid "Choose the reason for the exceptional approval."
+msgstr "Selecione o motivo da aprovação excepcional."

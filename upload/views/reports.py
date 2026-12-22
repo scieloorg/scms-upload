@@ -13,6 +13,7 @@ from wagtail.admin.views.generic.base import WagtailAdminTemplateMixin
 from wagtail.admin.widgets import Button
 
 from core.users.permission_policies import TeamScopedEditView
+from upload import flow_checks
 from upload.admin_buttons import (
     get_document_downloads,
     get_document_sections,
@@ -30,7 +31,7 @@ from upload.models import (
 )
 from upload.permission_policies import UploadModelPermissionPolicy
 from upload.permissions import FINISH_DEPOSIT
-from upload.querysets import get_scoped_package_queryset
+from upload.querysets import get_scoped_package_queryset, xml_review_findings
 from upload.tasks import task_upload_workflow_publish_article
 
 
@@ -78,17 +79,31 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
                 status=self.status_filter
             )
 
-        self.reaction_filter = request.GET.get("reaction", "")
-        if isinstance(self.report, XMLErrorReport) and self.reaction_filter in dict(
-            choices.ERROR_REACTION
-        ):
-            self.filtered_results = self.filtered_results.filter(
-                reaction=self.reaction_filter
-            )
+        self.reaction_filter = ""
+        if isinstance(self.report, XMLErrorReport):
+            self.reaction_filter = request.GET.get("reaction", "")
+            if self.reaction_filter in dict(choices.ERROR_REACTION):
+                self.filtered_results = flow_checks.reviewable_xml_findings(
+                    self.filtered_results
+                ).filter(reaction=self.reaction_filter)
 
         self.page = Paginator(self.filtered_results, self.results_per_page).get_page(
             request.GET.get("p", request.GET.get("page"))
         )
+        self.response_results = [
+            result
+            for result in self.page.object_list
+            if isinstance(result, XMLError) and result.status != choices.VALIDATION_RESULT_CRITICAL
+        ]
+
+        self.allow_completion = (
+            self.can_respond
+            and not self.page.has_next()
+            and not self.status_filter
+            and not self.reaction_filter
+            and not self.report.xml_producer_ack
+        )
+        self.can_respond = self.can_respond and bool(self.response_results or self.allow_completion)
 
         return super().dispatch(request, *args, **kwargs)
 
@@ -116,13 +131,8 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
     def get_form(self, data=None):
         return ReportResponsesForm(
             data=data,
-            results=self.page.object_list,
-            allow_completion=(
-                not self.page.has_next()
-                and not self.status_filter
-                and not self.reaction_filter
-                and not self.report.xml_producer_ack
-            ),
+            results=self.response_results,
+            allow_completion=self.allow_completion,
         )
 
     def get_next_review_url(self, next_result_pk=None):
@@ -139,8 +149,11 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
             query.pop("reaction", None)
             query.pop("p", None)
         else:
+            reviewable = flow_checks.reviewable_xml_findings(
+                xml_review_findings(self.report.package_id)
+            )
             reports = self.report.package.xml_error_report.filter(
-                creation=choices.REPORT_CREATION_DONE
+                pk__in=reviewable.values("report_id")
             ).order_by("created", "pk")
             for report in reports:
                 if (report.created, report.pk) > (self.report.created, self.report.pk):
@@ -165,7 +178,12 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
             results.append(
                 {
                     "result": result,
-                    "response_field": form[f"reaction_{result.pk}"] if form else None,
+                    "response_field": (
+                        form[f"reaction_{result.pk}"]
+                        if form and f"reaction_{result.pk}" in form.fields
+                        else None
+                    ),
+                    "catalog_field": data.get("catalog_field"),
                     "reference": details.get("ref_id"),
                     # marca de abertura do elemento com problema (packtools >= 4.19.0)
                     "element": data.get("xml"),
@@ -247,7 +265,7 @@ class ValidationReportView(WagtailAdminTemplateMixin, TemplateView):
             return self.render_to_response(self.get_context_data(form=form), status=400)
         responses = {
             result.pk: form.cleaned_data[f"reaction_{result.pk}"]
-            for result in self.page.object_list
+            for result in self.response_results
         }
         # Compute before saving: changing reactions can move pagination boundaries.
         next_result_pk = None

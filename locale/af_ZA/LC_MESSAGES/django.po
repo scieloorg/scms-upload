@@ -5665,6 +5665,16 @@ msgstr "Hierdie verslag benodig nie meer 'n antwoord vir hierdie weergawe nie. D
 msgid "Reports still pending will not require a response for this version."
 msgstr "Verslae wat nog oop is, hoef nie vir hierdie weergawe beantwoord te word nie."
 
+msgid "In the XML"
+msgstr "In die XML"
+
+msgid "In the catalog"
+msgstr "In die katalogus"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "In die katalogus is %(field)s:"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Los die blokkerende foute op voordat jy weer probeer publiseer."
 
@@ -5685,3 +5695,18 @@ msgstr "Dringende publikasie met regstelling hangende"
 
 msgid "Publication authorized while the discrepancy is investigated"
 msgstr "Publikasie gemagtig terwyl die verskil ondersoek word"
+
+msgid "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
+msgstr "Gaan albei waardes na. Korrigeer die XML of vra dat die katalogusinskrywing hersien word, en valideer dan weer."
+
+#, python-format
+msgid "%(total)d blocking finding in total."
+msgid_plural "%(total)d blocking findings in total."
+msgstr[0] "%(total)d blokkerende bevinding in totaal."
+msgstr[1] "%(total)d blokkerende bevindings in totaal."
+
+msgid "Publication requires a valid exceptional approval for the collection."
+msgstr "Publikasie vereis 'n geldige uitsonderlike goedkeuring vir die versameling."
+
+msgid "Choose the reason for the exceptional approval."
+msgstr "Kies die rede vir die uitsonderlike goedkeuring."

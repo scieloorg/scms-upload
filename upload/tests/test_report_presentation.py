@@ -9,6 +9,44 @@ from upload import choices
 from upload.models import PkgValidationResult, ValidationReport, XMLError, XMLErrorReport
 
 
+def test_catalog_comparison_identifies_both_values_in_report(
+    client, report_factory, result_factory
+):
+    report = report_factory(XMLErrorReport)
+    result_factory(
+        report,
+        XMLError,
+        status=choices.VALIDATION_RESULT_BLOCKING,
+        data={"expected_value_source": "catalog", "catalog_field": "publisher_name_list"},
+        attribute="publisher/publisher-name",
+        got_value="XML publisher",
+        expected_value="Registered publisher",
+    )
+    result_factory(report, XMLError, status=choices.VALIDATION_RESULT_WARNING)
+    url = reverse("upload:xml_error_report", args=[report.pk])
+
+    response = client.get(
+        url,
+        headers={"Accept-Language": "en"},
+    )
+
+    html = response.content.decode()
+    for value in (
+        "In the XML",
+        "In the catalog publisher_name_list is:",
+        "Registered publisher",
+        "XML publisher",
+    ):
+        assert value in html
+    assert "Found value" in html and "Expected value" in html
+    assert "request a review of the catalog entry" in html
+
+    inspection = reverse("wagtailsnippets_upload_package:inspect", args=[report.package_id])
+    response = client.get(inspection, {"tab": "validations"})
+
+    assert not response.context["xml_error_reports"].get(pk=report.pk).has_only_critical_findings
+
+
 def test_complete_long_text_is_saved_and_displayed(
     client, report_case, report_factory, result_factory
 ):
