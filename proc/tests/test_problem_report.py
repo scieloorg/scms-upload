@@ -6,10 +6,11 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.management import call_command
-from django.urls import reverse
 from django.test import TestCase, override_settings
-from django.utils import timezone
+from django.urls import reverse
+from django.utils import timezone, translation
 
 from collection.models import Collection
 from proc import problem_report as pr
@@ -371,6 +372,7 @@ class ProblemReportGenerationTest(TestCase):
         self.assertEqual(report.status, ProblemReport.STATUS_DONE)
         self.assertIsNotNone(report.generated_at)
 
+    @translation.override("en")
     def test_task_uses_requested_record_and_marks_done(self):
         scope = {"collection_acron_list": ["scl"], "journal_acron_list": [],
                  "publication_year": None, "issue_folder": None}
@@ -898,8 +900,6 @@ class OnDemandProblemReportTest(TestCase):
             self.assertNotEqual(report.scope_label, "x")
 
     def test_only_administrators_can_use_problem_reports(self):
-        from django.contrib.auth.models import Group, Permission
-
         staff = User.objects.create_user(username="editor", password="x")
         # usuário com acesso ao admin e até com permissões do modelo
         staff.user_permissions.add(

@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.admin.utils import quote
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -14,9 +15,8 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_GET
 from wagtail.admin.ui.tables import TitleColumn
 from wagtail.admin.widgets import Button, ListingButton
-from wagtail.snippets.views.snippets import IndexView as SnippetIndexView
 
-from core.users.permission_policies import TeamScopedInspectView
+from core.users.permission_policies import ScopedFilterIndexView, TeamScopedInspectView
 from upload.admin_buttons import (
     DOCUMENT_SECTIONS,
     get_document_downloads,
@@ -24,7 +24,6 @@ from upload.admin_buttons import (
     get_package_action_buttons,
     get_package_website_links,
 )
-from upload.authorization import user_can_act_on_package
 from upload.filters import DocumentFilterSet
 from upload.flow_checks import PUBLIC, QA, get_publication_retry
 from upload.models import (
@@ -43,6 +42,7 @@ from upload.permissions import PUBLISH_PACKAGE
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
 from upload.querysets import (
     documents_for_queue,
+    get_archivable_packages,
     get_scoped_package_queryset,
     with_document_work_status,
 )
@@ -86,7 +86,7 @@ QUEUE_ICONS = {
 }
 
 
-class PackageIndexView(SnippetIndexView):
+class PackageIndexView(ScopedFilterIndexView):
     def get_list_more_buttons(self, instance):
         buttons = super().get_list_more_buttons(instance)
         buttons.extend(
@@ -415,7 +415,9 @@ class PackageAdminInspectView(TeamScopedInspectView):
         if (
             active_tab == "overview"
             and not validation_in_progress
-            and user_can_act_on_package(self.request.user, PUBLISH_PACKAGE, self.object)
+            and get_scoped_package_queryset(self.request.user, PUBLISH_PACKAGE)
+            .filter(pk=self.object.pk)
+            .exists()
         ):
             retry = get_publication_retry(self.object, situations=publication)
             if retry:
@@ -603,22 +605,17 @@ def preview_document(request):
     return redirect(request.META.get("HTTP_REFERER"))
 
 
+@transaction.atomic
 def archive_package(request):
-    user = request.user
-
-    if not user.has_perm("upload.change_package"):
-        messages.error(request, _("You do not have permission to archive packages."))
-        return redirect("wagtailsnippets_upload_package:list")
-
     package_id = request.POST.get("package_id") or request.GET.get("package_id")
     if not package_id:
         messages.error(request, _("Package not informed"))
         return redirect("wagtailsnippets_upload_package:list")
 
-    package = get_object_or_404(
-        get_scoped_package_queryset(request.user),
-        pk=package_id,
-    )
+    packages = get_archivable_packages(request.user)
+    if request.method == "POST":
+        packages = packages.select_for_update()
+    package = get_object_or_404(packages, pk=package_id)
 
     if request.method != "POST":
         return render(
@@ -633,14 +630,8 @@ def archive_package(request):
             },
         )
 
-    if package.status == choices.PACKAGE_STATUS_UNEXPECTED:
-        package.status = choices.PACKAGE_STATUS_ARCHIVED
-        package.save()
-        messages.success(request, _("Package was archived."))
-    else:
-        messages.warning(
-            request,
-            _("Unable to archive package which status = {}.").format(package.status),
-        )
+    package.status = choices.PACKAGE_STATUS_ARCHIVED
+    package.save()
+    messages.success(request, _("Package was archived."))
 
     return redirect("wagtailsnippets_upload_package:list")

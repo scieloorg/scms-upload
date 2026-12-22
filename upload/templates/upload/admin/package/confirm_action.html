@@ -18,6 +18,7 @@
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="package_id" value="{{ package.pk }}">
+            {% if purpose %}<input type="hidden" name="purpose" value="{{ purpose }}">{% endif %}
 
             <button type="submit" class="button button-longrunning button--icon">
                 {% icon name="check" classname="w-mr-1" %} {{ submit_label }}

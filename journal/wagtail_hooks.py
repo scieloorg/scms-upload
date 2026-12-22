@@ -58,6 +58,7 @@ class JournalFilterSet(WagtailFilterSet):
 
 class JournalViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = Journal
+    inspect_view_enabled = True
     journal_field = "id"
     menu_label = _("Journals")
     menu_icon = "folder"
@@ -83,6 +84,7 @@ class JournalViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
 
 class JournalCollectionViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = JournalCollection
+    inspect_view_enabled = True
     collection_field = "collection"
     journal_field = "journal"
     menu_label = _("Journal Collection")
@@ -97,13 +99,10 @@ class JournalCollectionViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
         "created",
         "updated_by",
     )
-    list_filter = (
-        "collection",
-    )
+    list_filter = ("collection",)
     search_fields = (
         "journal__title",
         "collection__name",
         "collection__acron",
     )
     export_filename = "journal_collections"
-

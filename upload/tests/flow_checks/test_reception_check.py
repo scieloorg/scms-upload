@@ -12,52 +12,6 @@ from upload.flow_checks import reception_check
 from upload.tests.flow_checks import package_double
 
 
-def _user(**kwargs):
-    data = dict(is_authenticated=True, is_active=True, is_superuser=False)
-    data.update(kwargs)
-    return SimpleNamespace(**data)
-
-
-JOURNAL = SimpleNamespace(id=1)
-
-
-@pytest.mark.parametrize(
-    "user, journal, membership, expected",
-    [
-        (None, JOURNAL, {"journal_list_ids": [1]}, False),
-        (_user(is_authenticated=False), JOURNAL, {"journal_list_ids": [1]}, False),
-        (_user(is_active=False), JOURNAL, {"journal_list_ids": [1]}, False),
-        (_user(is_superuser=True), None, {}, True),
-        (_user(), JOURNAL, {"journal_list_ids": [1]}, True),
-        (_user(), JOURNAL, {"journal_list_ids": [2]}, False),
-        (_user(), None, {"journal_list_ids": [1]}, False),
-    ],
-)
-def test_is_authorized_to_submit_for_journal(user, journal, membership, expected):
-    assert (
-        reception_check.is_authorized_to_submit_for_journal(user, journal, membership)
-        is expected
-    )
-
-
-@pytest.mark.parametrize(
-    "user, membership, expected",
-    [
-        (None, {}, False),
-        (_user(is_active=False), {"journal_list_ids": [1]}, False),
-        (_user(is_superuser=True), {}, True),
-        (_user(), {"journal_list_ids": [1]}, True),
-        (_user(), {"journal_list_ids": [2]}, False),
-    ],
-)
-def test_is_authorized_for_registered_article(user, membership, expected):
-    article = SimpleNamespace(journal_id=1)
-    assert (
-        reception_check.is_authorized_for_registered_article(user, article, membership)
-        is expected
-    )
-
-
 def test_is_waiting_for_reception():
     assert reception_check.is_waiting_for_reception(
         package_double(status=choices.PACKAGE_STATUS_SUBMITTED)

@@ -12,7 +12,7 @@ from wagtailautocomplete.edit_handlers import AutocompletePanel
 
 from collection.models import Collection, Language
 from core.choices import MONTHS
-from core.forms import CoreAdminModelForm
+from core.forms import CollectionScopedForm, CoreAdminModelForm
 from core.models import CommonControlField, HTMLTextModel, TextModel
 from institution.models import Institution, InstitutionHistory
 from journal import choices
@@ -978,9 +978,11 @@ class JournalCollection(CommonControlField, ClusterableModel):
         on_delete=models.SET_NULL,
     )
 
-    base_form_class = CoreAdminModelForm
+    base_form_class = CollectionScopedForm
 
     panels = [
+        FieldPanel("collection"),
+        FieldPanel("journal"),
         InlinePanel("journal_history", label=_("Journal history"))
     ]
 

@@ -72,7 +72,7 @@ WAGTAIL = [
     "wagtail_localize.modeladmin",
     "wagtail.embeds",
     "wagtail.sites",
-    "core.wagtail_users.ProtectedWagtailUsersAppConfig",
+    "wagtail.users",
     "wagtail.snippets",
     "wagtail.documents",
     "wagtail.images",

@@ -1,428 +1,253 @@
-from django.contrib.auth import get_user_model
-from django.test import TestCase
+import json
 
-from collection.models import Collection
-from journal.models import Journal, OfficialJournal
+import pytest
+from django.contrib.auth.models import Group, Permission
+from django.core.management import call_command
+from django.urls import reverse
+from wagtail.admin.menu import admin_menu
+from wagtail.models import ModelLogEntry
+
+from collection.models import Collection, WebSiteConfiguration
+from collection.wagtail_hooks import WebSiteConfigurationViewSet
+from journal.models import Journal, JournalCollection
+from journal.wagtail_hooks import JournalCollectionViewSet
 from team.models import (
-    CollectionTeamMember,
+    CollectionMembership,
     Company,
-    CompanyTeamMember,
-    JournalCompanyContract,
-    JournalTeamMember,
-    TeamRole,
+    CompanyMembership,
+    JournalMembership,
 )
-from team.policies import (
-    CollectionTeamMemberPolicy,
-    CompanyPolicy,
-    JournalCompanyContractPolicy,
-    JournalTeamMemberPolicy,
-)
-
-User = get_user_model()
+from team.policies.membership import scope_memberships
 
 
-class JournalCompanyContractPolicyTest(TestCase):
-    def setUp(self):
-        self.creator = User.objects.create_user(
-            username="creator", email="creator@example.com", password="pass"
-        )
-        self.collection = Collection.objects.create(
-            acron="scl", name="SciELO Brazil", creator=self.creator
-        )
-
-        self.official_journal_a = OfficialJournal.objects.create(
-            title="Journal A",
-            issn_electronic="1111-1111",
-            creator=self.creator,
-        )
-        self.journal_a = Journal.objects.create(
-            official_journal=self.official_journal_a,
-            journal_acron="ja",
-            creator=self.creator,
-        )
-
-        self.official_journal_b = OfficialJournal.objects.create(
-            title="Journal B",
-            issn_electronic="2222-2222",
-            creator=self.creator,
-        )
-        self.journal_b = Journal.objects.create(
-            official_journal=self.official_journal_b,
-            journal_acron="jb",
-            creator=self.creator,
-        )
-
-        self.company_a = Company.objects.create(
-            name="Company Alpha",
-            creator=self.creator,
-        )
-        self.company_b = Company.objects.create(
-            name="Company Beta",
-            creator=self.creator,
-        )
-
-        self.contract_a1 = JournalCompanyContract.objects.create(
-            journal=self.journal_a,
-            company=self.company_a,
-            is_active=True,
-            creator=self.creator,
-        )
-        self.contract_a2 = JournalCompanyContract.objects.create(
-            journal=self.journal_a,
-            company=self.company_b,
-            is_active=False,
-            creator=self.creator,
-        )
-        self.contract_b1 = JournalCompanyContract.objects.create(
-            journal=self.journal_b,
-            company=self.company_a,
-            is_active=True,
-            creator=self.creator,
-        )
-        self.contract_b2 = JournalCompanyContract.objects.create(
-            journal=self.journal_b,
-            company=self.company_b,
-            is_active=False,
-            creator=self.creator,
-        )
-
-        self.col_admin = User.objects.create_user(
-            username="col_admin", email="col_admin@example.com", password="pass"
-        )
-        CollectionTeamMember.objects.create(
-            user=self.col_admin,
-            collection=self.collection,
-            role=TeamRole.MANAGER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.journal_admin = User.objects.create_user(
-            username="j_admin", email="j_admin@example.com", password="pass"
-        )
-        JournalTeamMember.objects.create(
-            user=self.journal_admin,
-            journal=self.journal_a,
-            role=TeamRole.MANAGER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.journal_member = User.objects.create_user(
-            username="j_member", email="j_member@example.com", password="pass"
-        )
-        JournalTeamMember.objects.create(
-            user=self.journal_member,
-            journal=self.journal_a,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.company_admin = User.objects.create_user(
-            username="c_admin", email="c_admin@example.com", password="pass"
-        )
-        CompanyTeamMember.objects.create(
-            user=self.company_admin,
-            company=self.company_a,
-            role=TeamRole.MANAGER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.company_member = User.objects.create_user(
-            username="c_member", email="c_member@example.com", password="pass"
-        )
-        CompanyTeamMember.objects.create(
-            user=self.company_member,
-            company=self.company_a,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.outsider = User.objects.create_user(
-            username="outsider", email="outsider@example.com", password="pass"
-        )
-
-    def test_collection_admin_does_not_manage_contracts(self):
-        qs = JournalCompanyContractPolicy.scope_queryset(
-            self.col_admin, JournalCompanyContract.objects.all()
-        )
-        self.assertEqual(qs.count(), 0)
-
-    def test_journal_admin_sees_active_and_inactive_contracts_for_managed_journal_only(
-        self,
-    ):
-        qs = JournalCompanyContractPolicy.scope_queryset(
-            self.journal_admin, JournalCompanyContract.objects.all()
-        )
-        self.assertCountEqual(
-            list(qs.values_list("id", flat=True)),
-            [self.contract_a1.id, self.contract_a2.id],
-        )
-
-    def test_journal_member_sees_only_active_contracts_for_member_journal(self):
-        qs = JournalCompanyContractPolicy.scope_queryset(
-            self.journal_member, JournalCompanyContract.objects.all()
-        )
-        self.assertCountEqual(
-            list(qs.values_list("id", flat=True)),
-            [self.contract_a1.id],
-        )
-
-    def test_company_admin_and_member_see_only_active_contracts_for_company(self):
-        qs_admin = JournalCompanyContractPolicy.scope_queryset(
-            self.company_admin, JournalCompanyContract.objects.all()
-        )
-        self.assertCountEqual(
-            list(qs_admin.values_list("id", flat=True)),
-            [self.contract_a1.id, self.contract_b1.id],
-        )
-
-        qs_member = JournalCompanyContractPolicy.scope_queryset(
-            self.company_member, JournalCompanyContract.objects.all()
-        )
-        self.assertCountEqual(
-            list(qs_member.values_list("id", flat=True)),
-            [self.contract_a1.id, self.contract_b1.id],
-        )
-
-    def test_outsider_sees_no_contracts(self):
-        qs = JournalCompanyContractPolicy.scope_queryset(
-            self.outsider, JournalCompanyContract.objects.all()
-        )
-        self.assertEqual(qs.count(), 0)
+@pytest.fixture
+def manager(db, django_user_model):
+    call_command("create_user_groups")
+    return django_user_model.objects.create_user(username="manager")
 
 
-class JournalTeamMemberPolicyTest(TestCase):
-    def setUp(self):
-        self.creator = User.objects.create_user(
-            username="creator2", email="creator2@example.com", password="pass"
-        )
-        self.collection = Collection.objects.create(
-            acron="scl", name="SciELO Brazil", creator=self.creator
-        )
-
-        self.official_journal_a = OfficialJournal.objects.create(
-            title="Journal A",
-            issn_electronic="1111-1111",
-            creator=self.creator,
-        )
-        self.journal_a = Journal.objects.create(
-            official_journal=self.official_journal_a,
-            journal_acron="ja",
-            creator=self.creator,
-        )
-
-        self.official_journal_b = OfficialJournal.objects.create(
-            title="Journal B",
-            issn_electronic="2222-2222",
-            creator=self.creator,
-        )
-        self.journal_b = Journal.objects.create(
-            official_journal=self.official_journal_b,
-            journal_acron="jb",
-            creator=self.creator,
-        )
-
-        self.col_admin = User.objects.create_user(
-            username="col_admin2", email="col_admin2@example.com", password="pass"
-        )
-        CollectionTeamMember.objects.create(
-            user=self.col_admin,
-            collection=self.collection,
-            role=TeamRole.MANAGER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.j_admin_a = User.objects.create_user(
-            username="j_admin_a", email="j_admin_a@example.com", password="pass"
-        )
-        self.member_admin_a = JournalTeamMember.objects.create(
-            user=self.j_admin_a,
-            journal=self.journal_a,
-            role=TeamRole.MANAGER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.j_member_a = User.objects.create_user(
-            username="j_member_a", email="j_member_a@example.com", password="pass"
-        )
-        self.member_team_a = JournalTeamMember.objects.create(
-            user=self.j_member_a,
-            journal=self.journal_a,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.j_admin_b = User.objects.create_user(
-            username="j_admin_b", email="j_admin_b@example.com", password="pass"
-        )
-        self.member_admin_b = JournalTeamMember.objects.create(
-            user=self.j_admin_b,
-            journal=self.journal_b,
-            role=TeamRole.MANAGER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.outsider = User.objects.create_user(
-            username="outsider2", email="outsider2@example.com", password="pass"
-        )
-
-    def test_collection_admin_does_not_manage_journal_team_members(self):
-        qs = JournalTeamMemberPolicy.scope_queryset(
-            self.col_admin, JournalTeamMember.objects.all()
-        )
-        self.assertEqual(qs.count(), 0)
-
-    def test_journal_admin_sees_only_members_of_managed_journal(self):
-        qs = JournalTeamMemberPolicy.scope_queryset(
-            self.j_admin_a, JournalTeamMember.objects.all()
-        )
-        self.assertCountEqual(
-            list(qs.values_list("id", flat=True)),
-            [self.member_admin_a.id, self.member_team_a.id],
-        )
-
-    def test_journal_member_sees_only_self(self):
-        qs = JournalTeamMemberPolicy.scope_queryset(
-            self.j_member_a, JournalTeamMember.objects.all()
-        )
-        self.assertCountEqual(
-            list(qs.values_list("id", flat=True)),
-            [self.member_team_a.id],
-        )
-
-    def test_outsider_sees_no_journal_team_members(self):
-        qs = JournalTeamMemberPolicy.scope_queryset(
-            self.outsider, JournalTeamMember.objects.all()
-        )
-        self.assertEqual(qs.count(), 0)
+@pytest.fixture
+def collection_manager(manager):
+    manager.groups.add(Group.objects.get(name="Gestores de coleção"))
+    collection = Collection.objects.create(acron="scl", name="Brasil", creator=manager)
+    CollectionMembership.objects.create(collection=collection, user=manager)
+    return manager, collection
 
 
-class CollectionTeamMemberPolicyTest(TestCase):
-    def setUp(self):
-        self.creator = User.objects.create_user(
-            username="creator3", email="creator3@example.com", password="pass"
-        )
-        self.collection_a = Collection.objects.create(
-            acron="scl", name="SciELO Brazil", creator=self.creator
-        )
-        self.collection_b = Collection.objects.create(
-            acron="spa", name="SciELO Public Health", creator=self.creator
-        )
+def test_manager_can_disable_only_memberships_in_own_collection(
+    client, collection_manager, django_user_model
+):
+    manager, collection = collection_manager
+    user = django_user_model.objects.create_user(username="member")
+    member = CollectionMembership.objects.create(collection=collection, user=user)
+    other = Collection.objects.create(acron="psi", name="Pepsic", creator=manager)
+    outside = CollectionMembership.objects.create(collection=other, user=user)
+    client.force_login(manager)
+    data = {
+        "collection": json.dumps({"pk": collection.pk}),
+        "user": json.dumps({"pk": user.pk}),
+    }
+    edit = "wagtailsnippets_team_collectionmembership:edit"
 
-        self.col_admin = User.objects.create_user(
-            username="col_admin3", email="col_admin3@example.com", password="pass"
-        )
-        self.member_admin = CollectionTeamMember.objects.create(
-            user=self.col_admin,
-            collection=self.collection_a,
-            role=TeamRole.MANAGER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.col_member = User.objects.create_user(
-            username="col_member3", email="col_member3@example.com", password="pass"
-        )
-        self.member_regular = CollectionTeamMember.objects.create(
-            user=self.col_member,
-            collection=self.collection_b,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.creator,
-        )
-
-        self.outsider = User.objects.create_user(
-            username="outsider3", email="outsider3@example.com", password="pass"
-        )
-
-    def test_collection_admin_sees_only_managed_collection_team_members(self):
-        qs = CollectionTeamMemberPolicy.scope_queryset(
-            self.col_admin, CollectionTeamMember.objects.all()
-        )
-        self.assertCountEqual(
-            list(qs.values_list("id", flat=True)),
-            [self.member_admin.id],
-        )
-
-    def test_collection_member_sees_only_self(self):
-        qs = CollectionTeamMemberPolicy.scope_queryset(
-            self.col_member, CollectionTeamMember.objects.all()
-        )
-        self.assertCountEqual(
-            list(qs.values_list("id", flat=True)),
-            [self.member_regular.id],
-        )
-
-    def test_outsider_sees_no_collection_team_members(self):
-        qs = CollectionTeamMemberPolicy.scope_queryset(
-            self.outsider, CollectionTeamMember.objects.all()
-        )
-        self.assertEqual(qs.count(), 0)
+    assert (
+        client.post(reverse(edit, args=[outside.pk]), data, follow=True).status_code
+        == 404
+    )
+    assert client.post(reverse(edit, args=[member.pk]), data).status_code == 302
+    member.refresh_from_db()
+    assert not member.is_active
+    assert ModelLogEntry.objects.filter(
+        action="team.deactivate_membership", user=manager
+    ).exists()
 
 
-class CompanyPolicyTest(TestCase):
-    def setUp(self):
-        self.creator = User.objects.create_user(
-            username="creator4", email="creator4@example.com", password="pass"
-        )
-        self.collection = Collection.objects.create(
-            acron="scl", name="SciELO Brazil", creator=self.creator
-        )
+def test_administrator_can_manage_memberships_without_editorial_access(
+    client, collection_manager, django_user_model
+):
+    admin = django_user_model.objects.create_user(username="administrator")
+    admin.groups.add(Group.objects.get(name="Administradores"))
+    client.force_login(admin)
 
-        self.company_a = Company.objects.create(
-            name="Company Alpha",
-            creator=self.creator,
-        )
-        self.company_b = Company.objects.create(
-            name="Company Beta",
-            creator=self.creator,
-        )
+    assert scope_memberships(
+        admin, CollectionMembership.objects.all(), "change"
+    ).exists()
+    assert client.get("/admin/groups/").status_code == 200
+    assert client.get("/admin/upload/submissions/add/").status_code == 302
+    assert not admin.has_perm("upload.publish_package")
 
-        self.col_admin = User.objects.create_user(
-            username="col_admin4", email="col_admin4@example.com", password="pass"
-        )
-        CollectionTeamMember.objects.create(
-            user=self.col_admin,
-            collection=self.collection,
-            role=TeamRole.MANAGER,
-            is_active_member=True,
-            creator=self.creator,
-        )
 
-        self.comp_user = User.objects.create_user(
-            username="comp_user", email="comp_user@example.com", password="pass"
-        )
-        CompanyTeamMember.objects.create(
-            user=self.comp_user,
-            company=self.company_a,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.creator,
-        )
+def test_staff_flag_does_not_grant_group_access(collection_manager, client):
+    manager, _ = collection_manager
+    manager.is_staff = True
+    manager.save()
+    client.force_login(manager)
 
-        self.outsider = User.objects.create_user(
-            username="outsider4", email="outsider4@example.com", password="pass"
+    assert client.get("/admin/groups/").status_code == 302
+    assert client.get("/admin/snippets/").status_code == 403
+
+
+def test_team_menu_keeps_account_links_restricted_to_group_administrators(
+    collection_manager, rf, client
+):
+    manager, _ = collection_manager
+    manager.user_permissions.add(
+        Permission.objects.get(content_type__app_label="users", codename="change_user")
+    )
+    request = rf.get("/admin/")
+    request.user = manager
+    team_menu = next(
+        item for item in admin_menu.render_component(request) if item.name == "teams"
+    )
+
+    assert {"users", "groups"}.isdisjoint(item.name for item in team_menu.menu_items)
+    client.force_login(manager)
+    assert client.get(reverse("wagtailusers_users:index")).status_code == 200
+
+
+def test_journal_manager_can_select_a_company_before_its_first_contract(
+    client, manager
+):
+    manager.groups.add(Group.objects.get(name="Gestores de periódico"))
+    journal = Journal.objects.create(title="Managed", creator=manager)
+    Journal.objects.create(title="Outside scope", creator=manager)
+    JournalMembership.objects.create(user=manager, journal=journal)
+    company = Company.objects.create(name="New company", creator=manager)
+    client.force_login(manager)
+
+    response = client.get(reverse("wagtailsnippets_team_journalcompanycontract:add"))
+    fields = response.context["form"].fields
+    assert list(fields["journal"].queryset) == [journal]
+    assert list(fields["company"].queryset) == [company]
+
+
+def test_company_manager_sees_only_own_company_in_selectors(client, manager):
+    manager.groups.add(Group.objects.get(name="Gestores de empresa"))
+    own = Company.objects.create(name="XML Beta", creator=manager)
+    other = Company.objects.create(name="XML Alfa", creator=manager)
+    CompanyMembership.objects.create(company=own, user=manager)
+    client.force_login(manager)
+
+    response = client.post("/admin/autocomplete/search/", {"type": "team.Company"})
+    assert response.json()["items"] == [{"pk": own.pk, "title": own.name}]
+    assert (
+        client.get(
+            "/admin/autocomplete/objects/",
+            {"type": "team.Company", "pks": other.pk},
+            follow=True,
+        ).status_code
+        == 404
+    )
+    assert (
+        client.get(
+            reverse("wagtailsnippets_team_journalcompanycontract:add")
+        ).status_code
+        == 302
+    )
+
+
+def test_team_manager_cannot_select_superuser(client, collection_manager, admin_user):
+    manager, _ = collection_manager
+    client.force_login(manager)
+    response = client.post(
+        "/admin/autocomplete/search/",
+        {"type": "users.User", "query": admin_user.username},
+    )
+    assert response.json()["items"] == []
+    response = client.get(reverse("wagtailsnippets_team_collectionmembership:add"))
+    assert admin_user not in response.context["form"].fields["user"].queryset
+
+
+def test_collection_filters_and_selectors_respect_membership(
+    client, collection_manager
+):
+    manager, collection = collection_manager
+    Collection.objects.create(acron="psi", name="PePSIC", creator=manager)
+    client.force_login(manager)
+
+    response = client.get(reverse("wagtailsnippets_team_collectionmembership:list"))
+    field = response.context["filters"].form.fields["collection"]
+    assert list(field.queryset) == [collection]
+
+    options = client.post(
+        "/admin/autocomplete/search/", {"type": "collection.Collection"}
+    ).json()["items"]
+    assert [option["pk"] for option in options] == [collection.pk]
+
+
+def test_shared_journal_does_not_expand_collection_list_or_form_scope(
+    collection_manager, rf
+):
+    manager, own = collection_manager
+    other = Collection.objects.create(acron="other", creator=manager)
+    journal = Journal.objects.create(title="Shared", creator=manager)
+    own_link = JournalCollection.objects.create(
+        journal=journal, collection=own, creator=manager
+    )
+    JournalCollection.objects.create(journal=journal, collection=other, creator=manager)
+    request = rf.get("/")
+    request.user = manager
+    viewset = JournalCollectionViewSet()
+
+    assert list(viewset.get_queryset(request)) == [own_link]
+
+    form = viewset.get_form_class()(for_user=manager)
+    assert list(form.fields["collection"].queryset) == [own]
+    assert form.fields["collection"].required
+    assert form.fields["journal"].required
+
+
+def test_instance_administrator_manages_sites_without_collection_membership(
+    manager, rf
+):
+    manager.groups.add(Group.objects.get(name="Administradores"))
+    sites = []
+    for acron in ("scl", "psi"):
+        collection = Collection.objects.create(acron=acron, creator=manager)
+        sites.append(
+            WebSiteConfiguration.objects.create(
+                collection=collection, creator=manager, enabled=True
+            )
         )
+    request = rf.get("/")
+    request.user = manager
+    viewset = WebSiteConfigurationViewSet()
 
-    def test_collection_admin_sees_all_companies(self):
-        qs = CompanyPolicy.scope_queryset(self.col_admin, Company.objects.all())
-        self.assertEqual(qs.count(), 2)
+    assert set(viewset.get_queryset(request)) == set(sites)
 
-    def test_company_member_sees_only_own_company(self):
-        qs = CompanyPolicy.scope_queryset(self.comp_user, Company.objects.all())
-        self.assertCountEqual(
-            list(qs.values_list("id", flat=True)),
-            [self.company_a.id],
-        )
+    form = viewset.get_form_class()(for_user=manager)
+    assert set(form.fields["collection"].queryset) == {
+        site.collection for site in sites
+    }
+    assert not CollectionMembership.objects.filter(user=manager).exists()
 
-    def test_outsider_sees_no_companies(self):
-        qs = CompanyPolicy.scope_queryset(self.outsider, Company.objects.all())
-        self.assertEqual(qs.count(), 0)
+
+def test_membership_form_and_search_exclude_group_and_direct_administrators(
+    collection_manager, client, django_user_model
+):
+    manager, _ = collection_manager
+    allowed = django_user_model.objects.create_user(username="candidate-member")
+    group_admin = django_user_model.objects.create_user(
+        username="candidate-group-admin"
+    )
+    group_admin.groups.add(Group.objects.get(name="Administradores"))
+    direct_admin = django_user_model.objects.create_user(
+        username="candidate-direct-admin"
+    )
+    direct_admin.user_permissions.add(
+        Permission.objects.get(content_type__app_label="auth", codename="change_group")
+    )
+    django_user_model.objects.create_user(
+        username="candidate-inactive", is_active=False
+    )
+    client.force_login(manager)
+
+    response = client.post(
+        "/admin/autocomplete/search/", {"type": "users.User", "query": "candidate"}
+    )
+    assert [item["pk"] for item in response.json()["items"]] == [allowed.pk]
+
+    response = client.get(reverse("wagtailsnippets_team_collectionmembership:add"))
+    users = response.context["form"].fields["user"].queryset
+    assert allowed in users
+    assert group_admin not in users
+    assert direct_admin not in users

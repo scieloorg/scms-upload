@@ -6,12 +6,9 @@ from django.utils import timezone
 from article import choices
 from collection import choices as collection_choices
 from collection.models import Collection
-from journal.models import JournalCollection
 from package.choices import PKG_ORIGIN_MIGRATION
-from team.authorization import get_user_permission_journal_ids
+from team.policies.journal import get_journal_ids_for_permission
 from upload.flow_checks import get_publication_operation_name
-from team.models import CollectionTeamMember, TeamRole
-
 
 PUBLIC_WEBPAGE_PURPOSES = (
     choices.ARTICLE_WEBPAGE_PURPOSE_PUBLIC,
@@ -84,11 +81,17 @@ def get_public_collections(article):
         article__in=articles, public_ws_status="published"
     )
     for package in published_packages:
-        names = apps.get_model("upload", "UploadProcResult").objects.filter(
-            proc=package,
-            completed=True,
-            name__startswith=get_publication_operation_name(collection_choices.PUBLIC),
-        ).values_list("name", flat=True)
+        names = (
+            apps.get_model("upload", "UploadProcResult")
+            .objects.filter(
+                proc=package,
+                completed=True,
+                name__startswith=get_publication_operation_name(
+                    collection_choices.PUBLIC
+                ),
+            )
+            .values_list("name", flat=True)
+        )
         found = {name_to_acron[name] for name in names if name in name_to_acron}
         if found:
             acrons.update(found)
@@ -162,20 +165,13 @@ def allowed_article_change_types(user, article):
         return tuple(value for value, label in choices.REQUEST_CHANGE_TYPE)
 
     allowed = set()
-    if user.has_perm("article.add_requestarticlechange"):
-        collections = CollectionTeamMember.objects.filter(
-            user=user,
-            is_active_member=True,
-            role__in=(TeamRole.MANAGER, TeamRole.MEMBER),
-        ).values_list("collection_id", flat=True)
-        if JournalCollection.objects.filter(
-            journal_id=article.journal_id,
-            collection_id__in=collections,
-        ).exists():
-            allowed.add(choices.RCT_UPDATE)
+    if article.journal_id in get_journal_ids_for_permission(
+        user, "article.add_requestarticlechange"
+    ):
+        allowed.add(choices.RCT_UPDATE)
 
-    if article.journal_id in get_user_permission_journal_ids(
-        user, "article", "request_article_change"
+    if article.journal_id in get_journal_ids_for_permission(
+        user, "article.request_article_change"
     ):
         allowed.update(
             value
