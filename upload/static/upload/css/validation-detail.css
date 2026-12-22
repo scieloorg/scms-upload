@@ -58,6 +58,7 @@
 }
 
 .report-advice,
+.report-guide,
 .report-message {
     margin-block: 0 1rem;
 }
@@ -254,4 +255,22 @@
 
 .report-response-actions > .button {
     margin: 0;
+}
+
+.report-guide summary {
+    cursor: pointer;
+}
+
+.report-guide summary > strong {
+    display: inline;
+}
+
+.report-guide > p {
+    margin-block-start: 0.5rem;
+    line-height: 1.6;
+}
+
+.report-validator-version {
+    color: var(--w-color-text-meta);
+    font-size: 0.875rem;
 }
