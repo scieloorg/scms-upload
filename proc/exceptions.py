@@ -60,3 +60,7 @@ class IssuePidMismatchError(ProcBaseException):
             f"Issue PID mismatch for {issue}: missing collections {missing_collections}, "
             f"conflicts {conflicts}, multiple {self.multiple}"
         )
+
+
+class IncompleteIdFileReadingError(ProcBaseException):
+    """Leitura de title.id ou issue.id interrompida antes do fim."""

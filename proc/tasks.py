@@ -631,12 +631,15 @@ def task_migrate_and_publish_journals_by_collection(
         if classic_website:
             # cria ou atualiza MigratedJournal / JournalProc;
             # só muda JournalProc.migration_status se os dados mudaram
-            create_or_update_migrated_journal(
+            completed = create_or_update_migrated_journal(
                 user,
                 collection,
                 classic_website,
                 force_update or force_import_acron_id_file,
             )
+            if not completed:
+                # processa o que já foi lido
+                task_exec.add_exception("Incomplete reading of title.id")
         # na rotina (sem status explícito), inclui também os periódicos com
         # demanda de sincronização com o core; com status explícito, somente
         # os que têm os status solicitados
@@ -1087,9 +1090,12 @@ def task_migrate_and_publish_issues_by_collection(
 
         classic_website = migration_controller.get_classic_website(collection_acron)
         collection = Collection.objects.get(acron=collection_acron)
-        create_or_update_migrated_issue(
+        completed = create_or_update_migrated_issue(
             user, collection, classic_website, force_update
         )
+        if not completed:
+            # processa o que já foi lido
+            task_exec.add_exception("Incomplete reading of issue.id")
         IssueProc.fix_publication_status(collection)
         params = {}
         if journal_acron:

@@ -4,11 +4,25 @@ Módulo responsável pela migração de dados do site clássico e processamento 
 
 import logging
 import sys
+import time
+
+from django.conf import settings
 
 from migration.models import MigratedData, MigratedFile, modified_date
 from migration import controller
+from proc.exceptions import IncompleteIdFileReadingError
 from proc.models import IssueProc, JournalProc
 from tracker.models import UnexpectedEvent
+
+# parte do limite de tempo da tarefa que a leitura de title.id ou issue.id pode
+# usar; o restante fica para selecionar e agendar os itens
+ID_FILE_READING_TIME_SHARE = 2 / 3
+
+
+def get_id_file_reading_time_limit():
+    """Tempo máximo de leitura, em segundos; None se a tarefa não tem limite."""
+    task_limit = getattr(settings, "CELERY_TASK_SOFT_TIME_LIMIT", None)
+    return task_limit * ID_FILE_READING_TIME_SHARE if task_limit else None
 
 
 def create_or_update_migrated_journal(
@@ -19,8 +33,9 @@ def create_or_update_migrated_journal(
 ):
     """
     Cria ou atualiza journals migrados do site clássico (base title).
+    Retorna False se a leitura foi interrompida.
     """
-    register_id_file_records(
+    return register_id_file_records(
         user,
         collection,
         classic_website.classic_website_paths.title_path,
@@ -39,8 +54,9 @@ def create_or_update_migrated_issue(
 ):
     """
     Cria ou atualiza issues migrados do site clássico (base issue).
+    Retorna False se a leitura foi interrompida.
     """
-    register_id_file_records(
+    return register_id_file_records(
         user,
         collection,
         classic_website.classic_website_paths.issue_path,
@@ -70,14 +86,26 @@ def register_id_file_records(
     leitura interrompida é refeita na próxima execução. Falhas em registros
     individuais não impedem a marcação: ficam registradas pelo próprio
     proc (BLOCKED) ou em UnexpectedEvent.
+
+    A leitura é interrompida entre dois registros ao atingir
+    ``get_id_file_reading_time_limit()``. Não se espera por
+    SoftTimeLimitExceeded, pois seria capturada durante o registro de um item:
+    o item ficaria BLOCKED ou PENDING e a leitura continuaria até o
+    encerramento forçado da tarefa. Com force_update, a próxima execução com
+    force_update recomeça do início do arquivo.
+
+    Retorna True se não há o que ler ou se o arquivo foi lido completamente e
+    False se a leitura foi interrompida.
     """
+    started = time.monotonic()
+    time_limit = get_id_file_reading_time_limit()
     file_datetime_iso = modified_date(id_file_path)
     has_changes = MigratedFile.has_changes(
         collection, id_file_path, force_update
     )
     if not has_changes:
         logging.info(f"skip reading {id_file_path}: records already read")
-        return
+        return True
 
     registered = None
     if not force_update:
@@ -94,6 +122,10 @@ def register_id_file_records(
         # não dependem da conversão, que só ocorre para os registrados
         # (item.data)
         for item in get_id_file().items():
+            if time_limit and time.monotonic() - started > time_limit:
+                raise IncompleteIdFileReadingError(
+                    f"Reading of {id_file_path} exceeded {time_limit:.0f}s"
+                )
             if registered and (
                 not item.date or (item.pid, item.date) in registered
             ):
@@ -130,7 +162,7 @@ def register_id_file_records(
                 "message": "incomplete reading; the file will be read again in the next execution",
             },
         )
-        return
+        return False
 
     MigratedFile.create_or_update(
         user=user,
@@ -141,6 +173,7 @@ def register_id_file_records(
         force_update=force_update,
         file_datetime_iso=file_datetime_iso,
     )
+    return True
 
 
 def migrate_journal(
