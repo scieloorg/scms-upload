@@ -13,6 +13,8 @@ Organização hierárquica das tasks de migração e publicação:
   Issues:
     task_migrate_and_publish_issues
       └─ task_migrate_and_publish_issues_by_collection (por coleção)
+          └─ task_migrate_and_publish_issue (por fascículo)
+              └─ task_publish_issue (por website: QA e PUBLIC)
     task_publish_issues
       └─ task_publish_issue (por fascículo)
 
@@ -1061,13 +1063,14 @@ def task_migrate_and_publish_issues_by_collection(
     """
     Migra e publica fascículos de uma coleção.
 
-    Importa dados do site clássico via ``create_or_update_migrated_issue``
-    e seleciona (``IssueProc.select_items_to_process``) somente os
-    ``IssueProc`` cujos status estão em ``status``: executa
-    ``migrate_issue`` nos que têm ``migration_status`` em ``status`` e
-    agenda ``task_publish_issue`` no QA/PUBLIC somente se
-    ``qa_ws_status``/``public_ws_status`` estiver em ``status`` (ou se o
-    fascículo acabou de ser migrado; ver ``BaseProc.get_status_to_publish``).
+    Importa dados do site clássico via ``create_or_update_migrated_issue``,
+    seleciona (``IssueProc.select_items_to_process``) somente os
+    ``IssueProc`` cujos status estão em ``status`` e agenda
+    ``task_migrate_and_publish_issue`` para cada um, de modo que o limite
+    de tempo das tarefas se aplique a cada fascículo e não à coleção.
+
+    ``total_processed`` é o número de fascículos agendados; o resultado de
+    cada um fica registrado nos eventos do próprio ``IssueProc``.
     """
     task_params = {
         "user_id": user_id,
@@ -1105,8 +1108,8 @@ def task_migrate_and_publish_issues_by_collection(
         if publication_year:
             params["issue__publication_year"] = publication_year
         status = tracker_choices.get_valid_status(status, force_update)
-        issue_proc_ids = IssueProc.select_items_to_process(
-            collection, status, params=params
+        issue_proc_ids = sorted(
+            IssueProc.select_items_to_process(collection, status, params=params)
         )
         task_exec.total_to_process = len(issue_proc_ids)
 
@@ -1116,49 +1119,20 @@ def task_migrate_and_publish_issues_by_collection(
 
         qa_api_data = get_api_data(collection, "issue", QA)
         public_api_data = get_api_data(collection, "issue", PUBLIC)
-        websites = (
-            (QA, qa_api_data, "qa_ws_status"),
-            (PUBLIC, public_api_data, "public_ws_status"),
-        )
 
-        for issue_proc in IssueProc.objects.filter(id__in=issue_proc_ids):
-            try:
-                # decide com o status atual; a migração altera os de publicação
-                migrate = issue_proc.migration_status in status
-                if migrate:
-                    migrate_issue(user, issue_proc, force_update)
-                if not issue_proc.journal_proc or (
-                    issue_proc.migration_status != tracker_choices.PROGRESS_STATUS_DONE
-                ):
-                    # migração falhou (ex.: JournalProc não encontrado);
-                    # não há como publicar o fascículo
-                    task_exec.add_exception(
-                        f"Skip publish {issue_proc}: migration_status={issue_proc.migration_status}, "
-                        f"journal_proc={issue_proc.journal_proc}"
-                    )
-                    continue
-                publication_status = IssueProc.get_status_to_publish(
-                    status, migrated=migrate
+        for issue_proc_id in issue_proc_ids:
+            task_migrate_and_publish_issue.apply_async(
+                kwargs=dict(
+                    user_id=user_id,
+                    username=username,
+                    issue_proc_id=issue_proc_id,
+                    force_update=force_update,
+                    qa_api_data=qa_api_data,
+                    public_api_data=public_api_data,
+                    status=status,
                 )
-                for website_kind, api_data, status_field in websites:
-                    if not api_data or api_data.get("error"):
-                        continue
-                    if getattr(issue_proc, status_field) not in publication_status:
-                        continue
-                    task_publish_issue.apply_async(
-                        kwargs=dict(
-                            user_id=user_id,
-                            username=username,
-                            website_kind=website_kind,
-                            issue_proc_id=issue_proc.id,
-                            api_data=api_data,
-                            force_update=force_update,
-                        )
-                    )
-                task_exec.total_processed += 1
-            except Exception as e:
-                exc_type, exc_value, exc_traceback = sys.exc_info()
-                task_exec.add_exception(traceback.format_exc(), item=issue_proc)
+            )
+            task_exec.total_processed += 1
         task_exec.finish()
     except Exception as e:
         exc_type, exc_value, exc_traceback = sys.exc_info()
@@ -1172,6 +1146,84 @@ def task_migrate_and_publish_issues_by_collection(
                 exc_traceback=exc_traceback,
                 detail=task_params,
             )
+
+
+@celery_app.task(bind=True)
+def task_migrate_and_publish_issue(
+    self,
+    user_id=None,
+    username=None,
+    issue_proc_id=None,
+    force_update=False,
+    qa_api_data=None,
+    public_api_data=None,
+    status=None,
+):
+    """
+    Migra (se ``migration_status`` em ``status``) um único fascículo
+    (IssueProc) e agenda ``task_publish_issue`` no QA/PUBLIC somente se
+    ``qa_ws_status``/``public_ws_status`` estiver em ``status`` (ou se o
+    fascículo acabou de ser migrado; ver ``BaseProc.get_status_to_publish``).
+    A decisão usa os status no momento da execução.
+
+    Não publica se a migração não foi concluída. A falha, inclusive
+    ``SoftTimeLimitExceeded``, é registrada por ``migrate_issue`` nos eventos
+    do IssueProc, que fica BLOCKED. Não se cria aqui outro evento: por ser
+    anterior ao da falha, seria tomado como a causa no relatório de problemas.
+
+    Retorna True se o fascículo está migrado e as publicações solicitadas
+    foram agendadas.
+    """
+    issue_proc = None
+    try:
+        user = _get_user(user_id, username)
+        issue_proc = IssueProc.objects.get(pk=issue_proc_id)
+        status = tracker_choices.get_valid_status(status, force_update)
+
+        # decide com o status atual; a migração altera os de publicação
+        migrate = issue_proc.migration_status in status
+        if migrate:
+            migrate_issue(user, issue_proc, force_update)
+        if issue_proc.migration_status != tracker_choices.PROGRESS_STATUS_DONE:
+            return False
+        if not issue_proc.journal_proc:
+            raise ValueError(f"Unable to publish {issue_proc}: missing journal_proc")
+
+        publication_status = IssueProc.get_status_to_publish(status, migrated=migrate)
+        websites = (
+            (QA, qa_api_data, issue_proc.qa_ws_status),
+            (PUBLIC, public_api_data, issue_proc.public_ws_status),
+        )
+        for website_kind, api_data, website_status in websites:
+            if not api_data or api_data.get("error"):
+                continue
+            if website_status not in publication_status:
+                continue
+            task_publish_issue.apply_async(
+                kwargs=dict(
+                    user_id=user_id,
+                    username=username,
+                    website_kind=website_kind,
+                    issue_proc_id=issue_proc.id,
+                    api_data=api_data,
+                    force_update=force_update,
+                )
+            )
+        return True
+    except Exception as e:
+        exc_type, exc_value, exc_traceback = sys.exc_info()
+        UnexpectedEvent.create(
+            action="proc.tasks.task_migrate_and_publish_issue",
+            item=f"{issue_proc or issue_proc_id}",
+            e=e,
+            exc_traceback=exc_traceback,
+            detail={
+                "issue_proc_id": issue_proc_id,
+                "force_update": force_update,
+                "status": status,
+            },
+        )
+        return False
 
 
 @celery_app.task(bind=True)
