@@ -20,7 +20,7 @@ from journal.models import Journal
 from package.models import SPSPkg
 from proc.controller import ensure_issue_data_is_updated, ensure_journal_data_is_updated
 from proc.models import JournalProc
-from proc.tasks import TaskExecution
+from tracker.execution import TaskExecution
 from publication.api.issue import sync_issue
 from tracker.models import UnexpectedEvent
 from upload import choices, flow_checks, publication

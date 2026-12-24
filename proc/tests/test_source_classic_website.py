@@ -1,11 +1,12 @@
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from collection.models import Collection
 from migration.models import MigratedIssue
 from proc import source_classic_website
+from proc.exceptions import IncompleteIdFileReadingError
 
 
 def make_item(pid, date):
@@ -48,7 +49,7 @@ class RegisterIdFileRecordsTest(TestCase):
         proc_class = MagicMock()
         id_file = MagicMock()
         id_file.items.return_value = items
-        source_classic_website.register_id_file_records(
+        self.completed = source_classic_website.register_id_file_records(
             self.user,
             self.collection,
             "/bases/issue/issue.id",
@@ -117,6 +118,7 @@ class RegisterIdFileRecordsTest(TestCase):
 
         _, id_file = self._register([])
 
+        self.assertIs(self.completed, True)
         id_file.items.assert_not_called()
         mock_migrated_file.create_or_update.assert_not_called()
 
@@ -148,6 +150,40 @@ class RegisterIdFileRecordsTest(TestCase):
         # o arquivo será lido novamente na próxima execução
         mock_migrated_file.create_or_update.assert_not_called()
         mock_event.create.assert_called_once()
+
+    @override_settings(
+        RESUMABLE_TASK_TIME_BUDGET=270, RESUMABLE_TASK_SOFT_TIME_LIMIT=3600
+    )
+    @patch("proc.source_classic_website.UnexpectedEvent")
+    @patch("proc.source_classic_website.time")
+    def test_leitura_para_antes_do_fim_do_orcamento_da_tarefa(
+        self, mock_time, mock_event, mock_modified_date, mock_migrated_file
+    ):
+        mock_migrated_file.has_changes.return_value = True
+        # início e verificação antes de cada registro: 2/3 de 270s = 180s
+        mock_time.monotonic.side_effect = [1000, 1001, 1180, 1181]
+        items = [make_item(f"0034-89102024000{i}", "20240120") for i in (2, 3, 4, 5)]
+
+        registered, _ = self._register(items)
+
+        self.assertEqual(registered, ["0034-891020240002", "0034-891020240003"])
+        self.assertIs(self.completed, False)
+        # o arquivo será lido novamente na próxima execução
+        mock_migrated_file.create_or_update.assert_not_called()
+        self.assertIsInstance(
+            mock_event.create.call_args.kwargs["e"], IncompleteIdFileReadingError
+        )
+
+    @override_settings(
+        CELERY_TASK_SOFT_TIME_LIMIT=1,
+        RESUMABLE_TASK_TIME_BUDGET=270,
+        RESUMABLE_TASK_SOFT_TIME_LIMIT=3600,
+    )
+    def test_limite_global_do_celery_nao_limita_a_leitura(
+        self, mock_modified_date, mock_migrated_file
+    ):
+        # as tarefas que leem os arquivos têm limites próprios (RESUMABLE_TASK_*)
+        self.assertEqual(source_classic_website.get_id_file_reading_time_limit(), 180)
 
     def test_falha_em_registro_individual_marca_como_lido(
         self, mock_modified_date, mock_migrated_file

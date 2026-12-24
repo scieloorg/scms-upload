@@ -27,6 +27,8 @@ def _queryset(items):
     qs = MagicMock()
     qs.count.return_value = len(items)
     qs.__iter__.return_value = iter(items)
+    # seleção das tarefas retomáveis (ver proc.resumable): só os ids
+    qs.values_list.return_value = [item.id for item in items]
     return qs
 
 
@@ -51,7 +53,7 @@ class TaskMigrateAndPublishJournalsTest(TestCase):
     task_migrate_and_publish_journals_by_collection para cada coleção."""
 
     @patch("proc.tasks.task_migrate_and_publish_journals_by_collection.delay")
-    @patch("proc.tasks._get_collections")
+    @patch("proc.tasks.get_collections")
     def test_schedules_by_collection_task_for_each_collection(
         self, mock_get_collections, mock_delay
     ):
@@ -94,7 +96,7 @@ class TaskMigrateAndPublishJournalsTest(TestCase):
         )
 
     @patch("proc.tasks.task_migrate_and_publish_journals_by_collection.delay")
-    @patch("proc.tasks._get_collections")
+    @patch("proc.tasks.get_collections")
     def test_no_collections_schedules_nothing(self, mock_get_collections, mock_delay):
         mock_get_collections.return_value = []
 
@@ -103,7 +105,7 @@ class TaskMigrateAndPublishJournalsTest(TestCase):
         mock_delay.assert_not_called()
 
     @patch("proc.tasks.UnexpectedEvent")
-    @patch("proc.tasks._get_collections")
+    @patch("proc.tasks.get_collections")
     def test_unexpected_exception_is_captured_via_unexpected_event(
         self, mock_get_collections, mock_unexpected_event
     ):
@@ -125,18 +127,22 @@ class TaskMigrateAndPublishJournalsByCollectionTest(TestCase):
     publicar e agenda task_migrate_and_publish_journal para cada um."""
 
     def setUp(self):
-        patcher = patch.multiple(
-            "proc.tasks",
-            TaskTracker=DEFAULT,
-            Collection=DEFAULT,
-            get_api_data=DEFAULT,
-            migration_controller=DEFAULT,
-            create_or_update_migrated_journal=DEFAULT,
-            JournalProc=DEFAULT,
-            UnexpectedEvent=DEFAULT,
-        )
-        self.mocks = patcher.start()
-        self.addCleanup(patcher.stop)
+        # cada nome é simulado no módulo que o usa: a task, a seleção
+        # (proc.task_helpers) e o registro da execução (tracker.execution.record)
+        self.mocks = {}
+        for module, names in (
+            ("proc.tasks", ("Collection", "get_api_data", "UnexpectedEvent")),
+            (
+                "proc.task_helpers",
+                ("migration_controller", "create_or_update_migrated_journal", "JournalProc"),
+            ),
+            ("tracker.execution.record", ("TaskTracker",)),
+        ):
+            patcher = patch.multiple(module, **{name: DEFAULT for name in names})
+            self.mocks.update(patcher.start())
+            self.addCleanup(patcher.stop)
+        # contadores começam em 0, como no TaskTracker
+        self.mocks["TaskTracker"].create.return_value.total_processed = 0
 
         apply_async_patcher = patch.object(
             tasks.task_migrate_and_publish_journal, "apply_async"
@@ -191,6 +197,16 @@ class TaskMigrateAndPublishJournalsByCollectionTest(TestCase):
 
         self.mocks["create_or_update_migrated_journal"].assert_not_called()
         self.mocks["JournalProc"].select_items_to_process.assert_called_once()
+
+    def test_incomplete_reading_is_registered_and_journals_are_scheduled(self):
+        self.mocks["create_or_update_migrated_journal"].return_value = False
+        self.mocks["JournalProc"].select_items_to_process.return_value = {1}
+
+        tasks.task_migrate_and_publish_journals_by_collection(collection_acron="scl")
+
+        self.mock_apply_async.assert_called_once()
+        task_tracker_mock = self.mocks["TaskTracker"].create.return_value
+        self.assertFalse(task_tracker_mock.finish.call_args.kwargs["completed"])
 
     def test_force_update_forces_reading_title_records(self):
         tasks.task_migrate_and_publish_journals_by_collection(
@@ -595,16 +611,17 @@ class TaskPublishJournalsTest(TestCase):
     task_publish_journal para cada um."""
 
     def setUp(self):
-        patcher = patch.multiple(
-            "proc.tasks",
-            TaskTracker=DEFAULT,
-            JournalProc=DEFAULT,
-            get_api_data=DEFAULT,
-            UnexpectedEvent=DEFAULT,
-            _get_collections=DEFAULT,
-        )
-        self.mocks = patcher.start()
-        self.addCleanup(patcher.stop)
+        # cada nome é simulado no módulo que o usa: a task, o corpo comum
+        # (proc.task_helpers) e o registro da execução (tracker.execution.record)
+        self.mocks = {}
+        for module, names in (
+            ("proc.tasks", ("JournalProc", "UnexpectedEvent")),
+            ("proc.task_helpers", ("get_api_data", "get_collections")),
+            ("tracker.execution.record", ("TaskTracker",)),
+        ):
+            patcher = patch.multiple(module, **{name: DEFAULT for name in names})
+            self.mocks.update(patcher.start())
+            self.addCleanup(patcher.stop)
 
         apply_async_patcher = patch.object(tasks.task_publish_journal, "apply_async")
         self.mock_apply_async = apply_async_patcher.start()
@@ -613,7 +630,8 @@ class TaskPublishJournalsTest(TestCase):
         self.created_trackers = []
 
         def _create_tracker(**kwargs):
-            tracker_mock = MagicMock()
+            # contadores começam em 0, como no TaskTracker
+            tracker_mock = MagicMock(total_to_process=0, total_processed=0)
             self.created_trackers.append(tracker_mock)
             return tracker_mock
 
@@ -621,7 +639,7 @@ class TaskPublishJournalsTest(TestCase):
 
     def test_schedules_publish_for_qa_and_public_pending_items(self):
         collection = MagicMock(acron="scl")
-        self.mocks["_get_collections"].return_value = [collection]
+        self.mocks["get_collections"].return_value = [collection]
         qa_item = MagicMock(id=1)
         public_item = MagicMock(id=2)
         self.mocks["get_api_data"].side_effect = [
@@ -659,14 +677,14 @@ class TaskPublishJournalsTest(TestCase):
                 force_update=False,
             )
         )
-        self.assertEqual(len(self.created_trackers), 2)
-        for tracker_mock in self.created_trackers:
-            self.assertEqual(tracker_mock.total_processed, 1)
-            tracker_mock.finish.assert_called_once()
+        # um único registro para a execução (ver proc.resumable)
+        self.assertEqual(len(self.created_trackers), 1)
+        self.assertEqual(self.created_trackers[0].total_processed, 2)
+        self.created_trackers[0].finish.assert_called_once()
 
     def test_skips_website_kind_when_api_data_has_error_or_is_falsy(self):
         collection = MagicMock(acron="scl")
-        self.mocks["_get_collections"].return_value = [collection]
+        self.mocks["get_collections"].return_value = [collection]
         self.mocks["get_api_data"].side_effect = [
             {"error": "down"},
             None,
@@ -676,11 +694,13 @@ class TaskPublishJournalsTest(TestCase):
 
         self.mocks["JournalProc"].items_to_publish.assert_not_called()
         self.mock_apply_async.assert_not_called()
-        self.assertEqual(len(self.created_trackers), 0)
+        # a execução é registrada, sem itens a processar
+        self.assertEqual(len(self.created_trackers), 1)
+        self.assertEqual(self.created_trackers[0].total_to_process, 0)
 
     def test_per_item_apply_async_exception_is_captured_and_loop_continues(self):
         collection = MagicMock(acron="scl")
-        self.mocks["_get_collections"].return_value = [collection]
+        self.mocks["get_collections"].return_value = [collection]
         item1 = MagicMock(id=1)
         item2 = MagicMock(id=2)
         self.mocks["get_api_data"].side_effect = [
@@ -695,20 +715,27 @@ class TaskPublishJournalsTest(TestCase):
         tasks.task_publish_journals(collection_acron="scl")
 
         self.assertEqual(self.mock_apply_async.call_count, 2)
-        self.mocks["UnexpectedEvent"].create.assert_called_once()
         self.assertEqual(len(self.created_trackers), 1)
         # somente item2 foi contabilizado (item1 lançou exceção no apply_async)
         self.assertEqual(self.created_trackers[0].total_processed, 1)
+        # o erro do item1 fica registrado na própria execução
+        finish_kwargs = self.created_trackers[0].finish.call_args.kwargs
+        errors = finish_kwargs["detail"]["4_errors"]
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors[0]["item"], "QA journal_proc_id=1")
 
-    def test_outer_exception_creates_unexpected_event(self):
-        self.mocks["_get_collections"].side_effect = Exception("boom")
+    def test_outer_exception_interrupts_the_execution(self):
+        self.mocks["get_collections"].side_effect = Exception("boom")
 
         tasks.task_publish_journals(collection_acron="scl", journal_acron="rbt")
 
-        self.mocks["UnexpectedEvent"].create.assert_called_once()
-        _, kwargs = self.mocks["UnexpectedEvent"].create.call_args
-        self.assertEqual(kwargs["item"], "scl-rbt")
-        self.assertEqual(kwargs["action"], "task_publish_journal")
+        self.assertEqual(len(self.created_trackers), 1)
+        self.assertEqual(
+            self.mocks["TaskTracker"].create.call_args.kwargs["item"], "scl-rbt"
+        )
+        finish_kwargs = self.created_trackers[0].finish.call_args.kwargs
+        self.assertFalse(finish_kwargs["completed"])
+        self.assertEqual(str(finish_kwargs["exception"]), "boom")
 
 
 class TaskPublishJournalTest(TestCase):

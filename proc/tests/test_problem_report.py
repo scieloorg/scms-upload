@@ -20,6 +20,7 @@ from proc.models import (
     JournalProc,
     ProblemReport,
 )
+from proc.problem_report import scope_is_busy
 from proc.tasks import task_generate_problem_report
 from tracker import choices as tracker_choices
 
@@ -356,6 +357,14 @@ class ProblemReportGenerationTest(TestCase):
         self.assertEqual(
             mock_apply_async.call_args.kwargs["kwargs"]["problem_report_id"], report.id
         )
+
+    def test_scope_of_issues_is_busy_while_issues_are_updated(self):
+        # cada fascículo é migrado por uma tarefa; não há uma tarefa da coleção
+        # em execução até o fim, somente as atualizações nos IssueProc
+        scope = {"collection_acron_list": ["scl"]}
+        self.assertTrue(scope_is_busy(scope, ["issue"], 15))
+        IssueProc.objects.update(updated=timezone.now() - timedelta(minutes=16))
+        self.assertFalse(scope_is_busy(scope, ["issue"], 15))
 
     @patch("proc.tasks.task_generate_problem_report.apply_async")
     def test_task_generates_when_deadline_reached(self, mock_apply_async):
@@ -734,7 +743,7 @@ class ProblemReportGenerationTest(TestCase):
 class ScheduleFromEntryTasksTest(TestCase):
     @patch("proc.tasks.task_generate_problem_report.apply_async")
     @patch("proc.tasks.task_migrate_and_publish_journals_by_collection")
-    @patch("proc.tasks._get_collections", return_value=[])
+    @patch("proc.tasks.get_collections", return_value=[])
     def test_journals_entry_task_schedules_report(self, _c, _by_collection, mock_apply):
         from proc.tasks import task_migrate_and_publish_journals
 
@@ -756,7 +765,7 @@ class ScheduleFromEntryTasksTest(TestCase):
         self.assertLess(abs((timezone.now() - started).total_seconds()), 60)
 
     @patch("proc.tasks.task_generate_problem_report.apply_async")
-    @patch("proc.tasks._get_collections", return_value=[])
+    @patch("proc.tasks.get_collections", return_value=[])
     def test_can_be_disabled(self, _c, mock_apply):
         from proc.tasks import task_migrate_and_publish_issues
 

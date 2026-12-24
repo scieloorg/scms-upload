@@ -368,6 +368,25 @@ CELERY_RESULT_SERIALIZER = "json"
 CELERY_TASK_TIME_LIMIT = env.int("CELERY_TASK_TIME_LIMIT", default=5 * 60)
 # http://docs.celeryproject.org/en/latest/userguide/configuration.html#task-soft-time-limit
 CELERY_TASK_SOFT_TIME_LIMIT = env.int("CELERY_TASK_SOFT_TIME_LIMIT", default=270)
+
+# Retomada das tasks longas (tracker.execution.resumable)
+# As tarefas pais e as que percorrem muitos itens trabalham com um orçamento
+# de tempo: ao passar dele, param entre dois itens, gravam o que falta
+# (checkpoint) e agendam a continuação em outra execução, ligada a esta.
+# - RESUMABLE_TASK_TIME_BUDGET: orçamento de cada execução (segundos); deve
+#   ser menor que o soft time limit, com folga para o item em curso
+# - RESUMABLE_TASK_SOFT_TIME_LIMIT / RESUMABLE_TASK_TIME_LIMIT: limites
+#   próprios dessas tarefas (soft < hard), no lugar dos globais acima; o
+#   SoftTimeLimitExceeded também gera continuação
+# - RESUMABLE_TASK_MAX_CONTINUATIONS: máximo de continuações encadeadas
+# - RESUMABLE_TASK_PROGRESS_INTERVAL: a cada quantos itens o checkpoint é
+#   gravado (também a cada 60 s), para não perder o progresso se o worker
+#   morrer
+RESUMABLE_TASK_TIME_BUDGET = env.int("RESUMABLE_TASK_TIME_BUDGET", default=3000)
+RESUMABLE_TASK_SOFT_TIME_LIMIT = env.int("RESUMABLE_TASK_SOFT_TIME_LIMIT", default=3600)
+RESUMABLE_TASK_TIME_LIMIT = env.int("RESUMABLE_TASK_TIME_LIMIT", default=4200)
+RESUMABLE_TASK_MAX_CONTINUATIONS = env.int("RESUMABLE_TASK_MAX_CONTINUATIONS", default=100)
+RESUMABLE_TASK_PROGRESS_INTERVAL = env.int("RESUMABLE_TASK_PROGRESS_INTERVAL", default=50)
 # http://docs.celeryproject.org/en/latest/userguide/configuration.html#beat-scheduler
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 # http://docs.celeryproject.org/en/latest/userguide/configuration.html

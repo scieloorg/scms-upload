@@ -3,20 +3,28 @@ Testes unitários das tasks Celery de fascículos (ISSUES) em proc/tasks.py:
 
 - task_migrate_and_publish_issues
 - task_migrate_and_publish_issues_by_collection
+- task_migrate_and_publish_issue
 - task_publish_issues
 - task_publish_issue
 
 Todas as dependências externas (models, TaskTracker, funções de
 proc.controller/migration.controller/publication.api) são mockadas, evitando
-qualquer acesso real ao banco de dados ou a um broker Celery.
+qualquer acesso real ao banco de dados ou a um broker Celery. A exceção é
+MigrateIssueFailureTest, que verifica no banco de dados o registro das falhas.
 """
 
 from unittest.mock import MagicMock, patch
 
+from celery.exceptions import SoftTimeLimitExceeded
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 import proc.tasks as tasks
-from proc.models import BaseProc
+from collection.models import Collection
+from migration.models import MigratedIssue
+from proc.models import BaseProc, IssueProc, IssueProcResult
+from tracker import choices as tracker_choices
+from tracker.models import UnexpectedEvent
 
 
 def _make_task_tracker_mock(mock_task_tracker_cls):
@@ -33,6 +41,8 @@ def _make_queryset_mock(items):
     qs = MagicMock()
     qs.count.return_value = len(items)
     qs.__iter__.return_value = iter(items)
+    # seleção das tarefas retomáveis: só os ids
+    qs.values_list.return_value = [item.id for item in items]
     return qs
 
 
@@ -40,7 +50,7 @@ class TaskMigrateAndPublishIssuesTest(TestCase):
     """Testes para task_migrate_and_publish_issues (ponto de entrada de migração de fascículos)."""
 
     @patch.object(tasks.task_migrate_and_publish_issues_by_collection, "delay")
-    @patch("proc.tasks._get_collections")
+    @patch("proc.tasks.get_collections")
     def test_schedules_task_for_each_collection_with_overridden_collection_acron(
         self, mock_get_collections, mock_delay
     ):
@@ -72,7 +82,7 @@ class TaskMigrateAndPublishIssuesTest(TestCase):
         self.assertFalse(first_kwargs["force_migrate_document_records"])
 
     @patch.object(tasks.task_migrate_and_publish_issues_by_collection, "delay")
-    @patch("proc.tasks._get_collections")
+    @patch("proc.tasks.get_collections")
     def test_no_collections_schedules_nothing(self, mock_get_collections, mock_delay):
         mock_get_collections.return_value = []
 
@@ -82,7 +92,7 @@ class TaskMigrateAndPublishIssuesTest(TestCase):
 
     @patch("proc.tasks.UnexpectedEvent")
     @patch.object(tasks.task_migrate_and_publish_issues_by_collection, "delay")
-    @patch("proc.tasks._get_collections")
+    @patch("proc.tasks.get_collections")
     def test_exception_is_captured_by_unexpected_event(
         self, mock_get_collections, mock_delay, mock_unexpected_event
     ):
@@ -99,17 +109,6 @@ class TaskMigrateAndPublishIssuesTest(TestCase):
         self.assertIsInstance(call_kwargs["e"], RuntimeError)
 
 
-def _setup_issue_procs(mock_issue_proc_cls, items):
-    """Configura o IssueProc mockado: seleção e itens."""
-    mock_issue_proc_cls.select_items_to_process.return_value = {
-        item.id for item in items
-    }
-    mock_issue_proc_cls.get_status_to_publish.side_effect = (
-        BaseProc.get_status_to_publish
-    )
-    mock_issue_proc_cls.objects.filter.return_value = _make_queryset_mock(items)
-
-
 def _issue_proc_mock(id, migration_status="DONE", qa_ws_status="TODO", public_ws_status="TODO"):
     return MagicMock(
         id=id,
@@ -119,18 +118,29 @@ def _issue_proc_mock(id, migration_status="DONE", qa_ws_status="TODO", public_ws
     )
 
 
-class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
-    """Testes para task_migrate_and_publish_issues_by_collection (migração e agendamento de publicação por coleção)."""
+def _migrate_with_success(user, issue_proc, force_update):
+    """Simula migrate_issue bem-sucedida."""
+    issue_proc.migration_status = "DONE"
+    issue_proc.qa_ws_status = "TODO"
+    issue_proc.public_ws_status = "TODO"
 
-    @patch.object(tasks.task_publish_issue, "apply_async")
-    @patch("proc.tasks.migrate_issue")
-    @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.create_or_update_migrated_issue")
-    @patch("proc.tasks.Collection")
-    @patch("proc.tasks.migration_controller")
-    @patch("proc.tasks.TaskTracker")
-    def test_happy_path_schedules_publish_issue_for_qa_and_public(
+
+def _migrate_with_failure(user, issue_proc, force_update):
+    """Simula migrate_issue malsucedida: registra a falha e não lança exceção."""
+    issue_proc.migration_status = "BLOCKED"
+
+
+@patch.object(tasks.task_migrate_and_publish_issue, "apply_async")
+@patch("proc.tasks.get_api_data")
+@patch("proc.task_helpers.IssueProc")
+@patch("proc.task_helpers.create_or_update_migrated_issue")
+@patch("proc.tasks.Collection")
+@patch("proc.task_helpers.migration_controller")
+@patch("tracker.execution.record.TaskTracker")
+class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
+    """Testes para task_migrate_and_publish_issues_by_collection (seleção e agendamento de uma tarefa por fascículo)."""
+
+    def test_schedules_one_task_for_each_selected_issue(
         self,
         mock_task_tracker_cls,
         mock_migration_controller,
@@ -138,67 +148,55 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
         mock_create_or_update_migrated_issue,
         mock_issue_proc_cls,
         mock_get_api_data,
-        mock_migrate_issue,
         mock_apply_async,
     ):
-        mock_fix_publication_status = mock_issue_proc_cls.fix_publication_status
-        _make_task_tracker_mock(mock_task_tracker_cls)
+        mock_task_tracker = _make_task_tracker_mock(mock_task_tracker_cls)
+        mock_issue_proc_cls.select_items_to_process.return_value = {2, 1}
+        mock_get_api_data.side_effect = [{"qa": True}, {"public": True}]
 
-        mock_classic_website = MagicMock()
-        mock_migration_controller.get_classic_website.return_value = mock_classic_website
+        with patch("proc.tasks.migrate_issue") as mock_migrate_issue:
+            tasks.task_migrate_and_publish_issues_by_collection(
+                user_id=None,
+                username=None,
+                collection_acron="scl",
+                journal_acron="abc",
+                status=["BLOCKED"],
+                force_update=True,
+            )
 
-        mock_collection = MagicMock()
-        mock_collection_cls.objects.get.return_value = mock_collection
-
-        issue_proc_1 = _issue_proc_mock(1)
-        issue_proc_2 = _issue_proc_mock(2)
-        _setup_issue_procs(mock_issue_proc_cls, [issue_proc_1, issue_proc_2])
-
-        mock_get_api_data.side_effect = [
-            {"qa": True},  # QA
-            {"public": True},  # PUBLIC
-        ]
-
-        tasks.task_migrate_and_publish_issues_by_collection(
-            user_id=None,
-            username=None,
-            collection_acron="scl",
-            journal_acron="abc",
-            force_update=True,
-        )
-
-        mock_migration_controller.get_classic_website.assert_called_once_with("scl")
+        mock_collection = mock_collection_cls.objects.get.return_value
         mock_collection_cls.objects.get.assert_called_once_with(acron="scl")
         mock_create_or_update_migrated_issue.assert_called_once_with(
-            None, mock_collection, mock_classic_website, True
+            None,
+            mock_collection,
+            mock_migration_controller.get_classic_website.return_value,
+            True,
         )
-        mock_fix_publication_status.assert_called_once_with(mock_collection)
+        mock_issue_proc_cls.fix_publication_status.assert_called_once_with(
+            mock_collection
+        )
+        # a migração cabe à tarefa de cada fascículo
+        mock_migrate_issue.assert_not_called()
+        self.assertEqual(
+            [call.kwargs["kwargs"] for call in mock_apply_async.call_args_list],
+            [
+                {
+                    "user_id": None,
+                    "username": None,
+                    "issue_proc_id": issue_proc_id,
+                    "force_update": True,
+                    "qa_api_data": {"qa": True},
+                    "public_api_data": {"public": True},
+                    "status": ["BLOCKED"],
+                }
+                for issue_proc_id in (1, 2)
+            ],
+        )
+        self.assertEqual(mock_task_tracker.total_to_process, 2)
+        self.assertEqual(mock_task_tracker.total_processed, 2)
+        self.assertTrue(mock_task_tracker.finish.call_args.kwargs["completed"])
 
-        self.assertEqual(mock_migrate_issue.call_count, 2)
-        mock_migrate_issue.assert_any_call(None, issue_proc_1, True)
-        mock_migrate_issue.assert_any_call(None, issue_proc_2, True)
-
-        self.assertEqual(mock_apply_async.call_count, 4)
-        kwargs_list = [c.kwargs["kwargs"] for c in mock_apply_async.call_args_list]
-        qa_calls = [k for k in kwargs_list if k["website_kind"] == "QA"]
-        public_calls = [k for k in kwargs_list if k["website_kind"] == "PUBLIC"]
-        self.assertEqual(len(qa_calls), 2)
-        self.assertEqual(len(public_calls), 2)
-        self.assertEqual(qa_calls[0]["api_data"], {"qa": True})
-        self.assertEqual(public_calls[0]["api_data"], {"public": True})
-        self.assertTrue(qa_calls[0]["force_update"])
-        self.assertIn(qa_calls[0]["issue_proc_id"], (1, 2))
-        self.assertIn(public_calls[0]["issue_proc_id"], (1, 2))
-
-    @patch.object(tasks.task_publish_issue, "apply_async")
-    @patch("proc.tasks.migrate_issue")
-    @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.create_or_update_migrated_issue")
-    @patch("proc.tasks.Collection")
-    @patch("proc.tasks.migration_controller")
-    @patch("proc.tasks.TaskTracker")
-    def test_no_items_short_circuits_without_migrating_or_publishing(
+    def test_filters_and_status_are_used_in_selection(
         self,
         mock_task_tracker_cls,
         mock_migration_controller,
@@ -206,37 +204,54 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
         mock_create_or_update_migrated_issue,
         mock_issue_proc_cls,
         mock_get_api_data,
-        mock_migrate_issue,
         mock_apply_async,
     ):
-        mock_fix_publication_status = mock_issue_proc_cls.fix_publication_status
+        _make_task_tracker_mock(mock_task_tracker_cls)
+        mock_issue_proc_cls.select_items_to_process.return_value = set()
+
+        tasks.task_migrate_and_publish_issues_by_collection(
+            collection_acron="scl",
+            journal_acron="abc",
+            issue_folder="v1n1",
+            publication_year="2020",
+            status=["BLOCKED", "TODO"],
+        )
+
+        args, kwargs = mock_issue_proc_cls.select_items_to_process.call_args
+        self.assertEqual(set(args[1]), {"BLOCKED", "TODO"})
+        self.assertEqual(
+            kwargs["params"],
+            {
+                "journal_proc__acron": "abc",
+                "issue_folder": "v1n1",
+                "issue__publication_year": "2020",
+            },
+        )
+
+    def test_no_items_short_circuits_without_scheduling(
+        self,
+        mock_task_tracker_cls,
+        mock_migration_controller,
+        mock_collection_cls,
+        mock_create_or_update_migrated_issue,
+        mock_issue_proc_cls,
+        mock_get_api_data,
+        mock_apply_async,
+    ):
         mock_task_tracker = _make_task_tracker_mock(mock_task_tracker_cls)
-        mock_collection_cls.objects.get.return_value = MagicMock()
-        _setup_issue_procs(mock_issue_proc_cls, [])
+        mock_issue_proc_cls.select_items_to_process.return_value = set()
 
         tasks.task_migrate_and_publish_issues_by_collection(collection_acron="scl")
 
-        # create_or_update_migrated_issue e fix_publication_status rodam ANTES
-        # da checagem de "nada a processar", portanto devem ter sido chamados.
+        # rodam ANTES da checagem de "nada a processar"
         mock_create_or_update_migrated_issue.assert_called_once()
-        mock_fix_publication_status.assert_called_once()
+        mock_issue_proc_cls.fix_publication_status.assert_called_once()
 
-        # já a checagem de itens interrompe o fluxo antes de buscar api_data,
-        # migrar ou agendar publicação.
         mock_get_api_data.assert_not_called()
-        mock_migrate_issue.assert_not_called()
         mock_apply_async.assert_not_called()
         mock_task_tracker.finish.assert_called_once()
 
-    @patch.object(tasks.task_publish_issue, "apply_async")
-    @patch("proc.tasks.migrate_issue")
-    @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.create_or_update_migrated_issue")
-    @patch("proc.tasks.Collection")
-    @patch("proc.tasks.migration_controller")
-    @patch("proc.tasks.TaskTracker")
-    def test_exception_in_one_item_does_not_stop_loop(
+    def test_incomplete_reading_is_registered_and_issues_are_scheduled(
         self,
         mock_task_tracker_cls,
         mock_migration_controller,
@@ -244,51 +259,80 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
         mock_create_or_update_migrated_issue,
         mock_issue_proc_cls,
         mock_get_api_data,
-        mock_migrate_issue,
         mock_apply_async,
     ):
-        mock_fix_publication_status = mock_issue_proc_cls.fix_publication_status
         mock_task_tracker = _make_task_tracker_mock(mock_task_tracker_cls)
-        mock_collection_cls.objects.get.return_value = MagicMock()
-
-        issue_proc_1 = _issue_proc_mock(1, migration_status="TODO")
-        issue_proc_2 = _issue_proc_mock(2, migration_status="TODO")
-        _setup_issue_procs(mock_issue_proc_cls, [issue_proc_1, issue_proc_2])
-
-        mock_get_api_data.side_effect = [{"qa": True}, {"public": True}]
-        # falha ao migrar o primeiro issue_proc; o segundo é migrado normalmente
-        def migrate(user, issue_proc, force_update):
-            if issue_proc.id == 1:
-                raise RuntimeError("fail issue 1")
-            issue_proc.migration_status = "DONE"
-
-        mock_migrate_issue.side_effect = migrate
+        mock_create_or_update_migrated_issue.return_value = False
+        mock_issue_proc_cls.select_items_to_process.return_value = {1, 2}
 
         tasks.task_migrate_and_publish_issues_by_collection(collection_acron="scl")
 
-        self.assertEqual(mock_migrate_issue.call_count, 2)
-
-        # apenas o issue_proc_2 (que não falhou) é agendado para publicação
-        # (QA + PUBLIC = 2 chamadas)
         self.assertEqual(mock_apply_async.call_count, 2)
-        for call in mock_apply_async.call_args_list:
-            self.assertEqual(call.kwargs["kwargs"]["issue_proc_id"], 2)
+        finish_kwargs = mock_task_tracker.finish.call_args.kwargs
+        self.assertFalse(finish_kwargs["completed"])
+        self.assertIn(
+            "Incomplete reading of issue.id",
+            finish_kwargs["detail"]["4_errors"][0]["message"],
+        )
 
-        # a exceção do primeiro item é capturada via task_exec.add_exception,
-        # refletida no detail passado a task_tracker.finish (completed=False)
-        mock_task_tracker.finish.assert_called_once()
-        finish_call_kwargs = mock_task_tracker.finish.call_args.kwargs
-        self.assertFalse(finish_call_kwargs["completed"])
-        self.assertEqual(len(finish_call_kwargs["detail"]["4_errors"]), 1)
+    def test_soft_time_limit_schedules_continuation_with_pending_issues(
+        self,
+        mock_task_tracker_cls,
+        mock_migration_controller,
+        mock_collection_cls,
+        mock_create_or_update_migrated_issue,
+        mock_issue_proc_cls,
+        mock_get_api_data,
+        mock_apply_async,
+    ):
+        mock_task_tracker = _make_task_tracker_mock(mock_task_tracker_cls)
+        mock_issue_proc_cls.select_items_to_process.return_value = {1, 2, 3}
+        mock_apply_async.side_effect = [None, SoftTimeLimitExceeded()]
 
-    @patch.object(tasks.task_publish_issue, "apply_async")
-    @patch("proc.tasks.migrate_issue")
-    @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.create_or_update_migrated_issue")
-    @patch("proc.tasks.Collection")
-    @patch("proc.tasks.migration_controller")
-    @patch("proc.tasks.TaskTracker")
+        mock_task_tracker.id = 5
+        mock_task_tracker.continuation_number = 0
+
+        with patch.object(
+            tasks.task_migrate_and_publish_issues_by_collection, "apply_async"
+        ) as mock_continuation:
+            mock_continuation.return_value.id = "task-id"
+            tasks.task_migrate_and_publish_issues_by_collection(
+                collection_acron="scl"
+            )
+
+        self.assertEqual(mock_apply_async.call_count, 2)
+        self.assertEqual(mock_task_tracker.total_processed, 1)
+        continuation_kwargs = mock_continuation.call_args.kwargs["kwargs"]
+        self.assertEqual(continuation_kwargs["checkpoint"], {"pending": [2, 3]})
+        self.assertEqual(continuation_kwargs["parent_execution_id"], 5)
+        self.assertTrue(mock_task_tracker.finish.call_args.kwargs["continued"])
+
+    def test_continuation_schedules_only_pending_issues(
+        self,
+        mock_task_tracker_cls,
+        mock_migration_controller,
+        mock_collection_cls,
+        mock_create_or_update_migrated_issue,
+        mock_issue_proc_cls,
+        mock_get_api_data,
+        mock_apply_async,
+    ):
+        _make_task_tracker_mock(mock_task_tracker_cls)
+
+        tasks.task_migrate_and_publish_issues_by_collection(
+            collection_acron="scl", checkpoint={"pending": [2, 3]}
+        )
+
+        mock_create_or_update_migrated_issue.assert_not_called()
+        mock_issue_proc_cls.select_items_to_process.assert_not_called()
+        self.assertEqual(
+            [
+                call.kwargs["kwargs"]["issue_proc_id"]
+                for call in mock_apply_async.call_args_list
+            ],
+            [2, 3],
+        )
+
     def test_outer_exception_is_captured_by_task_exec_finish(
         self,
         mock_task_tracker_cls,
@@ -297,10 +341,8 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
         mock_create_or_update_migrated_issue,
         mock_issue_proc_cls,
         mock_get_api_data,
-        mock_migrate_issue,
         mock_apply_async,
     ):
-        mock_fix_publication_status = mock_issue_proc_cls.fix_publication_status
         mock_task_tracker = _make_task_tracker_mock(mock_task_tracker_cls)
         mock_migration_controller.get_classic_website.side_effect = RuntimeError(
             "classic website unreachable"
@@ -309,85 +351,183 @@ class TaskMigrateAndPublishIssuesByCollectionTest(TestCase):
         tasks.task_migrate_and_publish_issues_by_collection(collection_acron="scl")
 
         mock_create_or_update_migrated_issue.assert_not_called()
-        mock_migrate_issue.assert_not_called()
         mock_apply_async.assert_not_called()
-
         mock_task_tracker.finish.assert_called_once()
         finish_kwargs = mock_task_tracker.finish.call_args.kwargs
         self.assertFalse(finish_kwargs["completed"])
         self.assertIsInstance(finish_kwargs["exception"], RuntimeError)
 
-    def _run_with_status(self, items, **kwargs):
-        with patch("proc.tasks.TaskTracker") as mock_task_tracker_cls, patch(
-            "proc.tasks.migration_controller"
-        ), patch("proc.tasks.Collection"), patch(
-            "proc.tasks.create_or_update_migrated_issue"
-        ), patch(
-            "proc.tasks.IssueProc"
-        ) as mock_issue_proc_cls, patch(
-            "proc.tasks.get_api_data"
-        ) as mock_get_api_data, patch(
-            "proc.tasks.migrate_issue"
-        ) as mock_migrate_issue, patch.object(
-            tasks.task_publish_issue, "apply_async"
-        ) as mock_apply_async:
-            _make_task_tracker_mock(mock_task_tracker_cls)
-            _setup_issue_procs(mock_issue_proc_cls, items)
 
-            def migrate(user, issue_proc, force_update):
-                # simula migração bem-sucedida
-                issue_proc.migration_status = "DONE"
-                issue_proc.qa_ws_status = "TODO"
-                issue_proc.public_ws_status = "TODO"
+class TaskMigrateAndPublishIssueTest(TestCase):
+    """Testes para task_migrate_and_publish_issue (migração de um fascículo e agendamento da publicação)."""
 
-            mock_migrate_issue.side_effect = migrate
-            mock_get_api_data.side_effect = [{"qa": True}, {"public": True}]
-            tasks.task_migrate_and_publish_issues_by_collection(
-                collection_acron="scl", **kwargs
-            )
-        published = [
-            (c.kwargs["kwargs"]["issue_proc_id"], c.kwargs["kwargs"]["website_kind"])
-            for c in mock_apply_async.call_args_list
-        ]
-        return mock_issue_proc_cls, mock_migrate_issue, published
-
-    def test_status_is_used_in_selection(self):
-        mock_issue_proc_cls, _, _ = self._run_with_status(
-            [], status=["BLOCKED", "TODO"]
+    def setUp(self):
+        self.mock_issue_proc_cls = self._patch("proc.tasks.IssueProc")
+        self.mock_issue_proc_cls.get_status_to_publish.side_effect = (
+            BaseProc.get_status_to_publish
         )
-        args, kwargs = mock_issue_proc_cls.select_items_to_process.call_args
-        self.assertEqual(set(args[1]), {"BLOCKED", "TODO"})
+        self.mock_migrate_issue = self._patch("proc.tasks.migrate_issue")
+        self.mock_migrate_issue.side_effect = _migrate_with_success
+        self.mock_unexpected_event = self._patch("proc.tasks.UnexpectedEvent")
+        self.mock_publish = self._patch("proc.tasks.task_publish_issue.apply_async")
 
-    def test_migrates_by_current_migration_status_and_publishes_after(self):
-        to_migrate = _issue_proc_mock(
+    def _patch(self, target):
+        patcher = patch(target)
+        self.addCleanup(patcher.stop)
+        return patcher.start()
+
+    def _run(self, issue_proc, **kwargs):
+        self.mock_issue_proc_cls.objects.get.return_value = issue_proc
+        params = {
+            "issue_proc_id": issue_proc.id,
+            "qa_api_data": {"qa": True},
+            "public_api_data": {"public": True},
+        }
+        params.update(kwargs)
+        return tasks.task_migrate_and_publish_issue(**params)
+
+    @property
+    def published(self):
+        return [
+            call.kwargs["kwargs"]["website_kind"]
+            for call in self.mock_publish.call_args_list
+        ]
+
+    def test_migrates_and_schedules_publication_on_qa_and_public(self):
+        issue_proc = _issue_proc_mock(7, migration_status="TODO")
+
+        result = self._run(issue_proc, force_update=True)
+
+        self.assertTrue(result)
+        self.mock_issue_proc_cls.objects.get.assert_called_once_with(pk=7)
+        self.mock_migrate_issue.assert_called_once_with(None, issue_proc, True)
+        self.assertEqual(
+            [call.kwargs["kwargs"] for call in self.mock_publish.call_args_list],
+            [
+                {
+                    "user_id": None,
+                    "username": None,
+                    "website_kind": website_kind,
+                    "issue_proc_id": 7,
+                    "api_data": api_data,
+                    "force_update": True,
+                }
+                for website_kind, api_data in (
+                    ("QA", {"qa": True}),
+                    ("PUBLIC", {"public": True}),
+                )
+            ],
+        )
+
+    def test_migrated_now_is_published_with_resulting_status(self):
+        issue_proc = _issue_proc_mock(
             1, migration_status="BLOCKED", qa_ws_status="DONE", public_ws_status="DONE"
         )
-        only_publish = _issue_proc_mock(2, qa_ws_status="BLOCKED", public_ws_status="DONE")
-        _, mock_migrate_issue, published = self._run_with_status(
-            [to_migrate, only_publish], status=["BLOCKED"]
-        )
-        mock_migrate_issue.assert_called_once_with(None, to_migrate, False)
-        # migrado nesta execução: publica com os status resultantes (TODO)
-        self.assertIn((1, "QA"), published)
-        self.assertIn((1, "PUBLIC"), published)
-        # apenas publicação: somente o website cujo status está em status
-        self.assertIn((2, "QA"), published)
-        self.assertNotIn((2, "PUBLIC"), published)
+        self._run(issue_proc, status=["BLOCKED"])
+        self.mock_migrate_issue.assert_called_once_with(None, issue_proc, False)
+        self.assertEqual(self.published, ["QA", "PUBLIC"])
 
-    def test_publication_only_item_with_status_not_requested_is_not_published(self):
-        item = _issue_proc_mock(1, qa_ws_status="TODO", public_ws_status="BLOCKED")
-        _, mock_migrate_issue, published = self._run_with_status(
-            [item], status=["BLOCKED"]
+    def test_publication_only_item_is_published_only_with_requested_status(self):
+        issue_proc = _issue_proc_mock(
+            1, qa_ws_status="TODO", public_ws_status="BLOCKED"
         )
-        mock_migrate_issue.assert_not_called()
-        self.assertEqual(published, [(1, "PUBLIC")])
+        self._run(issue_proc, status=["BLOCKED"])
+        self.mock_migrate_issue.assert_not_called()
+        self.assertEqual(self.published, ["PUBLIC"])
 
-    def test_item_already_migrated_when_processed_is_not_migrated_again(self):
-        # selecionado como TODO, mas já DONE quando o loop o processa
-        item = _issue_proc_mock(1, qa_ws_status="DONE", public_ws_status="DONE")
-        _, mock_migrate_issue, published = self._run_with_status([item])
-        mock_migrate_issue.assert_not_called()
-        self.assertEqual(published, [])
+    def test_item_already_migrated_when_executed_is_not_migrated_again(self):
+        # selecionado como TODO, mas já DONE quando a tarefa é executada
+        issue_proc = _issue_proc_mock(1, qa_ws_status="DONE", public_ws_status="DONE")
+        self.assertTrue(self._run(issue_proc))
+        self.mock_migrate_issue.assert_not_called()
+        self.assertEqual(self.published, [])
+
+    def test_website_without_api_data_or_with_error_is_skipped(self):
+        self._run(
+            _issue_proc_mock(1),
+            qa_api_data=None,
+            public_api_data={"error": "unreachable"},
+        )
+        self.assertEqual(self.published, [])
+
+    def test_failed_migration_is_not_published(self):
+        self.mock_migrate_issue.side_effect = _migrate_with_failure
+        self.assertFalse(self._run(_issue_proc_mock(1, migration_status="TODO")))
+        self.assertEqual(self.published, [])
+
+    def test_missing_journal_proc_is_registered_and_not_published(self):
+        issue_proc = _issue_proc_mock(1)
+        issue_proc.journal_proc = None
+        self.assertFalse(self._run(issue_proc))
+        self.assertEqual(self.published, [])
+        event = self.mock_unexpected_event.create.call_args.kwargs
+        self.assertIn("missing journal_proc", str(event["e"]))
+
+    def test_failure_to_schedule_publication_is_registered(self):
+        self.mock_publish.side_effect = RuntimeError("broker down")
+        self.assertFalse(self._run(_issue_proc_mock(5)))
+        event = self.mock_unexpected_event.create.call_args.kwargs
+        self.assertEqual(
+            event["action"], "proc.tasks.task_migrate_and_publish_issue"
+        )
+        self.assertEqual(event["detail"]["issue_proc_id"], 5)
+
+    def test_issue_proc_not_found_is_registered(self):
+        self.mock_issue_proc_cls.objects.get.side_effect = IssueProc.DoesNotExist()
+        self.assertFalse(tasks.task_migrate_and_publish_issue(issue_proc_id=9))
+        event = self.mock_unexpected_event.create.call_args.kwargs
+        self.assertEqual(event["item"], "9")
+
+
+class MigrateIssueFailureTest(TestCase):
+    """A falha na migração, inclusive por limite de tempo, fica registrada no IssueProc."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create(username="u")
+        collection = Collection.objects.create(acron="scl", creator=self.user)
+        self.issue_proc = IssueProc.objects.create(
+            collection=collection,
+            pid="0034-891020240001",
+            creator=self.user,
+            migrated_data=MigratedIssue.objects.create(
+                collection=collection,
+                pid="0034-891020240001",
+                content_type="issue",
+                creator=self.user,
+            ),
+        )
+
+    def _assert_failure_is_registered(self, exception):
+        with patch(
+            "proc.source_classic_website.controller.create_or_update_issue",
+            side_effect=exception,
+        ), patch.object(tasks.task_publish_issue, "apply_async") as mock_publish:
+            result = tasks.task_migrate_and_publish_issue(
+                user_id=self.user.id,
+                issue_proc_id=self.issue_proc.id,
+                qa_api_data={"qa": True},
+            )
+
+        self.assertFalse(result)
+        mock_publish.assert_not_called()
+        self.issue_proc.refresh_from_db()
+        self.assertEqual(
+            self.issue_proc.migration_status, tracker_choices.PROGRESS_STATUS_BLOCKED
+        )
+        # o primeiro evento malsucedido é a causa no relatório de problemas
+        failed = (
+            IssueProcResult.objects.filter(proc=self.issue_proc, completed=False)
+            .order_by("created")
+            .first()
+        )
+        self.assertIn(type(exception).__name__, failed.detail["exception_type"])
+        self.assertFalse(UnexpectedEvent.objects.exists())
+
+    def test_exception(self):
+        self._assert_failure_is_registered(ValueError("Missing JournalProc.journal"))
+
+    def test_soft_time_limit_exceeded(self):
+        self._assert_failure_is_registered(SoftTimeLimitExceeded())
 
 
 class TaskPublishIssuesTest(TestCase):
@@ -395,9 +535,9 @@ class TaskPublishIssuesTest(TestCase):
 
     @patch.object(tasks.task_publish_issue, "apply_async")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks._get_collections")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.get_api_data")
+    @patch("proc.task_helpers.get_collections")
+    @patch("tracker.execution.record.TaskTracker")
     def test_schedules_publish_issue_for_qa_and_public_per_collection(
         self,
         mock_task_tracker_cls,
@@ -440,9 +580,9 @@ class TaskPublishIssuesTest(TestCase):
 
     @patch.object(tasks.task_publish_issue, "apply_async")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks._get_collections")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.get_api_data")
+    @patch("proc.task_helpers.get_collections")
+    @patch("tracker.execution.record.TaskTracker")
     def test_skips_website_kind_when_api_data_missing_or_has_error(
         self,
         mock_task_tracker_cls,
@@ -461,13 +601,14 @@ class TaskPublishIssuesTest(TestCase):
 
         mock_issue_proc_cls.items_to_publish.assert_not_called()
         mock_apply_async.assert_not_called()
-        mock_task_tracker_cls.create.assert_not_called()
+        # a execução é registrada (uma só), sem itens
+        mock_task_tracker_cls.create.assert_called_once()
 
     @patch.object(tasks.task_publish_issue, "apply_async")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks._get_collections")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.get_api_data")
+    @patch("proc.task_helpers.get_collections")
+    @patch("tracker.execution.record.TaskTracker")
     def test_exception_scheduling_one_item_does_not_stop_others(
         self,
         mock_task_tracker_cls,
