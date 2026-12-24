@@ -13,7 +13,7 @@ from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.files import File
 from django.core.files.base import ContentFile
-from django.db import IntegrityError, models
+from django.db import IntegrityError, models, transaction
 from django.db.models import Count, Q, F
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
@@ -165,12 +165,39 @@ class Operation(CommonControlField):
         return obj
 
     @classmethod
+    @transaction.atomic
     def exclude_events(cls, user, proc, name):
-        # apaga todas as ocorrências que foram armazenadas no arquivo
+        """
+        Apaga os eventos de proc registrados a partir da última execução de name.
+
+        Tarefas concorrentes do mesmo proc podem apagar e finalizar os mesmos
+        eventos. Para que não se bloqueiem mutuamente (deadlock):
+
+        - o registro de proc é bloqueado: uma exclusão por vez para cada proc;
+        - os registros de Operation são bloqueados antes da exclusão, que
+          começa pela tabela filha (ex.: IssueProcResult), enquanto
+          Operation.finish grava primeiro em Operation.
+        """
+        # no_key: não impede a criação de registros relacionados a proc
+        type(proc).objects.select_for_update(no_key=True, of=("self",)).filter(
+            pk=proc.pk
+        ).order_by("pk").values_list("pk", flat=True).first()
+
         item = cls.objects.filter(proc=proc, name=name).order_by("-created").first()
-        if item:
-            created = item.created
-            cls.objects.filter(proc=proc, created__gte=created).order_by("-created").delete()
+        if not item:
+            return
+        ids = list(
+            cls.objects.filter(proc=proc, created__gte=item.created).values_list(
+                "pk", flat=True
+            )
+        )
+        locked_ids = list(
+            Operation.objects.select_for_update()
+            .filter(pk__in=ids)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
+        cls.objects.filter(pk__in=locked_ids).delete()
 
     @classmethod
     def start(

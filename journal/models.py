@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime
 
-from django.db import IntegrityError, models
+from django.db import IntegrityError, models, transaction
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
@@ -19,7 +19,6 @@ from journal import choices
 from journal.exceptions import (
     MissionCreateOrUpdateError,
     MissionGetError,
-    SubjectCreationOrUpdateError,
     JournalCurrentCollectionsError,
     JournalHistoryNotFoundError,
 )
@@ -1257,6 +1256,11 @@ class Subject(CommonControlField):
     code = models.CharField(max_length=36, null=True, blank=True)
     value = models.CharField(max_length=100, null=True, blank=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["code"], name="unique_subject_code"),
+        ]
+
     def __str__(self):
         return f"{self.value}"
 
@@ -1282,16 +1286,18 @@ class Subject(CommonControlField):
         user,
         code,
     ):
+        value = dict(choices.STUDY_AREA).get(code)
         try:
             obj = cls.get(code=code)
         except cls.DoesNotExist:
-            obj = cls()
-            obj.code = code
-            obj.creator = user
-        except SubjectCreationOrUpdateError as e:
-            raise SubjectCreationOrUpdateError(code=code, message=e)
+            try:
+                with transaction.atomic():
+                    return cls.objects.create(creator=user, code=code, value=value)
+            except IntegrityError:
+                # criado por outra tarefa, ex.: periódicos migrados ao mesmo tempo
+                obj = cls.get(code=code)
 
-        obj.value = dict(choices.STUDY_AREA).get(code) or obj.value
-        obj.updated = user
+        obj.value = value or obj.value
+        obj.updated_by = user
         obj.save()
         return obj
