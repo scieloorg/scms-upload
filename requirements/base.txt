@@ -15,7 +15,7 @@ certifi>=2025.10.5  # SSL certificates
 # ========================================
 # Image Processing
 # ========================================
-Pillow==12.3.0  # https://github.com/python-pillow/Pillow
+Pillow==13.0.0  # https://github.com/python-pillow/Pillow
 
 # ========================================
 # Web Server & Caching
@@ -89,7 +89,7 @@ iso639-lang==2.6.3
 # SciELO Specific Packages
 # ========================================
 # Using specific versions for stability
--e git+https://github.com/scieloorg/packtools.git@4.19.0#egg=packtools
+-e git+https://github.com/scieloorg/packtools.git@4.19.3#egg=packtools
 -e git+https://github.com/scieloorg/scielo_scholarly_data#egg=scielo_scholarly_data
 -e git+https://github.com/scieloorg/opac_schema.git@v2.70#egg=opac_schema
 -e git+https://github.com/scieloorg/scielo_migration.git@1.12.2#egg=scielo_classic_website
