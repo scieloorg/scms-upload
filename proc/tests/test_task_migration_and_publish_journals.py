@@ -192,6 +192,16 @@ class TaskMigrateAndPublishJournalsByCollectionTest(TestCase):
         self.mocks["create_or_update_migrated_journal"].assert_not_called()
         self.mocks["JournalProc"].select_items_to_process.assert_called_once()
 
+    def test_incomplete_reading_is_registered_and_journals_are_scheduled(self):
+        self.mocks["create_or_update_migrated_journal"].return_value = False
+        self.mocks["JournalProc"].select_items_to_process.return_value = {1}
+
+        tasks.task_migrate_and_publish_journals_by_collection(collection_acron="scl")
+
+        self.mock_apply_async.assert_called_once()
+        task_tracker_mock = self.mocks["TaskTracker"].create.return_value
+        self.assertFalse(task_tracker_mock.finish.call_args.kwargs["completed"])
+
     def test_force_update_forces_reading_title_records(self):
         tasks.task_migrate_and_publish_journals_by_collection(
             collection_acron="scl", force_update=True
