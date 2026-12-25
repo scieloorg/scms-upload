@@ -814,18 +814,16 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
     """Testes para task_remove_duplicate_issues e seu isolamento de erros em 3 níveis."""
 
     @patch("proc.tasks.TaskExecution")
-    @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.Article")
+    @patch("proc.tasks.issue_duplicates")
     @patch("proc.tasks.Issue")
     @patch("proc.tasks.Journal")
     @patch("proc.tasks._get_user")
-    def test_happy_path_keeps_most_recent_and_redirects_others(
+    def test_happy_path_keeps_most_recent_and_merges_others(
         self,
         mock_get_user,
         mock_journal,
         mock_issue,
-        mock_article,
-        mock_issue_proc,
+        mock_duplicates,
         mock_task_exec_cls,
     ):
         mock_get_user.return_value = "USER"
@@ -835,9 +833,11 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
 
         duplicated_data = {
             "journal": "JOURNAL",
+            "publication_year": "2024",
             "volume": "1",
             "number": "1",
             "supplement": None,
+            "count": 2,
         }
         mock_duplicates_qs = MagicMock()
         mock_duplicates_qs.count.return_value = 1
@@ -846,31 +846,19 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
 
         keep_issue = MagicMock(id=1)
         dup_issue = MagicMock(id=2)
-        mock_issue.objects.filter.return_value.order_by.return_value = [
-            keep_issue,
-            dup_issue,
-        ]
+        mock_duplicates.get_group.return_value = [keep_issue, dup_issue]
 
         tasks.task_remove_duplicate_issues(user_id=1, username="bob", journal_id=99)
 
         mock_journal.objects.get.assert_called_once_with(id=99)
         mock_issue.get_duplicates.assert_called_once_with("JOURNAL")
-        mock_issue.objects.filter.assert_called_once_with(**duplicated_data)
-        mock_article.objects.filter.assert_called_once_with(issue=dup_issue)
-        mock_article.objects.filter.return_value.update.assert_called_once_with(
-            issue=keep_issue
+        mock_duplicates.get_group.assert_called_once_with(mock_issue, duplicated_data)
+        mock_duplicates.merge_issue_into.assert_called_once_with(
+            mock_issue, keep_issue, dup_issue
         )
-        mock_issue_proc.objects.filter.assert_called_once_with(issue=dup_issue)
-        mock_issue_proc.objects.filter.return_value.update.assert_called_once_with(
-            issue=keep_issue
-        )
-        dup_issue.delete.assert_called_once()
-        keep_issue.delete.assert_not_called()
         mock_task_exec.finish.assert_called_once_with()
 
     @patch("proc.tasks.TaskExecution")
-    @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.Article")
     @patch("proc.tasks.Issue")
     @patch("proc.tasks.Journal")
     @patch("proc.tasks._get_user")
@@ -879,8 +867,6 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
         mock_get_user,
         mock_journal,
         mock_issue,
-        mock_article,
-        mock_issue_proc,
         mock_task_exec_cls,
     ):
         mock_get_user.return_value = "USER"
@@ -897,18 +883,16 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
         mock_issue.get_duplicates.assert_called_once_with(None)
 
     @patch("proc.tasks.TaskExecution")
-    @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.Article")
+    @patch("proc.tasks.issue_duplicates")
     @patch("proc.tasks.Issue")
     @patch("proc.tasks.Journal")
     @patch("proc.tasks._get_user")
-    def test_inner_issue_deletion_exception_is_isolated_and_recorded(
+    def test_inner_issue_merge_exception_is_isolated_and_recorded(
         self,
         mock_get_user,
         mock_journal,
         mock_issue,
-        mock_article,
-        mock_issue_proc,
+        mock_duplicates,
         mock_task_exec_cls,
     ):
         mock_get_user.return_value = "USER"
@@ -917,9 +901,11 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
 
         duplicated_data = {
             "journal": None,
+            "publication_year": "2024",
             "volume": "1",
             "number": "1",
             "supplement": None,
+            "count": 2,
         }
         mock_duplicates_qs = MagicMock()
         mock_duplicates_qs.count.return_value = 1
@@ -928,11 +914,8 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
 
         keep_issue = MagicMock(id=1)
         dup_issue = MagicMock(id=2)
-        dup_issue.delete.side_effect = Exception("cannot delete")
-        mock_issue.objects.filter.return_value.order_by.return_value = [
-            keep_issue,
-            dup_issue,
-        ]
+        mock_duplicates.get_group.return_value = [keep_issue, dup_issue]
+        mock_duplicates.merge_issue_into.side_effect = Exception("cannot delete")
 
         tasks.task_remove_duplicate_issues(journal_id=None)
 
@@ -943,8 +926,7 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
         mock_task_exec.finish.assert_called_once_with()
 
     @patch("proc.tasks.TaskExecution")
-    @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.Article")
+    @patch("proc.tasks.issue_duplicates")
     @patch("proc.tasks.Issue")
     @patch("proc.tasks.Journal")
     @patch("proc.tasks._get_user")
@@ -953,16 +935,15 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
         mock_get_user,
         mock_journal,
         mock_issue,
-        mock_article,
-        mock_issue_proc,
+        mock_duplicates,
         mock_task_exec_cls,
     ):
         mock_get_user.return_value = "USER"
         mock_task_exec = MagicMock()
         mock_task_exec_cls.return_value = mock_task_exec
 
-        group1 = {"journal": None, "volume": "1", "number": "1", "supplement": None}
-        group2 = {"journal": None, "volume": "2", "number": "1", "supplement": None}
+        group1 = {"journal": None, "publication_year": "2024", "volume": "1", "number": "1", "supplement": None}
+        group2 = {"journal": None, "publication_year": "2024", "volume": "2", "number": "1", "supplement": None}
         mock_duplicates_qs = MagicMock()
         mock_duplicates_qs.count.return_value = 2
         mock_duplicates_qs.iterator.return_value = [group1, group2]
@@ -971,21 +952,19 @@ class TaskRemoveDuplicateIssuesTest(TestCase):
         keep2 = MagicMock(id=20)
         dup2 = MagicMock(id=21)
 
-        def filter_side_effect(**kwargs):
-            if kwargs == group1:
+        def get_group_side_effect(issue_model, data):
+            if data == group1:
                 raise Exception("query failed")
-            m = MagicMock()
-            m.order_by.return_value = [keep2, dup2]
-            return m
+            return [keep2, dup2]
 
-        mock_issue.objects.filter.side_effect = filter_side_effect
+        mock_duplicates.get_group.side_effect = get_group_side_effect
 
         tasks.task_remove_duplicate_issues(journal_id=None)
 
         self.assertEqual(mock_task_exec.add_exception.call_count, 1)
         add_exc_arg = mock_task_exec.add_exception.call_args[0][0]
         self.assertEqual(add_exc_arg["duplicated_issue_data"], group1)
-        dup2.delete.assert_called_once()
+        mock_duplicates.merge_issue_into.assert_called_once_with(mock_issue, keep2, dup2)
         mock_task_exec.finish.assert_called_once_with()
 
     @patch("proc.tasks.TaskExecution")
