@@ -7,6 +7,7 @@ from collection.models import Collection
 from migration.models import MigratedIssue
 from proc import source_classic_website
 from proc.exceptions import IncompleteIdFileReadingError
+from proc.models import IssueProc
 
 
 def make_item(pid, date):
@@ -14,6 +15,19 @@ def make_item(pid, date):
     item.pid = pid
     item.date = date
     item.data = {"pid": pid}
+    return item
+
+
+def make_issue_item(pid, date):
+    """Registro de issue.id; sem data de atualização, não tem v091."""
+    item = make_item(pid, date)
+    item.data = {
+        "v035": [{"_": pid[:9]}],
+        "v880": [{"_": pid}],
+        "v093": [{"_": "20120101"}],
+    }
+    if date:
+        item.data["v091"] = [{"_": date}]
     return item
 
 
@@ -77,8 +91,10 @@ class RegisterIdFileRecordsTest(TestCase):
             make_item("0034-891020240002", "20230101"),
             # registrado somente em outra coleção: novo nesta
             make_item("0034-891020240009", "20260101"),
-            # sem data: incompleto, não é lido
+            # sem data, ainda não registrado: novo
             make_item("0034-891020240003", None),
+            # sem data, já registrado: não há como saber se foi atualizado
+            make_item("0034-891020240001", None),
         ]
 
         registered, id_file = self._register(items)
@@ -86,7 +102,12 @@ class RegisterIdFileRecordsTest(TestCase):
         id_file.items.assert_called_once_with()
         self.assertEqual(
             registered,
-            ["0001-371420240001", "0034-891020240002", "0034-891020240009"],
+            [
+                "0001-371420240001",
+                "0034-891020240002",
+                "0034-891020240009",
+                "0034-891020240003",
+            ],
         )
         mock_migrated_file.create_or_update.assert_called_once()
 
@@ -171,6 +192,50 @@ class RegisterIdFileRecordsTest(TestCase):
         self.assertIsInstance(
             mock_event.create.call_args.kwargs["e"], IncompleteIdFileReadingError
         )
+
+    @override_settings(CELERY_TASK_SOFT_TIME_LIMIT=270)
+    @patch("proc.source_classic_website.UnexpectedEvent")
+    @patch("proc.source_classic_website.time")
+    def test_retomada_registra_uma_vez_os_registros_sem_data(
+        self, mock_time, mock_event, mock_modified_date, mock_migrated_file
+    ):
+        mock_migrated_file.has_changes.return_value = True
+        items = [
+            make_issue_item("1415-790X20120001", "20120301"),
+            make_issue_item("1415-790X20120002", None),
+            make_issue_item("1415-790X20130001", None),
+            make_issue_item("1415-790X20130002", "20130601"),
+        ]
+        id_file = MagicMock()
+        id_file.items.return_value = items
+        args = (
+            self.user,
+            self.collection,
+            "/bases/issue/issue.id",
+            lambda: id_file,
+            IssueProc,
+            "issue",
+            False,
+        )
+        issue_procs = IssueProc.objects.filter(pid__startswith="1415-790X")
+
+        # interrompida antes do terceiro registro
+        mock_time.monotonic.side_effect = [1000, 1001, 1002, 1181]
+        self.assertIs(source_classic_website.register_id_file_records(*args), False)
+        self.assertEqual(issue_procs.count(), 2)
+
+        mock_time.monotonic.side_effect = None
+        mock_time.monotonic.return_value = 2000
+        self.assertIs(source_classic_website.register_id_file_records(*args), True)
+        self.assertEqual(
+            sorted(issue_procs.values_list("pid", flat=True)),
+            [item.pid for item in items],
+        )
+
+        # todos registrados: nada a registrar novamente
+        with patch.object(IssueProc, "register_classic_website_data") as mock_register:
+            source_classic_website.register_id_file_records(*args)
+        mock_register.assert_not_called()
 
     @override_settings(CELERY_TASK_SOFT_TIME_LIMIT=None)
     def test_tarefa_sem_limite_de_tempo_le_tudo(
