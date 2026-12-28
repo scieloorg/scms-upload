@@ -4,11 +4,25 @@ Módulo responsável pela migração de dados do site clássico e processamento 
 
 import logging
 import sys
+import time
+
+from django.conf import settings
 
 from migration.models import MigratedData, MigratedFile, modified_date
 from migration import controller
+from proc.exceptions import IncompleteIdFileReadingError
 from proc.models import IssueProc, JournalProc
 from tracker.models import UnexpectedEvent
+
+# parte do limite de tempo da tarefa que a leitura de title.id ou issue.id pode
+# usar; o restante fica para selecionar e agendar os itens
+ID_FILE_READING_TIME_SHARE = 2 / 3
+
+
+def get_id_file_reading_time_limit():
+    """Tempo máximo de leitura, em segundos; None se a tarefa não tem limite."""
+    task_limit = getattr(settings, "CELERY_TASK_SOFT_TIME_LIMIT", None)
+    return task_limit * ID_FILE_READING_TIME_SHARE if task_limit else None
 
 
 def create_or_update_migrated_journal(
@@ -19,8 +33,9 @@ def create_or_update_migrated_journal(
 ):
     """
     Cria ou atualiza journals migrados do site clássico (base title).
+    Retorna False se a leitura foi interrompida.
     """
-    register_id_file_records(
+    return register_id_file_records(
         user,
         collection,
         classic_website.classic_website_paths.title_path,
@@ -39,8 +54,9 @@ def create_or_update_migrated_issue(
 ):
     """
     Cria ou atualiza issues migrados do site clássico (base issue).
+    Retorna False se a leitura foi interrompida.
     """
-    register_id_file_records(
+    return register_id_file_records(
         user,
         collection,
         classic_website.classic_website_paths.issue_path,
@@ -49,6 +65,18 @@ def create_or_update_migrated_issue(
         "issue",
         force_update,
     )
+
+
+def is_registered(item, registered, registered_pids):
+    """
+    Indica se o registro do arquivo .id já está registrado.
+
+    Sem data de atualização, compara somente o PID: MigratedData guarda a data
+    da importação no lugar da data ausente, e o par nunca coincidiria.
+    """
+    if item.date:
+        return (item.pid, item.date) in registered
+    return item.pid in registered_pids
 
 
 def register_id_file_records(
@@ -62,24 +90,37 @@ def register_id_file_records(
     Sem force_update, registra somente os registros novos ou atualizados de
     title.id ou issue.id: par (PID, data de atualização: v941 em title, v091
     em issue) ainda não registrado para a coleção. Independe da ordem dos
-    registros no arquivo e de leitura interrompida. Registros sem data
-    (incompletos) não são lidos. Só os registros lidos são convertidos para
-    JSON.
+    registros no arquivo e de leitura interrompida. Registros sem data são
+    registrados somente se o PID ainda não está registrado, pois não há como
+    saber, pela data, se foram atualizados. Só os registros lidos são
+    convertidos para JSON.
 
     O arquivo só é marcado como lido se for lido completamente; assim, uma
     leitura interrompida é refeita na próxima execução. Falhas em registros
     individuais não impedem a marcação: ficam registradas pelo próprio
     proc (BLOCKED) ou em UnexpectedEvent.
+
+    A leitura é interrompida entre dois registros ao atingir
+    ``get_id_file_reading_time_limit()``. Não se espera por
+    SoftTimeLimitExceeded, pois seria capturada durante o registro de um item:
+    o item ficaria BLOCKED ou PENDING e a leitura continuaria até o
+    encerramento forçado da tarefa. Com force_update, a próxima execução com
+    force_update recomeça do início do arquivo.
+
+    Retorna True se não há o que ler ou se o arquivo foi lido completamente e
+    False se a leitura foi interrompida.
     """
+    started = time.monotonic()
+    time_limit = get_id_file_reading_time_limit()
     file_datetime_iso = modified_date(id_file_path)
     has_changes = MigratedFile.has_changes(
         collection, id_file_path, force_update
     )
     if not has_changes:
         logging.info(f"skip reading {id_file_path}: records already read")
-        return
+        return True
 
-    registered = None
+    registered = set()
     if not force_update:
         # (PID, data de atualização) já registrados
         registered = set(
@@ -88,15 +129,18 @@ def register_id_file_records(
                 content_type=content_type,
             ).values_list("pid", "isis_updated_date")
         )
+    registered_pids = {pid for pid, _date in registered}
 
     try:
         # items() não converte os registros para JSON; item.pid e item.date
         # não dependem da conversão, que só ocorre para os registrados
         # (item.data)
         for item in get_id_file().items():
-            if registered and (
-                not item.date or (item.pid, item.date) in registered
-            ):
+            if time_limit and time.monotonic() - started > time_limit:
+                raise IncompleteIdFileReadingError(
+                    f"Reading of {id_file_path} exceeded {time_limit:.0f}s"
+                )
+            if is_registered(item, registered, registered_pids):
                 continue
             pid = item.pid
             try:
@@ -130,7 +174,7 @@ def register_id_file_records(
                 "message": "incomplete reading; the file will be read again in the next execution",
             },
         )
-        return
+        return False
 
     MigratedFile.create_or_update(
         user=user,
@@ -141,6 +185,7 @@ def register_id_file_records(
         force_update=force_update,
         file_datetime_iso=file_datetime_iso,
     )
+    return True
 
 
 def migrate_journal(

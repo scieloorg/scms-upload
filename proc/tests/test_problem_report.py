@@ -20,7 +20,7 @@ from proc.models import (
     JournalProc,
     ProblemReport,
 )
-from proc.tasks import task_generate_problem_report
+from proc.tasks import _scope_is_busy, task_generate_problem_report
 from tracker import choices as tracker_choices
 
 User = get_user_model()
@@ -356,6 +356,14 @@ class ProblemReportGenerationTest(TestCase):
         self.assertEqual(
             mock_apply_async.call_args.kwargs["kwargs"]["problem_report_id"], report.id
         )
+
+    def test_scope_of_issues_is_busy_while_issues_are_updated(self):
+        # cada fascículo é migrado por uma tarefa; não há uma tarefa da coleção
+        # em execução até o fim, somente as atualizações nos IssueProc
+        scope = {"collection_acron_list": ["scl"]}
+        self.assertTrue(_scope_is_busy(scope, ["issue"], 15))
+        IssueProc.objects.update(updated=timezone.now() - timedelta(minutes=16))
+        self.assertFalse(_scope_is_busy(scope, ["issue"], 15))
 
     @patch("proc.tasks.task_generate_problem_report.apply_async")
     def test_task_generates_when_deadline_reached(self, mock_apply_async):
