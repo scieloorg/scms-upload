@@ -3,7 +3,7 @@ import random
 from string import ascii_lowercase, digits
 
 from django.conf import settings
-from django.db import IntegrityError, models
+from django.db import IntegrityError, models, transaction
 from django.db.models import Count, Q
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
@@ -324,6 +324,11 @@ class TOC(CommonControlField, ClusterableModel):
 
     base_form_class = TOCForm
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["issue"], name="unique_toc_issue"),
+        ]
+
     def __str__(self):
         return f"{self.issue}"
 
@@ -331,9 +336,12 @@ class TOC(CommonControlField, ClusterableModel):
     def create(cls, user, issue, ordered):
         try:
             obj = cls(creator=user, issue=issue, ordered=ordered)
-            obj.save()
+            with transaction.atomic():
+                obj.save()
             return obj
-        except IntegrityError as e:
+        except IntegrityError:
+            # criado por outra tarefa, ex.: fascículo migrado ao mesmo tempo
+            # em mais de uma coleção
             return cls.get(issue)
 
     @classmethod
