@@ -28,13 +28,23 @@ def has_blocking_errors(package):
     return bool(package.blocking_errors)
 
 
+def reviewable_xml_findings(findings):
+    """
+    Exclui os apontamentos críticos. O fechamento da revisão da versão
+    é avaliado separadamente pelo pacote.
+    """
+    return findings.exclude(status=choices.VALIDATION_RESULT_CRITICAL)
+
+
 def pending_xml_review_findings(findings):
-    return findings.exclude(report__xml_producer_ack=True)
+    return reviewable_xml_findings(findings).exclude(report__xml_producer_ack=True)
 
 
 def findings_marked_for_correction(findings):
     # "Will fix" is also the initial value before the response is saved.
-    return findings.filter(reaction=choices.ER_REACTION_FIX, updated_by__isnull=False)
+    return reviewable_xml_findings(findings).filter(
+        reaction=choices.ER_REACTION_FIX, updated_by__isnull=False
+    )
 
 
 def is_editorial_pending(status):
@@ -66,27 +76,18 @@ def requires_correction_for_critical_errors(validator, package):
     )
 
 
-def is_production_approval_with_critical_errors(decision, critical_errors):
-    return decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH and bool(critical_errors)
+def requires_exceptional_publication_approval(package):
+    """
+    Indica quando a publicação em produção exige aprovação excepcional,
+    devido a um apontamento crítico ou bloqueante.
+    """
+    return bool(package.critical_errors or package.blocking_errors)
 
 
-def requires_decision_justification(decision, critical_errors):
-    return requires_correction(decision) or is_production_approval_with_critical_errors(
-        decision, critical_errors
-    )
-
-
-def requires_manual_publication_correction(validator, package, approve_critical_errors):
-    if not (approve_critical_errors and package.critical_errors):
-        return requires_correction(validator.get_pos_validation_status(package))
-
-    numbers = package.numbers or {}
-    total_findings = (
-        numbers.get("total_xml_issues", 0) + numbers.get("total_pkg_issues", 0)
-    )
-    return (
-        is_strict_publication_rule(validator.publication_rule)
-        and total_findings > package.critical_errors
+def is_exceptional_publication_decision(package, decision, reason=None):
+    """Identifica uma aprovação em produção solicitada ou exigida por exceção."""
+    return decision == choices.PACKAGE_STATUS_READY_TO_PUBLISH and (
+        bool(reason) or requires_exceptional_publication_approval(package)
     )
 
 

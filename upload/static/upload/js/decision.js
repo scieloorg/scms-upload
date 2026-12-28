@@ -17,10 +17,13 @@
             this.setVisible(this.commentTarget, Boolean(action));
             this.setVisible(this.publicationTarget, PUBLICATION.has(action));
 
-            const exceptional = this.hasCriticalApprovalReasonTarget && action === PRODUCTION;
+            let exceptional = false;
             if (this.hasCriticalApprovalReasonTarget) {
-                this.setVisible(this.criticalApprovalReasonTarget, exceptional);
-                this.criticalApprovalReasonTarget.querySelector('select').required = exceptional;
+                const reason = this.criticalApprovalReasonTarget.querySelector('select');
+                const production = action === PRODUCTION;
+                this.setVisible(this.criticalApprovalReasonTarget, production);
+                reason.required = production && reason.dataset.exceptionRequired === 'true';
+                exceptional = production && (reason.required || Boolean(reason.value));
             }
 
             this.correctionsTarget.querySelector('select').required = action === CORRECTION;

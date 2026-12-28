@@ -145,3 +145,24 @@ def test_validation_limits_accept_zero_and_reject_out_of_range(django_user_model
         "max_xml_errors_percentage",
         "max_impossible_to_fix_percentage",
     }
+
+
+def test_blocking_message_summary_limits_combined_reports(report_factory, result_factory):
+    package_report = report_factory(ValidationReport)
+    xml_report = report_factory(XMLErrorReport)
+    for report, model, total in (
+        (package_report, PkgValidationResult, 12),
+        (xml_report, XMLError, 11),
+    ):
+        for index in range(total):
+            result_factory(
+                report, model, status=choices.VALIDATION_RESULT_BLOCKING,
+                message=f"{model.__name__} {index}",
+            )
+
+    messages = package_report.package.blocking_validation_messages
+
+    assert len(messages) == 21
+    assert messages[0] == "PkgValidationResult 0"
+    assert messages[-2] == "XMLError 7"
+    assert "23" in messages[-1]

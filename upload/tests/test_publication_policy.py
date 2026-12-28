@@ -205,11 +205,17 @@ def test_manual_action_uses_the_selected_destination(
     assert operation.detail["decision"] == decision
 
 
+@pytest.mark.parametrize("exceptional", [False, True], ids=["ordinary", "exceptional"])
 def test_reciprocally_linked_packages_wait_for_both_publication_decisions(
-    validated_package, collection
+    validated_package, collection, exceptional
 ):
     first = validated_package
     first.numbers = {"total_validations": 1}
+    reason = None
+    if exceptional:
+        first.critical_errors = 1
+        first.qa_comment = "Publicação excepcional aprovada pelo analista."
+        reason = "correction_pending"
     first.save()
     second = Package.objects.create(
         creator=first.creator, article=first.article, sps_pkg=first.sps_pkg,
@@ -243,11 +249,14 @@ def test_reciprocally_linked_packages_wait_for_both_publication_decisions(
     ):
         first.qa_decision = choices.PACKAGE_STATUS_READY_TO_PUBLISH
         first.save()
-        assert first.process_qa_decision(first.creator, task)
+        assert first.process_qa_decision(first.creator, task, critical_approval_reason=reason)
         task.apply_async.assert_not_called()
-        assert first.upload_proc_result.get(name="process_qa_decision").detail[
-            "waiting_for_related_packages"
-        ]
+        decision = first.upload_proc_result.get(name="process_qa_decision")
+        assert decision.completed
+        assert decision.detail["waiting_for_related_packages"]
+        if exceptional:
+            assert decision.detail["exceptional_publication_approved"]
+            assert decision.detail["critical_approval_reason"] == reason
 
         first.update_publication_stage("QA", completed=True)
 

@@ -5630,6 +5630,16 @@ msgstr "This report no longer requires a response for this version. The document
 msgid "Reports still pending will not require a response for this version."
 msgstr "Reports still pending will not require a response for this version."
 
+msgid "In the XML"
+msgstr "In the XML"
+
+msgid "In the catalog"
+msgstr "In the catalog"
+
+#, python-format
+msgid "In the catalog %(field)s is:"
+msgstr "In the catalog %(field)s is:"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Resolve the blocking errors before retrying publication."
 
@@ -5650,3 +5660,18 @@ msgstr "Urgent publication with correction pending"
 
 msgid "Publication authorized while the discrepancy is investigated"
 msgstr "Publication authorized while the discrepancy is investigated"
+
+msgid "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
+msgstr "Check both values. Correct the XML or request a review of the catalog entry, then validate again."
+
+#, python-format
+msgid "%(total)d blocking finding in total."
+msgid_plural "%(total)d blocking findings in total."
+msgstr[0] "%(total)d blocking finding in total."
+msgstr[1] "%(total)d blocking findings in total."
+
+msgid "Publication requires a valid exceptional approval for the collection."
+msgstr "Publication requires a valid exceptional approval for the collection."
+
+msgid "Choose the reason for the exceptional approval."
+msgstr "Choose the reason for the exceptional approval."

@@ -10,17 +10,21 @@ from types import SimpleNamespace
 from unittest.mock import Mock, PropertyMock, patch
 
 import pytest
+from django.utils.translation import override
 
 from article import choices as article_choices
 from article.models import Article, RequestArticleChange
 from collection.models import Collection
 from package.models import SPSPkg
-from upload import choices
+from upload import choices, flow_checks
 from upload.models import (
     CollectionsUploadValidator,
     Package,
     UploadValidator,
+    XMLError,
+    XMLErrorReport,
 )
+from upload.publication_results import PUBLICATION_FAILED
 
 pytestmark = pytest.mark.django_db
 
@@ -79,7 +83,7 @@ def _prepared(package, collections):
     return items, []
 
 
-def _process_qa_decision(package, collections, rules, task, reason="correction_pending"):
+def _process_qa_decision(package, collections, rules, task, reason=None):
     with (
         patch.object(
             Package, "upload_validator", new_callable=PropertyMock,
@@ -165,11 +169,11 @@ def test_critical_approval_requires_justification(package, collections):
     rules = _rules(collections, scl=choices.MANUAL_PUBLICATION)
     task = Mock()
 
-    assert not _process_qa_decision(package, collections, rules, task)
+    assert not _process_qa_decision(package, collections, rules, task, reason="false_positive")
     task.apply_async.assert_not_called()
 
 
-def test_critical_approval_requires_a_public_destination_and_respects_collection_rules(
+def test_exceptional_approval_requires_a_public_destination(
     package, collections
 ):
     package.critical_errors = 1
@@ -187,15 +191,20 @@ def test_critical_approval_requires_a_public_destination_and_respects_collection
     package.qa_comment = "Approved after editorial review"
     package.save(update_fields=["qa_comment"])
     package.sps_pkg.registered_in_core = False
-    assert not _process_qa_decision(package, collections, rules, task)
+    assert not _process_qa_decision(package, collections, rules, task, reason="false_positive")
     task.apply_async.assert_not_called()
     assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
 
     package.sps_pkg.registered_in_core = True
-    assert not _process_qa_decision(package, collections, rules, task, reason=None)
+    with override("en"):
+        assert not _process_qa_decision(package, collections, rules, task, reason=None)
+    refusal = package.upload_proc_result.filter(name="process_qa_decision").latest("pk")
+    assert "Choose the reason for the exceptional approval." in refusal.detail["exception_message"]
+    task.apply_async.assert_not_called()
+
     assert _process_qa_decision(package, collections, rules, task, reason="false_positive")
     assert task.apply_async.call_args.kwargs["kwargs"]["collection_websites"] == {
-        "psi": [],
+        "psi": ["PUBLIC"],
         "scl": ["PUBLIC"],
     }
     event = package.upload_proc_result.get(completed=True, name="process_qa_decision")
@@ -207,20 +216,81 @@ def test_critical_approval_requires_a_public_destination_and_respects_collection
     assert package.xml_review_is_closed
 
 
-@pytest.mark.parametrize("blocking_errors", [0, 1])
-def test_strict_collection_can_approve_critical_errors(
-    package, collections, blocking_errors
-):
-    package.critical_errors = 1
-    package.blocking_errors = blocking_errors
-    package.xml_errors_percentage = 0
+@pytest.fixture
+def blocked_package(package):
+    report = XMLErrorReport.objects.create(package=package, creator=package.creator)
+    XMLError.objects.create(
+        report=report,
+        creator=package.creator,
+        status=choices.VALIDATION_RESULT_BLOCKING,
+        data={"expected_value_source": "catalog"},
+    )
+    report.finish_validations()
+    package.calculate_validation_numbers()
     package.qa_comment = "Exceptional approval"
     package.save()
+    return package
+
+
+@pytest.mark.parametrize("critical_errors", [0, 1])
+def test_xml_blocker_requires_exceptional_approval(blocked_package, collections, critical_errors):
+    package = blocked_package
+    package.critical_errors = critical_errors
+    package.save(update_fields=["critical_errors"])
     rules = _rules(collections, scl=choices.STRICT_AUTO_PUBLICATION)
     task = Mock()
 
-    assert _process_qa_decision(package, collections, rules, task) is (not blocking_errors)
-    assert task.apply_async.called is (not blocking_errors)
+    assert not _process_qa_decision(package, collections, rules, task)
+    task.apply_async.assert_not_called()
+
+    assert _process_qa_decision(package, collections, rules, task, reason="false_positive")
+    assert task.apply_async.call_args.kwargs["kwargs"]["collection_websites"]["scl"] == ["PUBLIC"]
+
+
+@pytest.fixture
+def approved_package(blocked_package, collections):
+    rules = _rules(collections, scl=choices.STRICT_AUTO_PUBLICATION)
+    assert _process_qa_decision(blocked_package, collections, rules, Mock(), reason="false_positive")
+
+    with patch.object(Package, "upload_validator", new_callable=PropertyMock, return_value=rules):
+        yield blocked_package
+
+
+def test_exceptional_approval_allows_production_retry(approved_package):
+    situation = {"state": PUBLICATION_FAILED}
+    retry = flow_checks.get_publication_retry(
+        approved_package, situations={flow_checks.PUBLIC: situation}
+    )
+
+    assert retry == (flow_checks.PUBLIC, situation)
+
+
+def test_exceptional_publication_is_limited_to_approved_destinations(approved_package, collections):
+    package = approved_package
+    publish = Mock(return_value={"result": "OK"})
+
+    with patch.object(Package, "in_collection", return_value=package):
+        package.publish(package.creator, publish, flow_checks.QA, {}, collection=collections["scl"])
+        package.publish(package.creator, publish, flow_checks.PUBLIC, {}, collection=collections["psi"])
+        publish.assert_not_called()
+
+        response = package.publish(
+            package.creator, publish, flow_checks.PUBLIC, {}, collection=collections["scl"]
+        )
+
+    assert response["completed"]
+    publish.assert_called_once()
+    assert package.blocking_errors == 1
+
+
+def test_ordinary_findings_can_receive_explicit_exceptional_approval(package, collections):
+    package.qa_comment = "Exceptional approval"
+    package.save(update_fields=["qa_comment"])
+    rules = _rules(collections, scl=choices.STRICT_AUTO_PUBLICATION)
+    task = Mock()
+
+    assert _process_qa_decision(package, collections, rules, task, reason="false_positive")
+    assert task.apply_async.call_args.kwargs["kwargs"]["collection_websites"]["scl"] == ["PUBLIC"]
 
 
 def test_correction_invalidates_previous_critical_approval(package, collections):
@@ -228,7 +298,7 @@ def test_correction_invalidates_previous_critical_approval(package, collections)
     package.qa_comment = "Exceptional approval"
     package.save()
     rules = _rules(collections, scl=choices.MANUAL_PUBLICATION)
-    assert _process_qa_decision(package, collections, rules, Mock())
+    assert _process_qa_decision(package, collections, rules, Mock(), reason="false_positive")
 
     package.qa_decision = choices.PACKAGE_STATUS_PENDING_CORRECTION
     package.save()
@@ -243,15 +313,15 @@ def test_correction_invalidates_previous_critical_approval(package, collections)
         detail__decision=choices.PACKAGE_STATUS_PENDING_CORRECTION,
     ).exists()
     assert package.work_status == choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE
-    assert package.get_collections_with_current_critical_approval() == []
+    assert package.get_collections_with_current_exceptional_approval() is None
 
 
-def test_critical_retry_rechecks_rules_after_dispatch(package, collections):
+def test_exceptional_retry_stays_in_approved_collections_after_dispatch(package, collections):
     package.critical_errors = 1
     package.qa_comment = "Exceptional approval"
     package.save()
     rules = _rules(collections, scl=choices.MANUAL_PUBLICATION)
-    assert _process_qa_decision(package, collections, rules, Mock())
+    assert _process_qa_decision(package, collections, rules, Mock(), reason="false_positive")
     package.record_publication_dispatch(package.creator, {"scl": ["PUBLIC"]})
 
     with (
@@ -261,6 +331,8 @@ def test_critical_retry_rechecks_rules_after_dispatch(package, collections):
         validator.return_value = rules
         assert package.get_pending_collection_websites(["PUBLIC"]) == {"scl": ["PUBLIC"]}
         validator.return_value = _strict_rules(collections)
+        assert package.get_pending_collection_websites(["PUBLIC"]) == {"scl": ["PUBLIC"]}
+        validator.return_value = _rules(collections, psi=choices.STRICT_AUTO_PUBLICATION)
         assert package.get_pending_collection_websites(["PUBLIC"]) == {"scl": []}
 
 
