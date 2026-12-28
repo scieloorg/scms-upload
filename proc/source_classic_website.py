@@ -68,6 +68,18 @@ def create_or_update_migrated_issue(
     )
 
 
+def is_registered(item, registered, registered_pids):
+    """
+    Indica se o registro do arquivo .id já está registrado.
+
+    Sem data de atualização, compara somente o PID: MigratedData guarda a data
+    da importação no lugar da data ausente, e o par nunca coincidiria.
+    """
+    if item.date:
+        return (item.pid, item.date) in registered
+    return item.pid in registered_pids
+
+
 def register_id_file_records(
     user, collection, id_file_path, get_id_file, proc_class, content_type, force_update
 ):
@@ -79,9 +91,10 @@ def register_id_file_records(
     Sem force_update, registra somente os registros novos ou atualizados de
     title.id ou issue.id: par (PID, data de atualização: v941 em title, v091
     em issue) ainda não registrado para a coleção. Independe da ordem dos
-    registros no arquivo e de leitura interrompida. Registros sem data
-    (incompletos) não são lidos. Só os registros lidos são convertidos para
-    JSON.
+    registros no arquivo e de leitura interrompida. Registros sem data são
+    registrados somente se o PID ainda não está registrado, pois não há como
+    saber, pela data, se foram atualizados. Só os registros lidos são
+    convertidos para JSON.
 
     O arquivo só é marcado como lido se for lido completamente; assim, uma
     leitura interrompida é refeita na próxima execução. Falhas em registros
@@ -108,7 +121,7 @@ def register_id_file_records(
         logging.info(f"skip reading {id_file_path}: records already read")
         return True
 
-    registered = None
+    registered = set()
     if not force_update:
         # (PID, data de atualização) já registrados
         registered = set(
@@ -117,6 +130,7 @@ def register_id_file_records(
                 content_type=content_type,
             ).values_list("pid", "isis_updated_date")
         )
+    registered_pids = {pid for pid, _date in registered}
 
     try:
         # items() não converte os registros para JSON; item.pid e item.date
@@ -127,9 +141,7 @@ def register_id_file_records(
                 raise IncompleteIdFileReadingError(
                     f"Reading of {id_file_path} exceeded {time_limit:.0f}s"
                 )
-            if registered and (
-                not item.date or (item.pid, item.date) in registered
-            ):
+            if is_registered(item, registered, registered_pids):
                 continue
             pid = item.pid
             try:
