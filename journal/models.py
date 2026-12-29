@@ -88,16 +88,9 @@ class JournalSection(TextModel, CommonControlField):
 
     @classmethod
     def create_or_update(cls, user, parent, language=None, code=None, text=None):
-        if not language:
-            data = {
-                "parent": str(parent),
-                "code": code,
-                "text": text,
-            }
         try:
-            obj = cls.get(parent=parent, language=language, code=code, text=text)
-            obj.save()
-            return obj
+            # não há o que atualizar; salvar indexaria todo o Journal novamente
+            return cls.get(parent=parent, language=language, code=code, text=text)
         except cls.DoesNotExist:
             return cls.create(user, parent, language, code=code, text=text)
 
