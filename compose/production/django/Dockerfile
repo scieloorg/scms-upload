@@ -1,72 +1,45 @@
-ARG PYTHON_VERSION=3.11-bookworm
+ARG PYTHON_VERSION=3.11-alpine
+FROM python:${PYTHON_VERSION} AS python-base
 
+RUN apk upgrade --no-cache
 
-
-# define an alias for the specfic python version used in this file.
-FROM python:${PYTHON_VERSION} as python
-
-# Python build stage
-FROM python as python-build-stage
-
+FROM python-base AS python-build-stage
 ARG BUILD_ENVIRONMENT=production
 
-# Install apt packages
-RUN apt-get update && apt-get install --no-install-recommends -y \
-  # dependencies for building Python packages
-  build-essential \
-  git \
-  # psycopg2 dependencies
-  libpq-dev
+RUN apk add --no-cache build-base git linux-headers libpq-dev libffi-dev \
+    libxml2-dev libxslt-dev zlib-dev jpeg-dev libheif-dev
 
-# Requirements are installed here to ensure they will be cached.
+WORKDIR /build
 COPY ./requirements .
+RUN python -m pip install --no-cache-dir --upgrade pip==26.3.1 wheel \
+    && python -m pip wheel --no-cache-dir --wheel-dir /wheels pip==26.3.1 -r ${BUILD_ENVIRONMENT}.txt
 
-# Update pip
-RUN python -m pip install --upgrade pip setuptools wheel
-
-# Garantir que setuptools esteja nos wheels
-RUN pip wheel --wheel-dir /usr/src/app/wheels setuptools==80.10.2
-
-# Create Python Dependency and Sub-Dependency Wheels.
-RUN pip wheel --wheel-dir /usr/src/app/wheels  \
-  -r ${BUILD_ENVIRONMENT}.txt
-
-
-# Python 'run' stage
-FROM python as python-run-stage
-
+FROM python-base AS python-run-stage
 ARG BUILD_ENVIRONMENT=production
 ARG APP_HOME=/app
 
-ENV PYTHONUNBUFFERED 1
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV BUILD_ENV ${BUILD_ENVIRONMENT}
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV BUILD_ENV=${BUILD_ENVIRONMENT}
 
+RUN addgroup -S django && adduser -S -G django django \
+    && mkdir -p ${APP_HOME} && chown django:django ${APP_HOME}
 WORKDIR ${APP_HOME}
 
-RUN addgroup --system django \
-    && adduser --system --ingroup django django
+# Startup scripts require Bash. Keep native runtime libraries for musl builds.
+RUN apk add --no-cache bash gettext libpq libmagic tzdata libstdc++ \
+    libxslt libheif libjpeg-turbo
 
-
-# Install required system dependencies
-RUN apt-get update && apt-get install --no-install-recommends -y \
-  # psycopg2 dependencies
-  libpq-dev \
-  # Translations dependencies
-  gettext \
-  libmagic-dev \
-  # cleaning up unused files
-  && apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false \
-  && rm -rf /var/lib/apt/lists/*
-
-# All absolute dir copies ignore workdir instruction. All relative dir copies are wrt to the workdir instruction
-# copy python dependency wheels from python-build-stage
-COPY --from=python-build-stage /usr/src/app/wheels  /wheels/
-
-# use wheels to install python dependencies
-RUN pip install --no-cache-dir --no-index --find-links=/wheels/ /wheels/* \
-  && rm -rf /wheels/
-
+# Temporary mitigation for Pillow 13.0.0. See CVE-2026-137940.md.
+RUN --mount=type=bind,from=python-build-stage,source=/wheels,target=/wheels \
+    python -m pip install --no-compile --no-cache-dir --no-index /wheels/*.whl \
+    && python -m pip check \
+    && pil_dir="$(python -c 'import PIL, os; print(os.path.dirname(PIL.__file__))')" \
+    && rm "$pil_dir/ImageMath.py" "$pil_dir"/_imagingmath*.so \
+    && python -c "from importlib.util import find_spec; assert not find_spec('PIL.ImageMath') and not find_spec('PIL._imagingmath')" \
+    && python -m pip uninstall --yes pip \
+    && rm -rf "$(python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')/ensurepip" \
+    && python -c "from importlib.util import find_spec; assert not find_spec('pip') and not find_spec('ensurepip')"
 
 COPY --chown=django:django ./compose/production/django/entrypoint /entrypoint
 RUN sed -i 's/\r$//g' /entrypoint
@@ -93,15 +66,7 @@ RUN chmod +x /start-flower
 # copy application code to WORKDIR
 COPY --chown=django:django . ${APP_HOME}
 
-RUN django-admin compilemessages
-
-# make django owner of the WORKDIR directory as well.
-RUN chown -R django:django ${APP_HOME}
-
-RUN mkdir -p ${APP_HOME}/core/media \
-    && chown -R django:django ${APP_HOME}/core/media \
-    && chmod -R 775 ${APP_HOME}/core/media
-
 USER django
+RUN django-admin compilemessages && mkdir -p core/media && chmod 775 core/media
 
 ENTRYPOINT ["/entrypoint"]
