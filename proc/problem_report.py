@@ -56,6 +56,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from tracker import choices as tracker_choices
+from tracker.models import UnexpectedEvent
 
 PROBLEM_STATUS = (
     tracker_choices.PROGRESS_STATUS_BLOCKED,
@@ -1427,3 +1428,149 @@ def build_report(
         ],
     }
     return fileobj, stats
+
+
+# --------------------------------------------------------------------------
+# Escopo e agendamento do relatório pelas tarefas de proc.tasks
+# --------------------------------------------------------------------------
+
+PROBLEM_REPORT_ITEM_TYPES = {
+    "journals": ["journal"],
+    "issues": ["issue"],
+    "articles": ["issue", "article"],
+    "all": ["journal", "issue", "article"],
+}
+# espera mínima sem atualização nos itens do escopo para considerar que a
+# execução disparada terminou
+PROBLEM_REPORT_QUIET_MINUTES = 15
+# tempo máximo de espera; depois disso o relatório é gerado assim mesmo
+PROBLEM_REPORT_MAX_WAIT_HOURS = 24
+
+
+def _as_list(value, *more):
+    items = []
+    if isinstance(value, (list, tuple, set)):
+        items.extend(value)
+    elif value:
+        items.append(value)
+    for item in more:
+        if item:
+            items.append(item)
+    return sorted({str(item) for item in items})
+
+
+def problem_report_scope(
+    collection_acron=None,
+    collection_acron_list=None,
+    journal_acron=None,
+    journal_acron_list=None,
+    publication_year=None,
+    issue_folder=None,
+    updated_from=None,
+    updated_to=None,
+):
+    """
+    Escopo do relatório. ``updated_from``/``updated_to`` (data "AAAA-MM-DD"
+    ou data-hora ISO) limitam, antes de tudo, os itens pela data de
+    atualização; datas são inclusivas.
+    """
+    return {
+        "collection_acron_list": _as_list(collection_acron_list, collection_acron),
+        "journal_acron_list": _as_list(journal_acron_list, journal_acron),
+        "publication_year": str(publication_year) if publication_year else None,
+        "issue_folder": issue_folder or None,
+        "updated_from": _iso_or_none(updated_from),
+        "updated_to": _iso_or_none(updated_to),
+    }
+
+
+def _iso_or_none(value):
+    if not value:
+        return None
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    return str(value)
+
+
+def now_iso():
+    return timezone.now().isoformat()
+
+
+def schedule_problem_report(
+    task_name,
+    content_type,
+    user_id=None,
+    username=None,
+    quiet_minutes=None,
+    max_items=None,
+    **scope_params,
+):
+    """
+    Agenda ``task_generate_problem_report`` ao final das tasks de entrada
+    ``task_migrate_and_publish_*``. Registra de imediato o
+    ``ProblemReport`` com status "aguardando o fim da execução", para que
+    apareça na lista do admin. Falhas no agendamento não interrompem a
+    task chamadora.
+    """
+    # importados aqui: proc.models e proc.tasks dependem deste módulo
+    from proc.models import ProblemReport
+    from proc.task_helpers import get_user
+    from proc.tasks import task_generate_problem_report
+
+    try:
+        quiet_minutes = quiet_minutes or PROBLEM_REPORT_QUIET_MINUTES
+        item_types = PROBLEM_REPORT_ITEM_TYPES[content_type]
+        report = ProblemReport.create_request(
+            problem_report_scope(**scope_params),
+            item_types,
+            user=get_user(user_id, username),
+            task_name=task_name,
+            status=ProblemReport.STATUS_WAITING,
+            max_items=max_items,
+        )
+        task_generate_problem_report.apply_async(
+            kwargs=dict(
+                user_id=user_id,
+                username=username,
+                content_type=content_type,
+                triggered_by=task_name,
+                wait_until_idle=True,
+                quiet_minutes=quiet_minutes,
+                problem_report_id=report.id,
+                **scope_params,
+            ),
+            countdown=quiet_minutes * 60,
+        )
+    except Exception as e:
+        exc_type, exc_value, exc_traceback = sys.exc_info()
+        UnexpectedEvent.create(
+            action="proc.problem_report.schedule_problem_report",
+            item=task_name,
+            e=e,
+            exc_traceback=exc_traceback,
+            detail={"content_type": content_type, "scope_params": scope_params},
+        )
+
+
+def scope_is_busy(scope, item_types, quiet_minutes):
+    """
+    True se algum item do escopo está em DOING ou foi atualizado nos
+    últimos ``quiet_minutes`` (execução disparada ainda em andamento).
+    """
+    from datetime import timedelta
+
+    since = timezone.now() - timedelta(minutes=quiet_minutes)
+    models = _models()
+    for item_type in item_types:
+        proc_model = models[item_type][0]
+        doing = Q()
+        for field in STATUS_FIELDS[item_type]:
+            doing |= Q(**{field: tracker_choices.PROGRESS_STATUS_DOING})
+        busy = (
+            proc_model.objects.filter(_scope_filters(item_type, scope))
+            .filter(doing | Q(updated__gte=since))
+            .exists()
+        )
+        if busy:
+            return True
+    return False

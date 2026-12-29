@@ -17,7 +17,7 @@ class JournalTaskTests(TestCase):
     def test_entry_task_forwards_independent_sync_controls(self):
         collection = MagicMock(acron="scl")
         with patch.object(
-            tasks, "_get_collections", return_value=[collection]
+            tasks, "get_collections", return_value=[collection]
         ), patch.object(
             tasks.task_migrate_and_publish_journals_by_collection, "delay"
         ) as schedule:
