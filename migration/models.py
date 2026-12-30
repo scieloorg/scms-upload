@@ -604,25 +604,34 @@ class MigratedFile(CommonControlField):
             self.file_datetime_iso and self.file_datetime_iso == file_datetime_iso
         )
 
+    def read_text(self, encoding="utf-8"):
+        with open(self.file.path, mode="r", encoding=encoding) as fp:
+            return fp.read()
+
     def get_lines(self):
         """Read file content and return whitespace-split tokens."""
-        with open(self.file.path, mode="r", encoding="utf-8") as fp:
-            return fp.read().split()
+        return self.read_text().split()
 
     @property
     def text(self):
+        """
+        Conteúdo do arquivo html ou xml (None se não pode ser lido)
+
+        O html é gravado em UTF-8 (ver create_or_update), qualquer que seja a
+        codificação do arquivo original. ISO-8859-1 vale somente para o arquivo
+        gravado como o original e tem que ser a segunda tentativa, porque
+        aceita qualquer conteúdo: leria "ação" em UTF-8 como "aÃ§Ã£o".
+        """
         try:
             if self.component_type == "html":
                 try:
-                    with open(self.file.path, mode="r", encoding="iso-8859-1") as fp:
-                        return fp.read()
-                except:
-                    with open(self.file.path, mode="r", encoding="utf-8") as fp:
-                        return fp.read()
+                    return self.read_text()
+                except UnicodeDecodeError:
+                    return self.read_text("iso-8859-1")
             if self.component_type == "xml":
-                with open(self.file.path, mode="r", encoding="utf-8") as fp:
-                    return fp.read()
+                return self.read_text()
         except Exception as e:
+            logging.exception(e)
             return None
 
 
