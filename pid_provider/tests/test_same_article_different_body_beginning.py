@@ -61,6 +61,12 @@ def psi_xml(front_page=False, authors=True, v3=None, content=None):
     return xml_with_pre
 
 
+def remove_body(content):
+    start = content.index("<body>")
+    end = content.index("</body>") + len("</body>")
+    return content[:start] + content[end:]
+
+
 class IdentifyArticleWithDifferentBodyBeginningTest(
     RegisterSameArticleInDifferentCollectionsTestBase
 ):
@@ -131,3 +137,38 @@ class IdentifyArticleWithDifferentBodyBeginningTest(
         updated = registered.updated
         registered.refresh_from_db()
         self.assertEqual(registered.updated, updated)
+
+
+class IdentifyArticleWithoutBodyTest(RegisterSameArticleInDifferentCollectionsTestBase):
+    """
+    Um dos XML não tem corpo (ex.: o texto está somente em PDF na coleção): o
+    resultado não depende da ordem em que são registrados
+    """
+
+    def get_psi_xml_without_body(self, authors=True, title=TITLE):
+        content = get_content(PSI_V2, "psicousp", authors=authors)
+        return psi_xml(content=remove_body(content).replace(TITLE, title))
+
+    def test_input_xml_has_no_body(self):
+        first = self.register(scl_xml(), "first")
+        second = self.register(self.get_psi_xml_without_body(), "second")
+        self.assert_same_article_registered_once(first, second)
+
+    def test_registered_xml_has_no_body(self):
+        first = self.register(self.get_psi_xml_without_body(), "first")
+        second = self.register(scl_xml(), "second")
+        self.assert_same_article_registered_once(first, second)
+
+    def test_text_without_authors_is_not_identified_without_the_body(self):
+        first = self.register(scl_xml(authors=False), "first")
+        second = self.register(self.get_psi_xml_without_body(authors=False), "second")
+        self.assertEqual(second["event_status"], "created")
+        self.assertNotEqual(first["v3"], second["v3"])
+
+    def test_other_article_of_the_same_authors(self):
+        # ex.: errata na mesma página do artigo
+        first = self.register(scl_xml(), "first")
+        second = self.register(
+            self.get_psi_xml_without_body(title="Errata"), "second"
+        )
+        self.assertNotEqual(first["v3"], second["v3"])
