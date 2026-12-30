@@ -1266,9 +1266,10 @@ class PidProviderXML(BasePidProviderXML, CommonControlField, ClusterableModel):
             # valida os PIDs do XML
             # - não podem ter conflito com outros registros
             # - identifica mudança
+            xml_pid_v3 = xml_with_pre.v3
             try:
                 response["xml_changed"] = cls.complete_missing_xml_pids(
-                    xml_adapter, registered, auto_solve_pid_conflict
+                    xml_adapter, registered, auto_solve_pid_conflict, collection
                 )
             except PidProviderXMLPidV3ConflictError as exc:
                 event_status = "conflict"
@@ -1296,6 +1297,7 @@ class PidProviderXML(BasePidProviderXML, CommonControlField, ClusterableModel):
                         collection,
                         readable_data,
                     )
+                    registered.add_alternative_pid_v3(user, xml_pid_v3, collection)
                 # data to return
                 response.update(registered.data)
                 # garante que o valor de v2 seja o da entrada, da coleção processada, e não PidProviderXML.v2 (que pode ser diferente)
@@ -1341,7 +1343,7 @@ class PidProviderXML(BasePidProviderXML, CommonControlField, ClusterableModel):
     @classmethod
     @profile_classmethod
     def complete_missing_xml_pids(
-        cls, xml_adapter, registered, auto_solve_pid_conflict
+        cls, xml_adapter, registered, auto_solve_pid_conflict, collection=None
     ):
         xml_changed = {}
         xml_with_pre = xml_adapter.xml_with_pre
@@ -1357,6 +1359,9 @@ class PidProviderXML(BasePidProviderXML, CommonControlField, ClusterableModel):
             xml_adapter,
             registered_pid=registered and registered.v3,
             auto_solve_pid_conflict=auto_solve_pid_conflict,
+            keep_registered_pid=bool(
+                registered and not registered.updates_pid_v3(collection)
+            ),
         )
         if valid_pid != xml_with_pre.v3:
             xml_with_pre.v3 = valid_pid
@@ -1378,8 +1383,16 @@ class PidProviderXML(BasePidProviderXML, CommonControlField, ClusterableModel):
     @classmethod
     @profile_classmethod
     def get_valid_pid_v3(
-        cls, xml_adapter, registered_pid, auto_solve_pid_conflict=False
+        cls,
+        xml_adapter,
+        registered_pid,
+        auto_solve_pid_conflict=False,
+        keep_registered_pid=False,
     ):
+        # o PID v3 do documento é o da coleção nacional (ver updates_pid_v3)
+        if registered_pid and keep_registered_pid:
+            return registered_pid
+
         # Se XML PID foi fornecido e é diferente do registrado:
         xml_pid = xml_adapter.v3
         if xml_pid and xml_pid != registered_pid:
@@ -1549,6 +1562,50 @@ class PidProviderXML(BasePidProviderXML, CommonControlField, ClusterableModel):
             .exclude(collection=collection)
             .exists()
         )
+
+    def updates_pid_v3(self, collection):
+        """
+        Indica se o XML da coleção pode trocar o PID v3 registrado: a mesma
+        regra de PidProviderXML.v2 e .current_version (ver
+        updates_current_version). O documento tem um único PID v3 em todas as
+        coleções e, se está em mais de uma, prevalece o da coleção nacional;
+        o PID v3 diferente que vier com o XML de outra coleção é guardado
+        como alternativo (ver add_alternative_pid_v3)
+
+        Considera também collections, pois documentos registrados antes de
+        CollectionPidV2 não têm a versão por coleção
+        """
+        if not collection or not self.pk or collection.is_national_journal_collection:
+            return True
+        return (
+            self.updates_current_version(collection)
+            and not self.collections.exclude(id=collection.id).exists()
+        )
+
+    def add_alternative_pid_v3(self, user, pid_v3, collection):
+        """
+        Guarda como alternativo (OtherPid) o PID v3 que veio com o XML da
+        coleção, mas não substituiu o registrado (ver updates_pid_v3)
+
+        Não guarda o PID v3 que pertence a outro documento
+        """
+        if (
+            not pid_v3
+            or pid_v3 == self.v3
+            or self.updates_pid_v3(collection)
+            or self.other_pid.filter(pid_type="pid_v3", pid_in_xml=pid_v3).exists()
+            or PidProviderXML.objects.filter(v3=pid_v3).exists()
+        ):
+            return
+        OtherPid.get_or_create(
+            user=user,
+            pid_type="pid_v3",
+            pid_in_xml=pid_v3,
+            version=self.get_current_version(collection),
+            pid_provider_xml=self,
+        )
+        self.other_pid_count = self.other_pid.count()
+        self.save(update_fields=["other_pid_count"])
 
     def add_collections(self, user, xml_adapter, collection):
         """
