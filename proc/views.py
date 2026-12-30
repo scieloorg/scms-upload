@@ -75,17 +75,14 @@ class GenerateProblemReportView(WagtailAdminTemplateMixin, FormView):
 
     def form_valid(self, form):
         from proc.models import ProblemReport
-        from proc.tasks import (
-            PROBLEM_REPORT_ITEM_TYPES,
-            _problem_report_scope,
-            task_generate_problem_report,
-        )
+        from proc.problem_report import PROBLEM_REPORT_ITEM_TYPES, problem_report_scope
+        from proc.tasks import task_generate_problem_report
 
         kwargs = form.task_kwargs()
         triggered_by = "admin (on demand)"
         # registra já a solicitação para que apareça na lista com o status
         report = ProblemReport.create_request(
-            _problem_report_scope(
+            problem_report_scope(
                 collection_acron_list=kwargs["collection_acron_list"],
                 journal_acron_list=kwargs["journal_acron_list"],
                 publication_year=kwargs["publication_year"],

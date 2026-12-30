@@ -5673,3 +5673,251 @@ msgstr "Publicação urgente com correção pendente"
 
 msgid "Publication authorized while the discrepancy is investigated"
 msgstr "Publicação autorizada com divergência em investigação"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Run tasks"
+msgstr "Executar tarefas"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Run"
+msgstr "Executar"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "“%(task)s” was scheduled. Follow its progress in the Event Tracker."
+msgstr "“%(task)s” foi agendada. Acompanhe o andamento no Event Tracker."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Last runs"
+msgstr "Últimas execuções"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "No runs yet"
+msgstr "Nenhuma execução ainda"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Not recorded in the Event Tracker"
+msgstr "Não é registrada no Event Tracker"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Scheduled tasks"
+msgstr "Tarefas agendadas"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Task"
+msgstr "Tarefa"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "These options permanently delete records before the migration. Use them only when you know which records are invalid."
+msgstr "Estas opções apagam registros definitivamente antes da migração. Use-as só quando souber quais registros são inválidos."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Each task below only selects the items and schedules the tasks that do the work (shown in grey). The scheduled tasks keep running in the background: follow them in the Event Tracker. The periodic tasks keep working as before."
+msgstr "Cada tarefa abaixo só seleciona os itens e agenda as tarefas que fazem o trabalho (em cinza). As tarefas agendadas continuam rodando em segundo plano: acompanhe-as no Event Tracker. As tarefas periódicas continuam funcionando como antes."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "See all (%(name)s)"
+msgstr "Ver todas (%(name)s)"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Empty = all collections"
+msgstr "Vazio = todas as coleções"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Status of the items to process"
+msgstr "Status dos itens a processar"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "None selected = “To reprocess” and “To do” (or all except “Doing” when “Force update” is checked)"
+msgstr "Nenhum selecionado = “Reprocessar” e “A fazer” (ou todos exceto “Em andamento” quando “Forçar atualização” estiver marcado)"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Empty = all journals"
+msgstr "Vazio = todos os periódicos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "YYYY"
+msgstr "AAAA"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Example: v10n2"
+msgstr "Exemplo: v10n2"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Article PID v3"
+msgstr "PID v3 do artigo"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Force update"
+msgstr "Forçar atualização"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Also reprocess items already done"
+msgstr "Reprocessa também os itens já concluídos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Force import of the acron.id file"
+msgstr "Forçar importação do arquivo acron.id"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Force synchronization with Core"
+msgstr "Forçar sincronização com o Core"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Force migration of document records"
+msgstr "Forçar migração dos registros de documentos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Force migration of document files"
+msgstr "Forçar migração dos arquivos de documentos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Verify the SSL certificate of the website API"
+msgstr "Verificar o certificado SSL da API do site"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Timeout (seconds)"
+msgstr "Tempo limite (segundos)"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "HTTP timeout of each check"
+msgstr "Tempo limite HTTP de cada verificação"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Delete duplicated articles (keeps one)"
+msgstr "Apagar artigos duplicados (mantém um)"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Delete articles without SPS package"
+msgstr "Apagar artigos sem pacote SPS"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Delete duplicated SPS packages"
+msgstr "Apagar pacotes SPS duplicados"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Delete SPS packages without PPX"
+msgstr "Apagar pacotes SPS sem PPX"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Delete article processes without SPS package"
+msgstr "Apagar processos de artigo sem pacote SPS"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Delete duplicated article processes"
+msgstr "Apagar processos de artigo duplicados"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Generate the problem report at the end"
+msgstr "Gerar o relatório de problemas ao final"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Maximum number of items in the problem report"
+msgstr "Número máximo de itens no relatório de problemas"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Empty = default value"
+msgstr "Vazio = valor padrão"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Options"
+msgstr "Opções"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Cleanup (deletes records)"
+msgstr "Limpeza (apaga registros)"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Checks"
+msgstr "Verificações"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Migrate and publish journals"
+msgstr "Migrar e publicar periódicos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Migrates the journals from the classic website and publishes them on QA and production."
+msgstr "Migra os periódicos do site clássico e os publica em QA e produção."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Publish journals"
+msgstr "Publicar periódicos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Publishes the journals already migrated (no migration)."
+msgstr "Publica os periódicos já migrados (sem migração)."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Migrate and publish issues"
+msgstr "Migrar e publicar fascículos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Migrates the issues from the classic website and publishes them on QA and production."
+msgstr "Migra os fascículos do site clássico e os publica em QA e produção."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Publish issues"
+msgstr "Publicar fascículos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Publishes the issues already migrated (no migration)."
+msgstr "Publica os fascículos já migrados (sem migração)."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Migrate and publish articles"
+msgstr "Migrar e publicar artigos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Migrates the articles of the selected journals and issues and publishes them on QA and production. Can also clean up invalid records before the migration."
+msgstr "Migra os artigos dos periódicos e fascículos selecionados e os publica em QA e produção. Também pode limpar registros inválidos antes da migração."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Publish articles"
+msgstr "Publicar artigos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Publishes the articles already migrated, issue by issue (no migration)."
+msgstr "Publica os artigos já migrados, fascículo por fascículo (sem migração)."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Check articles availability"
+msgstr "Verificar disponibilidade dos artigos"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Checks whether the pages of the selected articles are available on the websites and updates their status."
+msgstr "Verifica se as páginas dos artigos selecionados estão disponíveis nos sites e atualiza o status."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Track article PIDs of the classic website"
+msgstr "Rastrear PIDs de artigos do site clássico"
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "Tracks the article PIDs and page URLs of the classic website, collection by collection."
+msgstr "Rastreia os PIDs e as URLs das páginas dos artigos do site clássico, coleção por coleção."
+
+#: proc/task_launcher.py proc/views.py proc/templates/proc/parent_tasks
+msgid "All collections"
+msgstr "Todas as coleções"
+
+#: tracker/choices.py tracker/models.py proc/templates/proc/parent_tasks/index.html
+msgid "continued in another execution"
+msgstr "continuada em outra execução"
+
+#: tracker/choices.py tracker/models.py proc/templates/proc/parent_tasks/index.html
+msgid "Task id"
+msgstr "Id da tarefa"
+
+#: tracker/choices.py tracker/models.py proc/templates/proc/parent_tasks/index.html
+msgid "Continuation of"
+msgstr "Continuação de"
+
+#: tracker/choices.py tracker/models.py proc/templates/proc/parent_tasks/index.html
+msgid "Continuation number"
+msgstr "Número da continuação"
+
+#: tracker/choices.py tracker/models.py proc/templates/proc/parent_tasks/index.html
+msgid "Progress"
+msgstr "Progresso"
+
+#: tracker/choices.py tracker/models.py proc/templates/proc/parent_tasks/index.html
+msgid "continuation %(number)s"
+msgstr "continuação %(number)s"

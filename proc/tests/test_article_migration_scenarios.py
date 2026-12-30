@@ -212,9 +212,9 @@ class ArticleMigrationScenariosTest(TestCase):
         )
 
         with self.classic_website_patches(), patch(
-            "proc.tasks.TaskTracker"
+            "tracker.execution.record.TaskTracker"
         ) as mock_task_tracker, patch(
-            "proc.tasks.get_total_status_data", return_value={}
+            "proc.task_execution.get_total_status_data", return_value={}
         ), patch(
             "proc.tasks.get_api_data", return_value={}
         ), patch(

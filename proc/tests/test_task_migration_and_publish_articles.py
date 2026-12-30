@@ -22,16 +22,18 @@ def make_id_queryset(items):
     qs = MagicMock()
     qs.count.return_value = len(items)
     qs.__iter__.return_value = iter(items)
+    # seleção das tarefas retomáveis (ver proc.resumable): só os ids
+    qs.values_list.return_value = [item.id for item in items]
     return qs
 
 
 class TaskMigrateAndPublishArticlesTest(TestCase):
     """Testes para task_migrate_and_publish_articles."""
 
-    @patch("proc.tasks.JournalProc")
+    @patch("proc.task_helpers.JournalProc")
     @patch("proc.tasks.task_migrate_and_publish_articles_by_journal")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("tracker.execution.record.TaskTracker")
     def test_schedules_task_by_journal_for_each_journal_group(
         self, mock_task_tracker, mock_article_proc, mock_by_journal, mock_journal_proc
     ):
@@ -60,10 +62,10 @@ class TaskMigrateAndPublishArticlesTest(TestCase):
         self.assertEqual(mock_tracker_instance.total_to_process, 1)
         mock_tracker_instance.finish.assert_called_once()
 
-    @patch("proc.tasks.JournalProc")
+    @patch("proc.task_helpers.JournalProc")
     @patch("proc.tasks.task_migrate_and_publish_articles_by_journal")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("tracker.execution.record.TaskTracker")
     def test_schedules_journals_with_the_same_acron_in_different_collections(
         self, mock_task_tracker, mock_article_proc, mock_by_journal, mock_journal_proc
     ):
@@ -94,10 +96,10 @@ class TaskMigrateAndPublishArticlesTest(TestCase):
             [(1, "scl", "abc", [10]), (2, "psi", "abc", [20])],
         )
 
-    @patch("proc.tasks.JournalProc")
+    @patch("proc.task_helpers.JournalProc")
     @patch("proc.tasks.task_migrate_and_publish_articles_by_journal")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("tracker.execution.record.TaskTracker")
     def test_report_is_readable(
         self, mock_task_tracker, mock_article_proc, mock_by_journal, mock_journal_proc
     ):
@@ -133,8 +135,8 @@ class TaskMigrateAndPublishArticlesTest(TestCase):
         )
 
     @patch("proc.tasks.task_migrate_and_publish_articles_by_journal")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("tracker.execution.record.TaskTracker")
     def test_nothing_to_process_does_not_schedule_and_finishes(
         self, mock_task_tracker, mock_article_proc, mock_by_journal
     ):
@@ -149,8 +151,8 @@ class TaskMigrateAndPublishArticlesTest(TestCase):
         mock_tracker_instance.finish.assert_called_once()
 
     @patch("proc.tasks.task_migrate_and_publish_articles_by_journal")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("tracker.execution.record.TaskTracker")
     def test_exception_path_calls_finish_with_exception(
         self, mock_task_tracker, mock_article_proc, mock_by_journal
     ):
@@ -167,8 +169,8 @@ class TaskMigrateAndPublishArticlesTest(TestCase):
         self.assertIsInstance(finish_kwargs["exception"], RuntimeError)
 
     @patch("proc.tasks.task_migrate_and_publish_articles_by_journal")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("tracker.execution.record.TaskTracker")
     def test_kwargs_use_journal_acron_from_grouped_dict_key(
         self, mock_task_tracker, mock_article_proc, mock_by_journal
     ):
@@ -187,8 +189,8 @@ class TaskMigrateAndPublishArticlesTest(TestCase):
         self.assertEqual(kwargs["issue_proc_id_list"], [30])
 
     @patch("proc.tasks.task_migrate_and_publish_articles_by_journal")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("tracker.execution.record.TaskTracker")
     def test_explicit_status_is_validated_and_forwarded(
         self, mock_task_tracker, mock_article_proc, mock_by_journal
     ):
@@ -209,8 +211,8 @@ class TaskMigrateAndPublishArticlesTest(TestCase):
         self.assertEqual(mock_by_journal.delay.call_args.kwargs["status"], ["BLOCKED"])
 
     @patch("proc.tasks.task_migrate_and_publish_articles_by_journal")
-    @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("proc.task_helpers.ArticleProc")
+    @patch("tracker.execution.record.TaskTracker")
     def test_routine_status_is_todo_and_reproc(
         self, mock_task_tracker, mock_article_proc, mock_by_journal
     ):
@@ -232,14 +234,14 @@ class TaskMigrateAndPublishArticlesTest(TestCase):
 class TaskMigrateAndPublishArticlesByJournalTest(TestCase):
     """Testes para task_migrate_and_publish_articles_by_journal."""
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_migrate_and_publish_articles_by_issue")
     @patch("proc.tasks.task_fix_issue_articles")
     @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks.migration_controller")
+    @patch("proc.task_helpers.migration_controller")
     @patch("proc.tasks.ArticleProc.fix_publication_status")
     @patch("proc.tasks.JournalProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_new_articles_issues_and_explicit_status_are_forwarded(
         self,
         mock_task_tracker,
@@ -271,14 +273,14 @@ class TaskMigrateAndPublishArticlesByJournalTest(TestCase):
         }
         self.assertEqual(scheduled, {10: ["BLOCKED"], 12: ["BLOCKED"]})
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_migrate_and_publish_articles_by_issue")
     @patch("proc.tasks.task_fix_issue_articles")
     @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks.migration_controller")
+    @patch("proc.task_helpers.migration_controller")
     @patch("proc.tasks.ArticleProc.fix_publication_status")
     @patch("proc.tasks.JournalProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_happy_path(
         self,
         mock_task_tracker,
@@ -290,7 +292,8 @@ class TaskMigrateAndPublishArticlesByJournalTest(TestCase):
         mock_by_issue,
         mock_get_total_status_data,
     ):
-        mock_tracker_instance = MagicMock()
+        # contadores começam em 0, como no TaskTracker
+        mock_tracker_instance = MagicMock(total_to_process=0, total_processed=0)
         mock_task_tracker.create.return_value = mock_tracker_instance
         mock_get_total_status_data.return_value = {}
 
@@ -322,14 +325,14 @@ class TaskMigrateAndPublishArticlesByJournalTest(TestCase):
         self.assertEqual(mock_tracker_instance.total_to_process, 2)
         mock_tracker_instance.finish.assert_called_once()
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_migrate_and_publish_articles_by_issue")
     @patch("proc.tasks.task_fix_issue_articles")
     @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks.migration_controller")
+    @patch("proc.task_helpers.migration_controller")
     @patch("proc.tasks.ArticleProc.fix_publication_status")
     @patch("proc.tasks.JournalProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_report_is_readable(
         self,
         mock_task_tracker,
@@ -341,7 +344,8 @@ class TaskMigrateAndPublishArticlesByJournalTest(TestCase):
         mock_by_issue,
         mock_get_total_status_data,
     ):
-        mock_tracker_instance = MagicMock()
+        # contadores começam em 0, como no TaskTracker
+        mock_tracker_instance = MagicMock(total_to_process=0, total_processed=0)
         mock_task_tracker.create.return_value = mock_tracker_instance
         mock_get_total_status_data.return_value = {}
         mock_journal_proc.objects.get.return_value = MagicMock()
@@ -409,7 +413,7 @@ class TaskMigrateAndPublishArticlesByJournalTest(TestCase):
         self.assertEqual(detail["1_summary"]["result"], "completed with errors")
 
     @patch("proc.tasks.task_migrate_and_publish_articles_by_issue")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_missing_journal_proc_id_raises_value_error_and_finishes_with_exception(
         self, mock_task_tracker, mock_by_issue
     ):
@@ -422,13 +426,13 @@ class TaskMigrateAndPublishArticlesByJournalTest(TestCase):
         finish_kwargs = mock_tracker_instance.finish.call_args.kwargs
         self.assertIsInstance(finish_kwargs["exception"], ValueError)
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_migrate_and_publish_articles_by_issue")
     @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks.migration_controller")
+    @patch("proc.task_helpers.migration_controller")
     @patch("proc.tasks.ArticleProc.fix_publication_status")
     @patch("proc.tasks.JournalProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_exception_during_import_calls_finish_with_exception(
         self,
         mock_task_tracker,
@@ -455,14 +459,14 @@ class TaskMigrateAndPublishArticlesByJournalTest(TestCase):
         finish_kwargs = mock_tracker_instance.finish.call_args.kwargs
         self.assertIsInstance(finish_kwargs["exception"], RuntimeError)
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_migrate_and_publish_articles_by_issue")
     @patch("proc.tasks.task_fix_issue_articles")
     @patch("proc.tasks.get_api_data")
-    @patch("proc.tasks.migration_controller")
+    @patch("proc.task_helpers.migration_controller")
     @patch("proc.tasks.ArticleProc.fix_publication_status")
     @patch("proc.tasks.JournalProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_exclude_invalid_articles_response_flows_into_delay_kwargs_per_issue(
         self,
         mock_task_tracker,
@@ -513,12 +517,12 @@ class TaskMigrateAndPublishArticlesByJournalTest(TestCase):
 class TaskMigrateAndPublishArticlesByIssueTest(TestCase):
     """Testes para task_migrate_and_publish_articles_by_issue."""
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_publish_issue_articles")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.migration_controller")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_happy_path_migrates_articles_and_schedules_publish(
         self,
         mock_task_tracker,
@@ -563,12 +567,12 @@ class TaskMigrateAndPublishArticlesByIssueTest(TestCase):
         finish_kwargs = mock_tracker_instance.finish.call_args.kwargs
         self.assertTrue(finish_kwargs["completed"])
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_publish_issue_articles")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.migration_controller")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_per_article_exception_continues_loop_and_still_schedules_publish(
         self,
         mock_task_tracker,
@@ -601,12 +605,12 @@ class TaskMigrateAndPublishArticlesByIssueTest(TestCase):
         finish_kwargs = mock_tracker_instance.finish.call_args.kwargs
         self.assertFalse(finish_kwargs["completed"])
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_publish_issue_articles")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.migration_controller")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_kwargs_correctness_for_select_items_and_delay(
         self,
         mock_task_tracker,
@@ -647,12 +651,12 @@ class TaskMigrateAndPublishArticlesByIssueTest(TestCase):
         self.assertIn("TODO", delay_kwargs["status"])
         self.assertIn("DONE", delay_kwargs["status"])
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_publish_issue_articles")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.migration_controller")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_migrates_only_articles_that_need_migration(
         self,
         mock_task_tracker,
@@ -693,12 +697,12 @@ class TaskMigrateAndPublishArticlesByIssueTest(TestCase):
         self.assertEqual(delay_kwargs["articleprocs_id_list"], [1, 2])
         self.assertEqual(delay_kwargs["migrated_articleprocs_id_list"], [1])
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_publish_issue_articles")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.migration_controller")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_reset_article_is_migrated_even_if_status_is_blocked(
         self,
         mock_task_tracker,
@@ -741,12 +745,12 @@ class TaskMigrateAndPublishArticlesByIssueTest(TestCase):
         delay_kwargs = mock_publish_issue_articles.delay.call_args.kwargs
         self.assertEqual(delay_kwargs["migrated_articleprocs_id_list"], [1, 2])
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_publish_issue_articles")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.migration_controller")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_failed_migration_is_not_published(
         self,
         mock_task_tracker,
@@ -772,7 +776,7 @@ class TaskMigrateAndPublishArticlesByIssueTest(TestCase):
         self.assertEqual(delay_kwargs["migrated_articleprocs_id_list"], [])
 
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_outer_exception_calls_finish_with_exception(
         self, mock_task_tracker, mock_issue_proc
     ):
@@ -791,13 +795,13 @@ class TaskMigrateAndPublishArticlesByIssueTest(TestCase):
 class TaskPublishIssueArticlesTest(TestCase):
     """Testes para task_publish_issue_articles."""
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_sync_issue")
     @patch("proc.tasks.task_publish_article")
     @patch("proc.tasks.WebSiteConfiguration")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_happy_path_publishes_articles_and_schedules_sync(
         self,
         mock_task_tracker,
@@ -809,7 +813,8 @@ class TaskPublishIssueArticlesTest(TestCase):
         mock_get_total_status_data,
     ):
         mock_fix_pub_status = mock_article_proc.fix_publication_status
-        mock_tracker_instance = MagicMock()
+        # contadores começam em 0, como no TaskTracker
+        mock_tracker_instance = MagicMock(total_to_process=0, total_processed=0)
         mock_task_tracker.create.return_value = mock_tracker_instance
         mock_get_total_status_data.return_value = {}
 
@@ -869,13 +874,13 @@ class TaskPublishIssueArticlesTest(TestCase):
         self.assertEqual(mock_tracker_instance.total_processed, 2)
         mock_tracker_instance.finish.assert_called_once()
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_sync_issue")
     @patch("proc.tasks.task_publish_article")
     @patch("proc.tasks.WebSiteConfiguration")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_zero_enabled_website_configs_publishes_nothing(
         self,
         mock_task_tracker,
@@ -898,13 +903,13 @@ class TaskPublishIssueArticlesTest(TestCase):
         mock_publish_article.assert_not_called()
         mock_task_sync_issue.delay.assert_not_called()
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_sync_issue")
     @patch("proc.tasks.task_publish_article")
     @patch("proc.tasks.WebSiteConfiguration")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_per_article_exception_continues_and_sync_still_scheduled(
         self,
         mock_task_tracker,
@@ -933,13 +938,13 @@ class TaskPublishIssueArticlesTest(TestCase):
         self.assertEqual(mock_publish_article.call_count, 2)
         mock_task_sync_issue.delay.assert_called_once()
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_sync_issue")
     @patch("proc.tasks.task_publish_article")
     @patch("proc.tasks.WebSiteConfiguration")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_multiple_website_configs_schedule_sync_once_each(
         self,
         mock_task_tracker,
@@ -978,13 +983,13 @@ class TaskPublishIssueArticlesTest(TestCase):
         ]
         self.assertEqual(selected_kinds, ["QA", "PUBLIC"])
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_sync_issue")
     @patch("proc.tasks.task_publish_article")
     @patch("proc.tasks.WebSiteConfiguration")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_without_articleprocs_id_list_considers_all_issue_articles(
         self,
         mock_task_tracker,
@@ -1014,13 +1019,13 @@ class TaskPublishIssueArticlesTest(TestCase):
         self.assertIsNone(kwargs["migrated_ids"])
         self.assertEqual(mock_publish_article.call_count, 1)
 
-    @patch("proc.tasks.get_total_status_data")
+    @patch("proc.task_execution.get_total_status_data")
     @patch("proc.tasks.task_sync_issue")
     @patch("proc.tasks.task_publish_article")
     @patch("proc.tasks.WebSiteConfiguration")
     @patch("proc.tasks.ArticleProc")
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_migrated_ids_are_forwarded_to_selection(
         self,
         mock_task_tracker,
@@ -1051,7 +1056,7 @@ class TaskPublishIssueArticlesTest(TestCase):
         self.assertEqual(kwargs["migrated_ids"], [101])
 
     @patch("proc.tasks.IssueProc")
-    @patch("proc.tasks.TaskTracker")
+    @patch("tracker.execution.record.TaskTracker")
     def test_outer_exception_calls_finish_with_exception(
         self, mock_task_tracker, mock_issue_proc
     ):
@@ -1157,9 +1162,9 @@ class TaskPublishArticlesTest(TestCase):
     """Testes para task_publish_articles."""
 
     @patch("proc.tasks.task_publish_issue_articles")
-    @patch("proc.tasks.IssueProc")
+    @patch("proc.task_helpers.IssueProc")
     @patch("proc.tasks.ArticleProc.fix_publication_status")
-    @patch("proc.tasks.Collection")
+    @patch("proc.task_helpers.Collection")
     def test_happy_path_schedules_publish_per_issue(
         self, mock_collection, mock_fix_pub_status, mock_issue_proc, mock_publish_issue_articles
     ):
@@ -1195,9 +1200,9 @@ class TaskPublishArticlesTest(TestCase):
         self.assertFalse(first_kwargs["force_update"])
 
     @patch("proc.tasks.task_publish_issue_articles")
-    @patch("proc.tasks.IssueProc")
+    @patch("proc.task_helpers.IssueProc")
     @patch("proc.tasks.ArticleProc.fix_publication_status")
-    @patch("proc.tasks.Collection")
+    @patch("proc.task_helpers.Collection")
     def test_fix_publication_status_called_per_collection_but_select_items_called_once(
         self, mock_collection, mock_fix_pub_status, mock_issue_proc, mock_publish_issue_articles
     ):
@@ -1212,19 +1217,19 @@ class TaskPublishArticlesTest(TestCase):
         mock_issue_proc.select_items.assert_called_once()
         mock_publish_issue_articles.delay.assert_not_called()
 
-    @patch("proc.tasks.UnexpectedEvent")
     @patch("proc.tasks.task_publish_issue_articles")
-    @patch("proc.tasks.IssueProc")
+    @patch("proc.task_helpers.IssueProc")
     @patch("proc.tasks.ArticleProc.fix_publication_status")
-    @patch("proc.tasks.Collection")
-    def test_exception_path_calls_unexpected_event_create(
+    @patch("proc.task_helpers.Collection")
+    def test_exception_interrupts_the_execution(
         self,
         mock_collection,
         mock_fix_pub_status,
         mock_issue_proc,
         mock_publish_issue_articles,
-        mock_unexpected_event,
     ):
+        from tracker.models import TaskTracker
+
         mock_collection.objects.filter.return_value.iterator.return_value = iter(
             [MagicMock()]
         )
@@ -1233,9 +1238,9 @@ class TaskPublishArticlesTest(TestCase):
         task_publish_articles(collection_acron="scl")
 
         mock_publish_issue_articles.delay.assert_not_called()
-        mock_unexpected_event.create.assert_called_once()
-        create_kwargs = mock_unexpected_event.create.call_args.kwargs
-        self.assertIsInstance(create_kwargs["e"], RuntimeError)
+        tracker = TaskTracker.objects.get(name="proc.tasks.task_publish_articles")
+        self.assertEqual(tracker.status, "interrupted")
+        self.assertEqual(tracker.detail["exception_message"], "boom")
 
 
 class TaskPublishArticleTest(TestCase):
@@ -1333,7 +1338,7 @@ class TaskPublishArticleTest(TestCase):
     @patch("proc.tasks.UnexpectedEvent")
     @patch("proc.tasks.task_check_article_webpages")
     @patch("proc.tasks.ArticleProc")
-    @patch("proc.tasks._get_user")
+    @patch("proc.tasks.get_user")
     def test_event_finish_called_with_exception_when_user_present(
         self, mock_get_user, mock_article_proc, mock_check_webpages, mock_unexpected_event
     ):

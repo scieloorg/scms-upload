@@ -12,11 +12,8 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
 from proc.models import ProblemReport
-from proc.tasks import (
-    PROBLEM_REPORT_ITEM_TYPES,
-    _problem_report_scope,
-    task_generate_problem_report,
-)
+from proc.problem_report import PROBLEM_REPORT_ITEM_TYPES, problem_report_scope
+from proc.tasks import task_generate_problem_report
 
 
 class Command(BaseCommand):
@@ -83,7 +80,7 @@ class Command(BaseCommand):
         if options["username"]:
             user = get_user_model().objects.filter(username=options["username"]).first()
 
-        scope = _problem_report_scope(
+        scope = problem_report_scope(
             collection_acron_list=kwargs["collection_acron_list"],
             journal_acron_list=kwargs["journal_acron_list"],
             publication_year=kwargs["publication_year"],
