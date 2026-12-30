@@ -3650,7 +3650,8 @@ class ArticleProc(BaseProc, ClusterableModel):
             if not item.text:
                 continue
             lang = item.lang
-            if lang in xhtmls:
+            # cada idioma pode ter dois arquivos: antes e após as referências
+            if part[item.part] in xhtmls.get(lang, {}):
                 continue
             hc = HTMLContent(item.text)
             xhtmls.setdefault(lang, {})
