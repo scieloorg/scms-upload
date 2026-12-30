@@ -3,7 +3,7 @@
 -r base.txt
 
 gevent==26.9.0  # http://www.gevent.org/
-gunicorn==23.0.0 # https://github.com/benoitc/gunicorn
+gunicorn==27.0.1 # https://github.com/benoitc/gunicorn
 psycopg2-binary==2.9.13  # https://github.com/psycopg/psycopg2
 sentry-sdk[django]==2.8.0  # UPGRADE de 1.43.0 - extra [django] explícito, alinhado ao core
 

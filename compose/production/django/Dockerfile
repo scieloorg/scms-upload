@@ -1,7 +1,10 @@
-ARG PYTHON_VERSION=3.11-alpine
+ARG PYTHON_VERSION=3.11-alpine3.25@sha256:66efe2080936ef8bc36355278e0df15159d1287a020af34176d0079e9b8d4586
 FROM python:${PYTHON_VERSION} AS python-base
 
-RUN apk upgrade --no-cache
+# Reserve the legacy volume owner before apk assigns system IDs to services.
+RUN addgroup -S -g 102 django \
+    && adduser -S -u 100 -G django django \
+    && apk upgrade --no-cache
 
 FROM python-base AS python-build-stage
 ARG BUILD_ENVIRONMENT=production
@@ -22,8 +25,7 @@ ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV BUILD_ENV=${BUILD_ENVIRONMENT}
 
-RUN addgroup -S django && adduser -S -G django django \
-    && mkdir -p ${APP_HOME} && chown django:django ${APP_HOME}
+RUN mkdir -p ${APP_HOME} && chown django:django ${APP_HOME}
 WORKDIR ${APP_HOME}
 
 # Startup scripts require Bash. Keep native runtime libraries for musl builds.
