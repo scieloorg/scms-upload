@@ -1593,15 +1593,24 @@ class PidProviderXML(BasePidProviderXML, CommonControlField, ClusterableModel):
             not pid_v3
             or pid_v3 == self.v3
             or self.updates_pid_v3(collection)
-            or self.other_pid.filter(pid_type="pid_v3", pid_in_xml=pid_v3).exists()
             or PidProviderXML.objects.filter(v3=pid_v3).exists()
         ):
             return
+        self.add_other_pid(
+            user, "pid_v3", pid_v3, self.get_current_version(collection)
+        )
+
+    def add_other_pid(self, user, pid_type, pid, version=None):
+        """
+        Guarda um PID alternativo do documento, se ainda não está guardado
+        """
+        if self.other_pid.filter(pid_type=pid_type, pid_in_xml=pid).exists():
+            return
         OtherPid.get_or_create(
             user=user,
-            pid_type="pid_v3",
-            pid_in_xml=pid_v3,
-            version=self.get_current_version(collection),
+            pid_type=pid_type,
+            pid_in_xml=pid,
+            version=version,
             pid_provider_xml=self,
         )
         self.other_pid_count = self.other_pid.count()
@@ -2469,6 +2478,8 @@ class PidProviderXMLRegistration(CommonControlField):
     EVENT_MULTIPLE_MATCHED = "multiple"
     EVENT_ERROR = "error"
     EVENT_BAD_REQUEST = "bad_request"
+    # união de registros do mesmo artigo (ver pid_provider.record_union)
+    EVENT_UNITED = "united"
 
     EVENT_STATUS_CHOICES = (
         (EVENT_CREATED, "created"),
@@ -2480,6 +2491,7 @@ class PidProviderXMLRegistration(CommonControlField):
         (EVENT_MULTIPLE_MATCHED, "multiple"),
         (EVENT_BAD_REQUEST, "bad_request"),
         (EVENT_ERROR, "error"),
+        (EVENT_UNITED, "united"),
     )
 
     pid_provider_xml = models.ForeignKey(
