@@ -1085,6 +1085,19 @@ class PidProviderXML(BasePidProviderXML, CommonControlField, ClusterableModel):
 
         return readable
 
+    def get_body_text(self):
+        """
+        Texto do corpo do XML da versão atual ("" se não há XML legível)
+
+        Diferente de xml_with_pre, não altera proc_status: é usado na
+        comparação com outro XML, que não deve modificar o registro
+        """
+        try:
+            return self.get_current_version().xml_with_pre.body_text
+        except Exception as e:
+            logging.exception(e)
+            return ""
+
     @property
     def data_to_compare(self):
         data = {}
@@ -1729,7 +1742,9 @@ class PidProviderXML(BasePidProviderXML, CommonControlField, ClusterableModel):
             raise cls.DoesNotExist
 
         xml_adapter_data_to_compare = fix_get_data_to_compare(xml_adapter)
-        result = get_best_match(results, xml_adapter_data_to_compare)
+        result = get_best_match(
+            results, xml_adapter_data_to_compare, xml_adapter.xml_with_pre
+        )
 
         registered = result.get("registered")
         if not registered:

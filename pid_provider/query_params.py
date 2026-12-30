@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 
 from core.utils.similarity import how_similar
 from pid_provider import exceptions
+from pid_provider.body_comparison import review_body_items
 
 
 def fix_xml_with_pre_data(xml_with_pre):
@@ -178,6 +179,25 @@ def compare_items(label, registered, input_data):
         response["registered"] = registered
         response["input_data"] = input_data
     return response
+
+
+def compare_with_xml(registered_item, xml_adapter_data, min_rate, xml_with_pre=None):
+    """
+    Compara o registro com os dados do XML de entrada (ver compare) e, se foi
+    reprovado, verifica se foi somente por causa do corpo (ver
+    body_comparison.review_body_items)
+    """
+    registered_data = registered_item.data_to_compare
+    response = compare(registered_data, xml_adapter_data)
+    if xml_with_pre is None or response["percentual_score"] > min_rate:
+        return response
+    return review_body_items(
+        response,
+        registered_item,
+        registered_data.get("body_fragment"),
+        xml_with_pre,
+        min_rate,
+    )
 
 
 def get_score(registered, xml_data, min_value, max_value):
@@ -543,7 +563,7 @@ class QueryBuilderPidProviderXML:
             return q & Q(**self.article_location_params)
         return q & self.article_data_query
 
-def get_best_match(results, xml_adapter_data):
+def get_best_match(results, xml_adapter_data, xml_with_pre=None):
     """
     Compara uma lista de candidatos (PidProviderXML) com os dados do XML
     recebido e classifica os candidatos por similaridade.
@@ -555,6 +575,9 @@ def get_best_match(results, xml_adapter_data):
     xml_adapter_data : dict
         Dados de comparação do XML de entrada, ou seja, o retorno de
         ``xml_adapter.get_data_to_compare()``.
+    xml_with_pre : XMLWithPre, optional
+        XML de entrada, para confirmar o corpo dos candidatos reprovados
+        somente por causa dele (ver compare_with_xml).
 
     Returns
     -------
@@ -587,8 +610,7 @@ def get_best_match(results, xml_adapter_data):
     responses = {}
     min_rate = settings.PID_PROVIDER_MIN_RATE
     for item in results:
-        item_data = item.data_to_compare
-        response = compare(item_data, xml_adapter_data)
+        response = compare_with_xml(item, xml_adapter_data, min_rate, xml_with_pre)
         items[item.id] = item
         responses[item.id] = response
         found.append((response["percentual_score"], item.updated.isoformat(), item.id))
@@ -641,7 +663,9 @@ def select_record(xml_adapter, selection_results):
     for label, results in selection_results:
         if not results:
             continue
-        result = get_best_match(results, xml_adapter_data_to_compare)
+        result = get_best_match(
+            results, xml_adapter_data_to_compare, xml_adapter.xml_with_pre
+        )
         matched = result.get("matched")
         multiple_matched = result.get("multiple_matched")
         unmatched = result.get("unmatched")

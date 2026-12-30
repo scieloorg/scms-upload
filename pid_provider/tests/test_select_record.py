@@ -274,4 +274,5 @@ class PidProviderXMLSelectRecordTests(TestCase):
                 "surnames": "Silva Souza",
                 "pid_v2": "V2-1",
             },
+            xml_adapter.xml_with_pre,
         )
