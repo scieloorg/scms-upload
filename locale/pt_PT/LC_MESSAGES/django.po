@@ -5679,3 +5679,23 @@ msgstr "Publicação urgente com correção pendente"
 
 msgid "Publication authorized while the discrepancy is investigated"
 msgstr "Publicação autorizada com divergência em investigação"
+
+#: pid_provider/task_launcher.py
+msgid "Simulate"
+msgstr "Simular"
+
+#: pid_provider/task_launcher.py
+msgid "Only reports which records would be merged, without changing anything. Uncheck it to merge the records."
+msgstr "Só informa que registos seriam unidos, sem alterar nada. Desmarque para unir os registos."
+
+#: pid_provider/task_launcher.py
+msgid "Merge PID records of the same article"
+msgstr "Unir registos de PID do mesmo artigo"
+
+#: pid_provider/task_launcher.py
+msgid "Merges the records of an article that is in more than one collection and received different PIDs v3. The record of the national collection and its PID v3 are kept, and the other PID v3 becomes an alternative PID. Choose the other collection and its journal acronym."
+msgstr "Une os registos de um artigo que está em mais de uma coleção e recebeu PIDs v3 diferentes. Mantêm-se o registo da coleção nacional e o respetivo PID v3, e o outro PID v3 passa a ser um PID alternativo. Escolha a outra coleção e o acrónimo da revista nessa coleção."
+
+#: pid_provider/task_launcher.py
+msgid "Merging records cannot be undone. Run the simulation first and check its result."
+msgstr "A união dos registos não pode ser anulada. Faça primeiro a simulação e verifique o resultado."

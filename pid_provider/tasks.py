@@ -9,7 +9,9 @@ from config import celery_app
 from core.utils.harvesters import OPACHarvester
 from pid_provider.models import CollectionPidV2
 from pid_provider.provider import PidProvider
+from pid_provider.record_union import NO_PAIR, select_ids, unite_with_national_record
 from proc.models import ArticleProc
+from tracker.execution import start_resumable, task_options
 from tracker.models import UnexpectedEvent
 
 User = get_user_model()
@@ -461,3 +463,62 @@ def task_process_article_source(
                 "force_update": force_update,
             },
         )
+
+
+@celery_app.task(**task_options())
+def task_unite_records_of_same_article(
+    self,
+    username=None,
+    user_id=None,
+    collection_acron=None,
+    journal_acron=None,
+    publication_year=None,
+    simulate=True,
+    checkpoint=None,
+    parent_execution_id=None,
+):
+    """
+    Une os registros de PidProviderXML do mesmo artigo que está em mais de
+    uma coleção, mas recebeu PIDs v3 diferentes. Permanece o registro da
+    coleção nacional (ver pid_provider.record_union).
+
+    Args:
+        self: Instância da tarefa Celery.
+        username (str, optional): Nome do usuário executando a tarefa.
+        user_id (int, optional): ID do usuário executando a tarefa.
+        collection_acron (str, optional): Acrônimo da coleção não nacional
+            (ex.: "psi"). Se None, todas.
+        journal_acron (str, optional): Acrônimo do periódico nesta coleção
+            (ex.: "psicousp"). Se None, todos.
+        publication_year (str, optional): Ano do fascículo.
+        simulate (bool): Se True (padrão), somente relata o que faria.
+
+    Retomável (ver tracker.execution.resumable): a continuação recebe os
+    registros que faltam e os totais (``totals``) até então. Repetir a tarefa
+    também não refaz: o registro unido deixa de existir.
+
+    O resultado fica no TaskTracker: totais por resultado (1_summary) e cada
+    registro examinado que tem par (3_steps). Cada união é registrada também
+    em PidProviderXMLRegistration (evento "united").
+    """
+    item = "/".join(
+        value for value in (collection_acron, journal_acron, publication_year) if value
+    )
+    task_exec, resumption = start_resumable(self, locals(), item=item or "all")
+    with resumption.running():
+        user = _get_user(self.request, username=username, user_id=user_id)
+        ids = resumption.pending(
+            select_ids, collection_acron, journal_acron, publication_year
+        )
+        task_exec.add_number("simulate", simulate)
+        totals = resumption.state.setdefault("totals", {})
+        for item_id in resumption.each("pending", ids):
+            with task_exec.recording_errors(item=item_id):
+                report = unite_with_national_record(user, item_id, simulate)
+                outcome = report["outcome"]
+                totals[outcome] = totals.get(outcome, 0) + 1
+                task_exec.total_processed += 1
+                if outcome != NO_PAIR:
+                    task_exec.add_event({"operation": outcome, **report})
+            task_exec.add_number("outcomes", dict(totals))
+        resumption.finish()

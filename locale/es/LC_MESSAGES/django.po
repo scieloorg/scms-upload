@@ -5955,3 +5955,23 @@ msgstr "Progreso"
 #: tracker/choices.py tracker/models.py proc/templates/proc/parent_tasks/index.html
 msgid "continuation %(number)s"
 msgstr "continuación %(number)s"
+
+#: pid_provider/task_launcher.py
+msgid "Simulate"
+msgstr "Simular"
+
+#: pid_provider/task_launcher.py
+msgid "Only reports which records would be merged, without changing anything. Uncheck it to merge the records."
+msgstr "Solo informa qué registros se unirían, sin cambiar nada. Desmárquelo para unir los registros."
+
+#: pid_provider/task_launcher.py
+msgid "Merge PID records of the same article"
+msgstr "Unir registros de PID del mismo artículo"
+
+#: pid_provider/task_launcher.py
+msgid "Merges the records of an article that is in more than one collection and received different PIDs v3. The record of the national collection and its PID v3 are kept, and the other PID v3 becomes an alternative PID. Choose the other collection and its journal acronym."
+msgstr "Une los registros de un artículo que está en más de una colección y recibió PIDs v3 diferentes. Se mantienen el registro de la colección nacional y su PID v3, y el otro PID v3 pasa a ser un PID alternativo. Elija la otra colección y el acrónimo de la revista en ella."
+
+#: pid_provider/task_launcher.py
+msgid "Merging records cannot be undone. Run the simulation first and check its result."
+msgstr "La unión de los registros no se puede deshacer. Ejecute primero la simulación y revise el resultado."
