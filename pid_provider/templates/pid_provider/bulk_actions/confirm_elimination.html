@@ -13,6 +13,11 @@
     {% if selected_all %}
         {% trans "“Select all” ignores the search and the filters, so it would eliminate records that you did not choose. Please go back and select the records on each page of the list." as select_all_message %}
         {% help_block status="warning" %}{{ select_all_message }}{% endhelp_block %}
+    {% elif too_many_selected %}
+        {% blocktrans trimmed asvar limits_message %}
+            For safety, each elimination accepts records of only one journal, from up to {{ max_issues }} issues and up to {{ max_records }} records. Please go back and select fewer records.
+        {% endblocktrans %}
+        {% help_block status="warning" %}{{ limits_message }}{% endhelp_block %}
     {% elif items %}
         {% help_block status="critical" %}
             <p>{% trans "The elimination cannot be undone. Everything linked to these records will also be eliminated: articles, SPS packages, migration processes, XML versions and alternative PIDs." %}</p>

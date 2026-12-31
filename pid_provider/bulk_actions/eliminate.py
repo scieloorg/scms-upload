@@ -1,9 +1,15 @@
 from django import forms
 from django.core.exceptions import PermissionDenied
+from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 from wagtail.snippets.bulk_actions.snippet_bulk_action import SnippetBulkAction
 
+from pid_provider.elimination_limits import (
+    MAX_ISSUES,
+    MAX_RECORDS,
+    exceeds_limits,
+)
 from pid_provider.models import PidProviderXML
 from pid_provider.record_elimination import get_articles
 from pid_provider.tasks import task_eliminate_pid_provider_xml
@@ -57,8 +63,16 @@ class EliminateBulkAction(SnippetBulkAction):
             "collections", "collection_pids_v2__collection"
         )
 
-    def get_actionable_objects(self):
+    @cached_property
+    def too_many_selected(self):
+        """A seleção passa dos limites do lote (elimination_limits)."""
         if self.selected_all:
+            return False
+        ids = self.request.GET.getlist("id")
+        return exceeds_limits(PidProviderXML.objects.filter(pk__in=ids))
+
+    def get_actionable_objects(self):
+        if self.selected_all or self.too_many_selected:
             return [], {"items_with_no_access": []}
         return super().get_actionable_objects()
 
@@ -71,6 +85,9 @@ class EliminateBulkAction(SnippetBulkAction):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["selected_all"] = self.selected_all
+        context["too_many_selected"] = self.too_many_selected
+        context["max_issues"] = MAX_ISSUES
+        context["max_records"] = MAX_RECORDS
         context["records"] = [item["item"] for item in context["items"]]
         context["total_articles"] = sum(
             item["total_articles"] for item in context["items"]

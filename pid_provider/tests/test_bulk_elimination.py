@@ -84,6 +84,8 @@ class EliminateBulkActionTest(PidProviderXMLAdminTestBase):
         self.assertNotContains(response, "0034-8910-rsp-38-02-24")
 
     def test_confirmed_request_schedules_the_task(self):
+        # do mesmo periódico: um lote não aceita mais de um
+        PidProviderXML.objects.update(issn_print="0103-6564")
         with patch(DELAY) as mock_delay:
             response = self.client.post(
                 self.get_url(self.pusp.id, self.rsp.id), {"confirmed": "on"}
@@ -110,6 +112,15 @@ class EliminateBulkActionTest(PidProviderXMLAdminTestBase):
             self.assertEqual(response.context["items"], [])
             self.assertTrue(response.context["selected_all"])
             self.client.post(self.get_url("all"), {"confirmed": "on"})
+        mock_delay.assert_not_called()
+
+    def test_batch_over_the_limits_is_refused(self):
+        url = self.get_url(self.pusp.id, self.rsp.id)
+        with patch(DELAY) as mock_delay:
+            response = self.client.get(url)
+            self.assertContains(response, "only one journal, from up to 10 issues")
+            self.assertNotContains(response, "Yes, eliminate")
+            self.client.post(url, {"confirmed": "on"})
         mock_delay.assert_not_called()
 
     def test_record_already_eliminated(self):

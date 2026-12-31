@@ -16,6 +16,7 @@ from core.users.permission_policies import (
 )
 from core.views import CommonControlFieldViewSet
 from pid_provider.bulk_actions.eliminate import EliminateBulkAction
+from pid_provider.elimination_limits import MAX_RECORDS
 from pid_provider.filtersets import PidProviderXMLFilterSet
 from pid_provider.models import (
     FixPidV2,
@@ -51,7 +52,7 @@ class PidProviderXMLViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldVie
     menu_icon = "folder"
     add_to_settings_menu = False
     # tamanho do lote que pode ser selecionado para a eliminação
-    list_per_page = 50
+    list_per_page = MAX_RECORDS
     index_view_class = PidProviderXMLIndexView
     delete_view_class = PidProviderXMLDeleteView
     filterset_class = PidProviderXMLFilterSet
