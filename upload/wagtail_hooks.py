@@ -57,6 +57,7 @@ from upload.querysets import (
     get_scoped_package_queryset,
     scope_package_queryset,
     with_document_work_status,
+    with_previous_publication,
 )
 from upload.tables import (
     DocumentActionsColumn,
@@ -272,7 +273,9 @@ class PackageViewSet(BaseUploadViewSet):
         qs = scope_package_queryset(qs, request.user)
         match = getattr(request, "resolver_match", None)
         if not match or match.url_name in ("list", "list_results"):
-            return documents_for_queue(qs, request.user, request.GET)
+            return documents_for_queue(
+                with_previous_publication(qs), request.user, request.GET
+            )
 
         package_zip_id = request.GET.get("pkg_zip_id", "")
         if package_zip_id.isdecimal():

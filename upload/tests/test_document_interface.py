@@ -25,7 +25,7 @@ def test_overview_review_counts_and_shared_navigation(
     result_factory(pending, XMLError, status=choices.VALIDATION_RESULT_WARNING)
     report_factory(XMLErrorReport)
     report_factory(XMLErrorReport, creation=choices.REPORT_CREATION_NONE)
-    decision = UploadProcResult.objects.create(
+    UploadProcResult.objects.create(
         proc=report_scope.package_1,
         creator=report_scope.superuser,
         name="process_qa_decision",
@@ -40,7 +40,7 @@ def test_overview_review_counts_and_shared_navigation(
     assert response.status_code == 200
     assert response.context["pending_review_count"] == 1
     assert response.context["completed_review_count"] == 1
-    assert response.context["latest_activity"] == decision
+    assert b"Correct references" not in response.content
     sections = response.context["document_sections"]
 
     assert [section["key"] for section in sections] == [
@@ -51,6 +51,20 @@ def test_overview_review_counts_and_shared_navigation(
     ]
     assert sections[0]["selected"]
     assert all(section["url"] for section in sections)
+
+
+@pytest.mark.django_db
+def test_open_correction_is_shown_with_the_current_situation(client, report_scope):
+    package = report_scope.package_1
+    package.status = choices.PACKAGE_STATUS_PENDING_CORRECTION
+    package.qa_comment = "Correct references"
+    package.assignee = report_scope.superuser
+    package.save(update_fields=["status", "qa_comment", "assignee"])
+
+    response = client.get(document_url(package))
+
+    assert response.context["show_correction_details"]
+    assert b"Correct references" in response.content
 
 
 @pytest.mark.django_db

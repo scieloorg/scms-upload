@@ -1,8 +1,9 @@
 from django.apps import apps
 from django.contrib.auth import get_user_model
-from django.db.models import Case, Exists, OuterRef, Q, Value, When
+from django.db.models import Case, Exists, OuterRef, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce
 
+from article import choices as article_choices
 from team.authorization import get_user_permission_journal_ids
 from team.models import (
     CollectionTeamMember,
@@ -99,6 +100,32 @@ def xml_review_findings(package_id):
     )
 
 
+def with_previous_publication(queryset):
+    """Inclui a última versão anterior publicada dentro do escopo consultado."""
+    public_article_page = (
+        apps.get_model("article", "ArticleWebPage").objects.filter(
+            article_id=OuterRef("article_id"), purpose=flow_checks.PUBLIC, fmt="html"
+        )
+        .exclude(Q(url__isnull=True) | Q(url=""))
+        .order_by("pk")
+    )
+    previous_published_version = queryset.filter(
+        document_root_id=OuterRef("document_root_id"),
+        pk__lt=OuterRef("pk"),
+        public_ws_status=choices.PUBLISHED,
+    ).order_by("-created", "-pk")
+
+    return queryset.annotate(
+        previous_public_version_id=Subquery(previous_published_version.values("pk")[:1]),
+        previous_publication_url=Subquery(
+            previous_published_version.annotate(
+                public_url=Subquery(public_article_page.values("url")[:1])
+            )
+            .values("public_url")[:1]
+        ),
+    )
+
+
 def current_critical_publication_approval(package_id):
     """A aprovação só vale enquanto for a última decisão concluída do pacote."""
     decisions = apps.get_model("upload", "UploadProcResult").objects.filter(
@@ -116,11 +143,20 @@ def with_document_work_status(queryset):
     findings = xml_review_findings(OuterRef("pk"))
     pending = flow_checks.pending_xml_review_findings(findings)
     corrections = flow_checks.findings_marked_for_correction(findings)
+    pending_change = apps.get_model("article", "RequestArticleChange").objects.filter(
+        article_id=OuterRef("article_id"), status=article_choices.RCS_PENDING
+    ).order_by("-pk")
+
     return queryset.annotate(
+        pending_change_type=Subquery(pending_change.values("change_type")[:1]),
         document_work_status=Case(
             *(
                 When(status=package_status, then=Value(work_status))
                 for package_status, work_status in DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS.items()
+            ),
+            When(
+                pending_change_type__isnull=False,
+                then=Value(choices.DOCUMENT_WORK_STATUS_AWAITING_NEW_PACKAGE),
             ),
             When(
                 Q(

@@ -1,19 +1,5 @@
 {% load i18n wagtailadmin_tags %}
 
-{% if document_versions|length > 1 %}
-<section class="document-section">
-    <div class="upload-section-heading"><h2>{% trans "Document versions" %}</h2></div>
-    <ul>
-        {% for version in document_versions %}
-        <li>
-            <a class="upload-link" href="{% url 'wagtailsnippets_upload_package:inspect' version.pk %}?tab=history">{{ version.created }} · {{ version.editorial_history_label }}</a>
-            — {{ version.work_status_label }}
-        </li>
-        {% endfor %}
-    </ul>
-</section>
-{% endif %}
-
 <section class="document-section">
     <div class="upload-section-heading">
         <h2>{% trans "History" %}</h2>

@@ -4,4 +4,18 @@
     {% if document_identity.journal or document_identity.issue %}
         <p>{{ document_identity.journal|default_if_none:"" }}{% if document_identity.journal and document_identity.issue %} · {% endif %}{{ document_identity.issue|default_if_none:"" }}</p>
     {% endif %}
+    {% if document_identity.submitted_at %}
+        <p class="document-version-meta">
+            {% if has_versions %}
+                {% if document_identity.package_id == current_version_id %}
+                    <span class="w-status w-status--primary">{% trans "Current version" %}</span>
+                {% else %}
+                    <span class="w-status">{% trans "Previous version" %}</span>
+                {% endif %}
+            {% else %}
+                <span>{% trans "Submission date" %}</span>
+            {% endif %}
+            <time datetime="{{ document_identity.submitted_at|date:'c' }}">{{ document_identity.submitted_at|date:"SHORT_DATETIME_FORMAT" }}</time>
+        </p>
+    {% endif %}
 </section>

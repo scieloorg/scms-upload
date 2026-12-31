@@ -5650,6 +5650,54 @@ msgstr "Для этой версии ответ на отчёт больше н�
 msgid "Reports still pending will not require a response for this version."
 msgstr "Для этой версии не нужно отвечать на оставшиеся отчёты."
 
+msgid "Package received"
+msgstr "Пакет получен"
+
+msgid "Previous version published"
+msgstr "Предыдущая версия опубликована"
+
+msgid "Previous"
+msgstr "Предыдущая"
+
+msgid "Open previous version in production"
+msgstr "Открыть предыдущую версию на рабочем сайте"
+
+msgid "Versions"
+msgstr "Версии"
+
+msgid "Current version"
+msgstr "Текущая версия"
+
+msgid "Internal ID"
+msgstr "Внутренний идентификатор"
+
+msgid "Previous version"
+msgstr "Предыдущая версия"
+
+msgid "Latest version in QA"
+msgstr "Последняя версия в QA"
+
+msgid "Package validation"
+msgstr "Проверка пакета"
+
+msgid "Content validation"
+msgstr "Проверка содержимого"
+
+msgid "Finding type"
+msgstr "Тип замечания"
+
+msgid "Not applicable"
+msgstr "Неприменимо"
+
+msgid "Consult the reports on package files and XML structure."
+msgstr "Ознакомьтесь с отчётами о файлах пакета и структуре XML."
+
+msgid "Package validation summary"
+msgstr "Сводка проверки пакета"
+
+msgid "Content validation summary"
+msgstr "Сводка проверки содержимого"
+
 msgid "Resolve the blocking errors before retrying publication."
 msgstr "Устраните блокирующие ошибки перед повторной попыткой публикации."
 

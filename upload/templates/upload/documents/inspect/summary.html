@@ -1,46 +1,101 @@
-{% load i18n %}
+{% load i18n wagtailadmin_tags %}
 <section class="document-section document-validation-summary">
-    <h2>{% trans "Validation summary" %}</h2>
-    {% if validation_outcome != "error" and validation_outcome != "warning" and validation_outcome != "success" %}
-        {% include "upload/reports/state.html" with state=validation_outcome only %}
-    {% endif %}
-    {% if validation_response_rows %}
-        <div class="document-response-table">
-            <table>
+    <div class="upload-section-heading">
+        <h2>{% trans "Package validation summary" %}</h2>
+        <a class="upload-link" href="?tab=validations#package-validation-reports">
+            {% trans "View reports" %} {% icon name="arrow-right" %}
+        </a>
+    </div>
+    {% if validation_in_progress %}
+        {% include "upload/reports/state.html" with state="processing" only %}
+    {% elif package_validation_rows %}
+        <div class="document-response-table package-validation-summary">
+            <table aria-label="{% trans 'Package validation' %}">
                 <thead>
                     <tr>
-                        <th scope="col">{% trans "Findings" %}</th>
-                        {% for label in validation_response_headers %}
-                            <th scope="col">{{ label }}</th>
-                        {% endfor %}
-                        <th scope="col">{% trans "Unanswered" %}</th>
+                        <th scope="col">{% trans "Finding type" %}</th>
+                        <th scope="col">{% trans "Total" %}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for row in validation_response_rows %}
+                    {% for row in package_validation_rows %}
                         <tr>
-                            <th scope="row">{% include "upload/reports/count.html" with count=row.finding only %}</th>
-                            {% for count in row.answered %}
-                                <td>{{ count }}</td>
-                            {% endfor %}
-                            <td>{% if row.unanswered %}<strong>{{ row.unanswered }}</strong>{% else %}0{% endif %}</td>
+                            <th scope="row">{% include "upload/reports/count.html" with count=row label_only=True only %}</th>
+                            <td>{{ row.total }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
-        {% if other_validation_counts %}
-            <div class="document-validation-totals document-other-results">
-                <p class="document-validation-total">{% trans "Other results" %}</p>
-                {% include "upload/reports/counts.html" with counts=other_validation_counts only %}
-            </div>
-        {% endif %}
+    {% elif package_validation_state == "success" %}
+        <p class="document-summary-note">{% trans "No issues found" %}</p>
     {% else %}
-        <div class="document-validation-totals">
-            {% if validation_outcome != "success" %}
-                <p class="document-validation-total">{% blocktrans count total=validation_total %}{{ total }} result{% plural %}{{ total }} results{% endblocktrans %}</p>
+        {% include "upload/reports/state.html" with state=package_validation_state only %}
+    {% endif %}
+</section>
+
+<section class="document-section document-validation-summary">
+    <div class="upload-section-heading">
+        <h2>{% trans "Content validation summary" %}</h2>
+        <a class="upload-link" href="?tab=validations#content-validation-reports">
+            {% trans "View reports" %} {% icon name="arrow-right" %}
+        </a>
+    </div>
+    {% if validation_in_progress %}
+        <p class="document-summary-note">{% trans "Review will be available after report generation finishes." %}</p>
+    {% else %}
+        {% if validation_response_rows %}
+            <div class="document-response-table">
+                <table aria-label="{% trans 'Content validation' %}">
+                    <thead>
+                        <tr>
+                            <th scope="col">{% trans "Finding type" %}</th>
+                            <th scope="col">{% trans "Total" %}</th>
+                            {% for label in validation_response_headers %}
+                                <th scope="col">{{ label }}</th>
+                            {% endfor %}
+                            <th scope="col">{% trans "Unanswered" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in validation_response_rows %}
+                            <tr>
+                                <th scope="row">{% include "upload/reports/count.html" with count=row.finding label_only=True only %}</th>
+                                <td>{{ row.finding.total }}</td>
+                                {% if row.response_applies %}
+                                    {% for count in row.answered %}
+                                        <td>{{ count }}</td>
+                                    {% endfor %}
+                                    <td>{% if row.unanswered %}<strong>{{ row.unanswered }}</strong>{% else %}0{% endif %}</td>
+                                {% else %}
+                                    {% include "upload/documents/inspect/response_not_applicable.html" %}
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% elif content_validation_state == "success" %}
+            <p class="document-summary-note">{% trans "No issues found" %}</p>
+        {% else %}
+            {% include "upload/reports/state.html" with state=content_validation_state only %}
+        {% endif %}
+
+        <dl class="overview-review-counts upload-fields upload-statistics">
+            <div>
+                <dt>{% trans "Review pending" %}</dt>
+                <dd{% if pending_review_count %} class="overview-pending"{% endif %}>{{ pending_review_count }}</dd>
+            </div>
+            <div>
+                <dt>{% trans "Review completed" %}</dt>
+                <dd>{{ completed_review_count }}</dd>
+            </div>
+            {% if waived_review_count %}
+                <div>
+                    <dt>{% trans "Response waived" %}</dt>
+                    <dd>{{ waived_review_count }}</dd>
+                </div>
             {% endif %}
-            {% include "upload/reports/counts.html" with counts=validation_counts only %}
-        </div>
+        </dl>
     {% endif %}
 </section>

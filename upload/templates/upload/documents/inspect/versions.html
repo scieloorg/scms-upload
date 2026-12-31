@@ -1,0 +1,34 @@
+{% load i18n l10n %}
+
+<section class="document-section">
+    <div class="upload-section-heading"><h2>{% trans "Document versions" %}</h2></div>
+    <table class="listing upload-report-table" aria-label="{% trans 'Document versions' %}">
+        <thead>
+            <tr>
+                <th scope="col">{% trans "Internal ID" %}</th>
+                <th scope="col">{% trans "Submission date" %}</th>
+                <th scope="col">{% trans "Work status" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for version in document_versions %}
+            <tr>
+                <td data-label="{% trans 'Internal ID' %}">
+                    {% if version.pk == package_id %}
+                        <strong aria-current="page">#{{ version.pk|unlocalize }}</strong>
+                    {% else %}
+                        <a class="upload-link" href="{% url 'wagtailsnippets_upload_package:inspect' version.pk %}?tab=versions">#{{ version.pk|unlocalize }}</a>
+                    {% endif %}
+                    {% if version.pk == current_version_id %}
+                        <span class="w-status w-status--primary">{% trans "Current version" %}</span>
+                    {% endif %}
+                </td>
+                <td data-label="{% trans 'Submission date' %}">
+                    <time datetime="{{ version.created|date:'c' }}">{{ version.created|date:"SHORT_DATETIME_FORMAT" }}</time>
+                </td>
+                <td data-label="{% trans 'Work status' %}">{{ version.work_status_label }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
