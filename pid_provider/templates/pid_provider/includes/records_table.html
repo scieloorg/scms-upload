@@ -1,0 +1,33 @@
+{% load i18n wagtailadmin_tags %}
+<table class="listing">
+    <thead>
+        <tr>
+            <th>{% trans "Package name" %}</th>
+            <th>{% trans "Document" %}</th>
+            <th>{% trans "Location in the issue" %}</th>
+            <th>PID v3</th>
+            <th>PID v2</th>
+            <th>{% trans "Created" %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for record in records %}
+            <tr>
+                <td>
+                    <a href="{% url "wagtailsnippets_pid_provider_pidproviderxml:edit" record.pk %}" target="_blank" rel="noreferrer">{{ record.pkg_name|default:"-" }}</a>
+                </td>
+                {% include "pid_provider/includes/document_cell.html" with instance=record only %}
+                {% include "pid_provider/includes/location_cell.html" with instance=record only %}
+                <td>{{ record.v3 }}</td>
+                <td>
+                    {% for pid in record.collection_pids_v2.all %}
+                        {{ pid.collection.acron }}: {{ pid.pid_v2 }}<br>
+                    {% empty %}
+                        {{ record.collection_list }}: {{ record.v2|default:"-" }}
+                    {% endfor %}
+                </td>
+                <td>{{ record.created|date:"SHORT_DATE_FORMAT" }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
