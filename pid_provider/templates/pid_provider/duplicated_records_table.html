@@ -1,0 +1,37 @@
+{% load i18n wagtailadmin_tags %}
+
+<div class="nice-padding">
+    {% help_block status="info" %}
+        {% trans "Each group has the records of the same issue that have the same first page, elocation ID or DOI and also seem to be the same article, because of the title, the authors or the text. If you want to eliminate records, keep the correct one of each group." %}
+    {% endhelp_block %}
+</div>
+<table{% include "wagtailadmin/shared/attrs.html" with attrs=table.attrs %}>
+    <thead>
+        <tr>
+            {% for column in table.columns.values %}{% component column.header %}{% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in table.rows %}
+            {% with group=row.instance.duplicated_group %}
+                {% ifchanged group.ids %}
+                    <tr>
+                        <td></td>
+                        <td colspan="{{ table.columns|length|add:"-1" }}" style="text-align: start">
+                            <strong>
+                            {% if group.to_check %}
+                                {% trans "Please check: there is not enough data to be sure that it is the same article." %}
+                            {% else %}
+                                {% trans "Same data." %}
+                            {% endif %}
+                            {% trans "What matches:" %} {{ group.matched_labels|join:", " }}</strong>
+                        </td>
+                    </tr>
+                {% endifchanged %}
+            {% endwith %}
+            <tr{% include "wagtailadmin/shared/attrs.html" with attrs=row.attrs %}>
+                {% for cell in row.values %}{% component cell %}{% endfor %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

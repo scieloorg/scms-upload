@@ -1,4 +1,5 @@
 import django_filters
+from django import forms
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.filters import WagtailFilterSet
@@ -12,6 +13,15 @@ class PidProviderXMLFilterSet(WagtailFilterSet):
     de conhecer o pid v3.
     """
 
+    # a busca dos duplicados é feita por PidProviderXMLIndexView, depois de todos
+    # os filtros e da busca por palavras
+    duplicates = django_filters.ChoiceFilter(
+        label=_("Duplicated records"),
+        method="keep_queryset",
+        choices=[("yes", _("Show only records that seem to be the same article"))],
+        empty_label=_("Show all"),
+        widget=forms.RadioSelect,
+    )
     journal_acron = django_filters.CharFilter(
         label=_("Journal acronym"), method="filter_journal_acron"
     )
@@ -36,6 +46,19 @@ class PidProviderXMLFilterSet(WagtailFilterSet):
             "other_pid_count": ["exact", "gte", "lte"],
             "registered_in_core": ["exact"],
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.form.order_fields(
+            ["duplicates", "journal_acron", "volume", "number", "suppl", "pkg_name"]
+        )
+
+    @property
+    def show_duplicates(self):
+        return self.is_valid() and bool(self.form.cleaned_data["duplicates"])
+
+    def keep_queryset(self, queryset, name, value):
+        return queryset
 
     def filter_journal_acron(self, queryset, name, value):
         """

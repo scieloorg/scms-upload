@@ -23,6 +23,7 @@ from pid_provider.models import (
     PidProviderXMLRegistration,
     XMLVersion,
 )
+from pid_provider.views import PidProviderXMLIndexView
 
 
 class PidProviderXMLDeleteView(TeamScopedDeleteView):
@@ -48,6 +49,7 @@ class PidProviderXMLViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldVie
     add_to_settings_menu = False
     # tamanho do lote que pode ser selecionado para a eliminação
     list_per_page = 50
+    index_view_class = PidProviderXMLIndexView
     delete_view_class = PidProviderXMLDeleteView
     filterset_class = PidProviderXMLFilterSet
 
