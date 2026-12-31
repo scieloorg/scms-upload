@@ -15,7 +15,7 @@ certifi>=2025.10.5  # SSL certificates
 # ========================================
 # Image Processing
 # ========================================
-Pillow==12.3.0  # https://github.com/python-pillow/Pillow
+Pillow==13.0.0  # https://github.com/python-pillow/Pillow
 
 # ========================================
 # Web Server & Caching

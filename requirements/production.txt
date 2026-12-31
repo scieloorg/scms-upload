@@ -2,15 +2,15 @@
 
 -r base.txt
 
-gevent==24.2.1  # http://www.gevent.org/
-gunicorn==21.2.0 # https://github.com/benoitc/gunicorn
+gevent==26.9.0  # http://www.gevent.org/
+gunicorn==27.0.1 # https://github.com/benoitc/gunicorn
 psycopg2-binary==2.9.13  # https://github.com/psycopg/psycopg2
-sentry-sdk[django]==2.5.1  # UPGRADE de 1.43.0 - extra [django] explícito, alinhado ao core
+sentry-sdk[django]==2.8.0  # UPGRADE de 1.43.0 - extra [django] explícito, alinhado ao core
 
 # Django
 # ------------------------------------------------------------------------------
 django-anymail==10.3  # https://github.com/anymail/django-anymail
-setuptools==80.10.2 # not directly required, pinned by Snyk to avoid a vulnerability
+setuptools==84.2.1
 
 # Elastic-APM  # https://pypi.org/project/elastic-apm/
 # ------------------------------------------------------------------------------

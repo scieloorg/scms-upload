@@ -8,3 +8,10 @@
 .readthedocs.yml
 .travis.yml
 venv
+.git
+.envs
+.env
+.codex
+reports
+.venv
+**/__pycache__
