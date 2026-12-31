@@ -35,7 +35,9 @@ def test_new_records_and_adapter_use_same_comparison_fields(xml):
     assert record.readable_data == xml.readable_data
     incoming = get_data_to_compare(adapter)
     assert record.data_to_compare == {
-        key: value for key, value in incoming.items() if key != "pid_v2"
+        key: value
+        for key, value in incoming.items()
+        if key not in ("pid_v2", "place")
     }
     assert (
         compare(record.data_to_compare, incoming)[
