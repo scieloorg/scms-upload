@@ -9,7 +9,9 @@ from config import celery_app
 from core.utils.harvesters import OPACHarvester
 from pid_provider.models import CollectionPidV2
 from pid_provider.provider import PidProvider
+from pid_provider.record_elimination import eliminate_record, unpublish_articles
 from proc.models import ArticleProc
+from tracker.execution import start_resumable, task_options
 from tracker.models import UnexpectedEvent
 
 User = get_user_model()
@@ -461,3 +463,44 @@ def task_process_article_source(
                 "force_update": force_update,
             },
         )
+
+
+@celery_app.task(**task_options())
+def task_eliminate_pid_provider_xml(
+    self,
+    user_id=None,
+    username=None,
+    pid_provider_xml_ids=None,
+    checkpoint=None,
+    parent_execution_id=None,
+):
+    """
+    Elimina registros de PID escolhidos na listagem do admin, com tudo o que
+    está ligado a eles, e despublica os artigos (ver
+    pid_provider.record_elimination).
+
+    1. Elimina cada registro, em uma transação própria: o erro em um não
+       impede os demais.
+    2. Sincroniza, uma vez, cada fascículo dos artigos eliminados nos sites
+       habilitados, que excluem os artigos.
+
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda os
+    registros a eliminar (``pending``) e os fascículos a sincronizar
+    (``issue_proc_ids``).
+    """
+    task_exec, resumption = start_resumable(
+        self, locals(), item=f"{len(pid_provider_xml_ids or [])} records"
+    )
+    with resumption.running():
+        # dict.fromkeys: ids sem repetição, na mesma ordem
+        ids = resumption.pending(dict.fromkeys, pid_provider_xml_ids or [])
+        for record_id in resumption.each("pending", ids):
+            with task_exec.recording_errors(item=f"pid_provider_xml_id={record_id}"):
+                eliminate_record(record_id, task_exec, resumption)
+                task_exec.total_processed += 1
+
+        if not resumption.stopped:
+            for issue_proc_id in resumption.each("issue_proc_ids"):
+                with task_exec.recording_errors(item=f"issue_proc_id={issue_proc_id}"):
+                    unpublish_articles(issue_proc_id, task_exec)
+        resumption.finish()

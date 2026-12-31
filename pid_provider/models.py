@@ -944,8 +944,16 @@ class PidProviderXML(BasePidProviderXML, CommonControlField, ClusterableModel):
 
     @classmethod
     def delete_queryset(cls, qs):
+        """
+        Apaga os registros e os dados que só existem por causa deles
+
+        PidProviderXMLRegistration é mantido, sem o vínculo, como histórico.
+        Artigos e pacotes: ver pid_provider.record_elimination
+        """
+        FixPidV2.objects.filter(pid_provider_xml__in=qs).delete()
         OtherPid.objects.filter(pid_provider_xml__in=qs).delete()
         CollectionPidV2.objects.filter(pid_provider_xml__in=qs).delete()
+        XMLVersion.objects.filter(pid_provider_xml__in=qs).delete()
         qs.delete()
 
     @classmethod
