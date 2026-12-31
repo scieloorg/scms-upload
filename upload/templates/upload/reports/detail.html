@@ -36,6 +36,10 @@
             </div>
         </header>
 
+        {% if validator_version %}
+            <p class="report-validator-version">{% trans "XML validator" %} {{ validator_version }}</p>
+        {% endif %}
+
         {% if is_xml_info %}
             <p>{% blocktrans count total=success_total with display_total=success_total|floatformat:"0g" %}{{ display_total }} check with result OK{% plural %}{{ display_total }} checks with result OK{% endblocktrans %}</p>
             <p class="document-summary-note">{% trans "This report lists successful checks. Warnings and issues appear in the other reports." %}</p>

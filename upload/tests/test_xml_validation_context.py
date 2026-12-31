@@ -76,7 +76,10 @@ def test_packtools_checks_issue_and_section_against_registered_journal(registere
         if item and item["title"] in ("registered issue", "registered table of contents section")
     }
 
-    assert set(checked) == {"registered issue", "registered table of contents section"}
+    # packtools >= 4.19.1 (scieloorg/packtools#1667): a seção do sumário deixou
+    # de ser conferida com as seções cadastradas do periódico; a seção que não
+    # está cadastrada ("Other") não gera resultado
+    assert set(checked) == {"registered issue"}
     assert all((item["response"] == "OK") == registered for item in checked.values())
     assert checker.params["journal_data"]["abbrev_journal_title"] == journal.short_title
     assert ("nlm_journal_title" in checker.params["journal_data"]) == registered

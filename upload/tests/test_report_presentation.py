@@ -229,3 +229,33 @@ def test_validation_value_formatting_preserves_empty_values_and_escapes_json():
 
     assert "&lt;script&gt;" in html
     assert "<script>" not in html
+
+
+def test_xml_error_shows_guide_and_validator_version(
+    client, report_case, report_factory, result_factory
+):
+    from packtools.version import __version__
+
+    from upload.models import XMLInfoReport
+
+    report_model, result_model, route = report_case
+    report = report_factory(report_model)
+    guide = "Without <permissions>, the reuse conditions are unknown."
+    result_factory(
+        report,
+        result_model,
+        message="Line 3: <article-meta> does not have <permissions>",
+        status=choices.VALIDATION_RESULT_SUCCESS,
+        data={"title": "permissions", "guide": guide},
+    )
+
+    html = client.get(reverse(f"upload:{route}", args=[report.pk])).content.decode()
+
+    # guide: só nos erros do XML (é None nos resultados OK); nos demais, o texto
+    # aparece apenas nos detalhes técnicos (data)
+    shows_guide = f"<p>{escape(guide)}</p>" in html
+    assert shows_guide == (result_model is XMLError)
+    assert (gettext("Why fix it?") in html) == (result_model is XMLError)
+    # versão do validador: nos relatórios de conteúdo do XML
+    shown = f'{gettext("XML validator")} {__version__}' in html
+    assert shown == (report_model in (XMLErrorReport, XMLInfoReport))

@@ -120,3 +120,45 @@ def test_result_is_saved_once_with_all_fields(checker, status):
         assert finding.expected_value == result["expected_value"]
         assert finding.got_value == result["got_value"]
         assert finding.reaction == choices.ER_REACTION_FIX
+
+
+@pytest.mark.parametrize(
+    "preferred_language, expected",
+    [("pt-BR", "pt_BR"), ("es", "es"), ("en", "en"), ("", "pt_BR")],
+)
+def test_validation_uses_depositor_language_and_restores_english(
+    checker, monkeypatch, preferred_language, expected
+):
+    from wagtail.users.models import UserProfile
+
+    profile = UserProfile.get_for_user(checker.user)
+    profile.preferred_language = preferred_language
+    profile.save()
+
+    locales = []
+    monkeypatch.setattr(
+        xml_data_checker.packtools_i18n, "set_locale", lambda lang: locales.append(lang)
+    )
+    monkeypatch.setattr(
+        xml_data_checker.packtools_xml_data_checker,
+        "validate_xml_content",
+        lambda *args: iter([]),
+    )
+
+    assert checker.validate() is True
+    # LANGUAGE_CODE do projeto é pt-BR; no fim, volta ao inglês do packtools
+    assert locales == [expected, "en"]
+
+
+def test_guide_is_kept_in_result_data(checker, monkeypatch):
+    guide = "Without <permissions>, the reuse conditions are unknown."
+
+    def results(*args):
+        item = {**RESULT, "response": "CRITICAL", "guide": guide}
+        yield {"group": "permissions", "items": [item]}
+
+    monkeypatch.setattr(
+        xml_data_checker.packtools_xml_data_checker, "validate_xml_content", results
+    )
+    assert checker.validate() is True
+    assert XMLError.objects.get(report__package=checker.package).data["guide"] == guide
