@@ -16,6 +16,7 @@ from pid_provider.models import (
     OtherPid,
     PidProviderXML,
     PidProviderXMLRegistration,
+    PidV3Elimination,
     XMLVersion,
 )
 from pid_provider.tasks import task_eliminate_pid_provider_xml
@@ -26,6 +27,7 @@ from upload.models import Package
 
 User = get_user_model()
 POST_DATA = "publication.api.publication.PublicationAPI.post_data"
+SEND_TO_CORE = "pid_provider.tasks.task_send_pid_v3_eliminations_to_core.delay"
 GET_TOKEN = "publication.api.publication.PublicationAPI.get_token"
 
 # modelos com vínculo para PidProviderXML e o que ocorre com cada um; um
@@ -44,6 +46,9 @@ KEPT_WITHOUT_LINK = {"PidProviderXMLRegistration"}
 
 class RecordEliminationTestBase(TestCase):
     def setUp(self):
+        patcher = patch(SEND_TO_CORE)
+        self.mock_send_to_core = patcher.start()
+        self.addCleanup(patcher.stop)
         self.user = User.objects.create_superuser(username="admin", password="x")
         self.psi = Collection.objects.create(acron="psi", creator=self.user)
         self.scl = Collection.objects.create(acron="scl", creator=self.user)
@@ -183,6 +188,17 @@ class EliminateRecordTest(RecordEliminationTestBase):
         package = Package.objects.get(article__isnull=True)
         self.assertIsNone(package.sps_pkg)
 
+    def test_elimination_is_audited_and_the_command_to_core_is_scheduled(self):
+        self.run_task(self.wrong.id)
+
+        audit = PidV3Elimination.objects.get()
+        self.assertEqual(audit.creator, self.user)
+        self.assertEqual((audit.pid_v3, audit.pid_v2), ("WRONG", "v2-WRONG"))
+        self.assertEqual(audit.core_status, "pending")
+        self.assertEqual(audit.detail["total_articles"], 1)
+        self.assertEqual(audit.detail["collection_pids_v2"], [["psi", "v2-WRONG"]])
+        self.mock_send_to_core.assert_called_once()
+
     def test_every_model_linked_to_the_record_is_handled(self):
         linked = {
             relation.related_model.__name__
@@ -213,6 +229,7 @@ class EliminateRecordTest(RecordEliminationTestBase):
             tracker, _ = self.run_task(self.wrong.id, self.right.id)
 
         self.assertEqual(PidProviderXML.objects.get(), self.wrong)
+        self.assertEqual(PidV3Elimination.objects.get().pid_v3, "RIGHT")
         self.assertEqual(Article.objects.get().pp_xml, self.wrong)
         self.assertEqual(ArticleProc.objects.get().sps_pkg.ppx, self.wrong)
         self.assertEqual(tracker.total_processed, 1)

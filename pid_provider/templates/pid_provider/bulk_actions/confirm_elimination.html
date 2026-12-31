@@ -17,7 +17,7 @@
         {% help_block status="critical" %}
             <p>{% trans "The elimination cannot be undone. Everything linked to these records will also be eliminated: articles, SPS packages, migration processes, XML versions and alternative PIDs." %}</p>
             <p>{% trans "The articles will be removed from the website when their issues are synchronized. The synchronization also removes from the website any other article of these issues that is not registered here." %}</p>
-            <p>{% trans "The records in Core are not changed." %}</p>
+            <p>{% trans "The PIDs v3 and everything linked to them will also be eliminated from Core." %}</p>
         {% endhelp_block %}
         <p>
             {% blocktrans trimmed count counter=items|length %}

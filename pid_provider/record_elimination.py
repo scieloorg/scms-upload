@@ -17,7 +17,8 @@ O que é mantido, sem o vínculo: o histórico de registros
 (``PidProviderXMLRegistration``), os pacotes recebidos por upload
 (``upload.Package``), os dados migrados do site clássico e os arquivos.
 
-O registro correspondente no Core não é alterado.
+Cada eliminação fica registrada em ``PidV3Elimination``, de onde sai o comando
+que elimina o PID v3 também no Core (ver ``pid_provider.core_elimination``).
 """
 
 from django.db import transaction
@@ -26,7 +27,7 @@ from django.db.models import Q
 from article.models import Article, ArticleSource
 from collection.models import WebSiteConfiguration
 from package.models import SPSPkg
-from pid_provider.models import PidProviderXML
+from pid_provider.models import PidProviderXML, PidV3Elimination
 from proc.models import ArticleProc, IssueProc
 from publication.api.issue import sync_issue_on_website
 from publication.models import ArticleAvailability
@@ -75,7 +76,7 @@ def get_issue_proc_ids(article):
 
 
 def describe(record, articles):
-    """Identificação do registro, que fica no TaskTracker após a eliminação."""
+    """Identificação do registro, que fica na auditoria após a eliminação."""
     return {
         "pid_provider_xml_id": record.id,
         "pkg_name": record.pkg_name,
@@ -140,12 +141,13 @@ def keep_issues_to_sync(articles, resumption):
     return without_issue
 
 
-def eliminate_record(record_id, task_exec, resumption):
+def eliminate_record(record_id, user, task_exec, resumption):
     """
-    Elimina um registro por inteiro ou, se houver erro, não altera nada.
+    Elimina um registro por inteiro ou, se houver erro, não altera nada. A
+    auditoria é gravada na mesma transação.
 
-    Os fascículos a sincronizar são gravados no checkpoint antes da
-    eliminação, porque depois dela não há como saber quais são.
+    Os fascículos a sincronizar são gravados no checkpoint antes da eliminação,
+    porque depois dela não há como saber quais são.
     """
     record = PidProviderXML.objects.filter(pk=record_id).first()
     if not record:
@@ -159,8 +161,9 @@ def eliminate_record(record_id, task_exec, resumption):
     not_unpublishable = keep_issues_to_sync(articles, resumption)
 
     with transaction.atomic():
-        totals = delete_with_related_items(record)
-    task_exec.add_event({"operation": "Eliminated", **description, **totals})
+        description.update(delete_with_related_items(record))
+        PidV3Elimination.record(user, record, description)
+    task_exec.add_event({"operation": "Eliminated", **description})
     for pid_v3 in not_unpublishable:
         task_exec.add_exception(
             "Article eliminated, but its issue was not found: "

@@ -1,5 +1,6 @@
 from urllib.parse import urlencode
 
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
@@ -9,6 +10,7 @@ from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
 from core.users.permission_policies import (
     SuperuserOnlySnippetViewSetMixin,
+    SuperuserReadOnlyPermissionPolicy,
     TeamScopedDeleteView,
     TeamScopedSnippetViewSetMixin,
 )
@@ -21,6 +23,7 @@ from pid_provider.models import (
     PidProviderConfig,
     PidProviderXML,
     PidProviderXMLRegistration,
+    PidV3Elimination,
     XMLVersion,
 )
 from pid_provider.views import PidProviderXMLIndexView
@@ -248,6 +251,44 @@ class PidProviderXMLRegistrationViewSet(TeamScopedSnippetViewSetMixin, CommonCon
         return queryset.select_related("pid_provider_xml")
 
 
+class PidV3EliminationViewSet(
+    SuperuserOnlySnippetViewSetMixin, CommonControlFieldViewSet
+):
+    """Auditoria: somente consulta."""
+
+    model = PidV3Elimination
+    icon = "bin"
+    menu_label = _("PID v3 eliminations")
+    menu_name = "pid_v3_elimination"
+    ordering = ["-created"]
+    list_per_page = 50
+    inspect_view_enabled = True
+    list_display = [
+        "pid_v3",
+        "pid_v2",
+        "pkg_name",
+        "core_status",
+        "creator",
+        "created",
+    ]
+    list_filter = {"core_status": ["exact"], "created": ["gte", "lte"]}
+    search_fields = ("pid_v3", "pid_v2", "pkg_name")
+    inspect_view_fields = [*list_display, "updated", "core_response", "detail"]
+    list_export = inspect_view_fields
+    export_filename = "pid_v3_eliminations"
+
+    @property
+    def permission_policy(self):
+        return SuperuserReadOnlyPermissionPolicy(self.model)
+
+
+@hooks.register("before_delete_snippet")
+def keep_pid_v3_eliminations(request, instances):
+    """A exclusão em lote do Wagtail não consulta a permission_policy."""
+    if any(isinstance(instance, PidV3Elimination) for instance in instances):
+        raise PermissionDenied
+
+
 # Grupo de ViewSets
 class PidProviderViewSetGroup(SnippetViewSetGroup):
     menu_label = _("Pid Provider")
@@ -259,6 +300,7 @@ class PidProviderViewSetGroup(SnippetViewSetGroup):
         XMLVersionViewSet,
         FixPidV2ViewSet,
         PidProviderXMLRegistrationViewSet,
+        PidV3EliminationViewSet,
         PidProviderConfigViewSet,
     )
 

@@ -315,3 +315,43 @@ class PidProviderAPIClient:
                     e,
                 )
             )
+
+    def eliminate_pid_v3(self, pid_v3):
+        """
+        Envia ao Core o comando para eliminar ``pid_v3`` e tudo o que está
+        ligado a ele. O comando pode ser repetido sem risco.
+
+        Retorna a resposta do Core, inclusive a de erro (``status_code``), e
+        levanta ``APIPidProviderEliminatePidV3Error`` se não houver resposta.
+        """
+        data = {"pid_v3": pid_v3}
+        try:
+            response = self._post_eliminate_pid_v3(data)
+            if response.get("code") == "token_not_valid":
+                self.token = None
+                response = self._post_eliminate_pid_v3(data)
+            return response
+        except Exception as e:
+            # depois de várias tentativas, a causa é a falha da última
+            cause = getattr(e, "last_attempt", None)
+            cause = cause.exception() if cause else e
+            raise exceptions.APIPidProviderEliminatePidV3Error(
+                f"Unable to eliminate {pid_v3} in Core: {type(cause).__name__} {cause}"
+            ) from e
+
+    def _post_eliminate_pid_v3(self, data):
+        self.token = self.token or self._get_token(
+            username=self.api_username,
+            password=self.api_password,
+            timeout=self.timeout,
+        )
+        return post_data(
+            self.pid_provider_api_post_xml.replace(
+                "/pid_provider", "/eliminate_pid_v3"
+            ),
+            data=data,
+            headers={"Authorization": "Bearer " + self.token},
+            timeout=self.timeout,
+            verify=self.verify,
+            json=True,
+        )

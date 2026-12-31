@@ -2491,3 +2491,87 @@ class PidProviderXMLRegistration(CommonControlField):
         except Exception as e:
             logging.exception(f"Unable to record PidProviderXMLRegistration: {e}")
             return None
+
+
+class PidV3Elimination(CommonControlField):
+    """
+    Auditoria das eliminações de registros de PID e situação do comando que
+    elimina o PID v3 no Core.
+
+    ``creator`` é quem pediu a eliminação, e ``created``, a data dela.
+    ``detail`` identifica o que foi eliminado. Não tem vínculo com o registro,
+    porque ele deixa de existir.
+    """
+
+    wagtail_reference_index_ignore = True
+
+    class CoreStatus(models.TextChoices):
+        PENDING = "pending", _("To be sent to Core")
+        ELIMINATED = "eliminated", _("Eliminated from Core")
+        NOT_FOUND = "not_found", _("Not found in Core")
+        FAILED = "failed", _("Not eliminated from Core yet")
+        NOT_APPLICABLE = "not_applicable", _("Record without PID v3")
+
+    # respostas do Core que concluem o comando
+    CONFIRMED = (CoreStatus.ELIMINATED, CoreStatus.NOT_FOUND)
+    TO_SEND = (CoreStatus.PENDING, CoreStatus.FAILED)
+
+    pid_v3 = models.CharField(_("PID v3"), max_length=23, null=True, blank=True)
+    pid_v2 = models.CharField(_("PID v2"), max_length=24, null=True, blank=True)
+    pkg_name = models.CharField(
+        _("Package name"), max_length=100, null=True, blank=True
+    )
+    core_status = models.CharField(
+        _("Situation in Core"),
+        max_length=16,
+        choices=CoreStatus.choices,
+        default=CoreStatus.PENDING,
+    )
+    core_response = models.JSONField(_("Core response"), null=True, blank=True)
+    detail = models.JSONField(_("Detail"), null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created"]
+        verbose_name = _("PID v3 elimination")
+        verbose_name_plural = _("PID v3 eliminations")
+        indexes = [
+            models.Index(fields=["pid_v3"]),
+            models.Index(fields=["core_status"]),
+            models.Index(fields=["-created"]),
+        ]
+
+    def __str__(self):
+        return f"{self.pid_v3} {self.get_core_status_display()}"
+
+    @classmethod
+    def record(cls, user, ppx, detail):
+        return cls.objects.create(
+            creator=user,
+            pid_v3=ppx.v3,
+            pid_v2=ppx.v2,
+            pkg_name=ppx.pkg_name,
+            detail=detail,
+            core_status=(
+                cls.CoreStatus.PENDING if ppx.v3 else cls.CoreStatus.NOT_APPLICABLE
+            ),
+        )
+
+    @classmethod
+    def get_ids_to_send(cls):
+        """As que faltam no Core, inclusive as que falharam antes."""
+        return cls.objects.filter(core_status__in=cls.TO_SEND).order_by(
+            "id"
+        ).values_list("id", flat=True)
+
+    @property
+    def confirmed(self):
+        return self.core_status in self.CONFIRMED
+
+    def set_core_response(self, response):
+        """Guarda a resposta do Core; sem confirmação, será enviado de novo."""
+        status = response.get("record_status")
+        self.core_status = (
+            status if status in self.CONFIRMED else self.CoreStatus.FAILED
+        )
+        self.core_response = response
+        self.save()
