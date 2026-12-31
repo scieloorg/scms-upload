@@ -3,7 +3,6 @@ from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
 from core.users.permission_policies import (
-    SuperuserOnlySnippetViewSetMixin,
     TeamScopedSnippetViewSetMixin,
 )
 from core.views import CommonControlFieldViewSet
@@ -102,10 +101,17 @@ class OtherPidViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
 
 
 class PidProviderConfigViewSet(
-    SuperuserOnlySnippetViewSetMixin,
+    TeamScopedSnippetViewSetMixin,
     CommonControlFieldViewSet,
 ):
     model = PidProviderConfig
+    allow_unscoped_queryset = True
+    inspect_view_enabled = True
+    inspect_view_fields = (
+        "pid_provider_api_post_xml",
+        "pid_provider_api_get_token",
+        "timeout",
+    )
     menu_label = _("PID provider settings")
     menu_icon = "folder"
     list_per_page = 10
@@ -189,7 +195,9 @@ class XMLVersionViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet
     )
 
 
-class PidProviderXMLRegistrationViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
+class PidProviderXMLRegistrationViewSet(
+    TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet
+):
     model = PidProviderXMLRegistration
     collection_field = "pid_provider_xml__collections"
     icon = "doc-empty-inverse"
@@ -234,7 +242,6 @@ class PidProviderViewSetGroup(SnippetViewSetGroup):
         XMLVersionViewSet,
         FixPidV2ViewSet,
         PidProviderXMLRegistrationViewSet,
-        PidProviderConfigViewSet,
     )
 
 

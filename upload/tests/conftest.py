@@ -5,13 +5,12 @@ from django.contrib.auth.models import Permission
 
 from article import choices as article_choices
 from article.models import Article, RequestArticleChange
-from team.signals import system_group_update
 from upload import choices
 from upload.models import (
     Package,
     PackageZip,
-    UploadProcResult,
     PkgValidationResult,
+    UploadProcResult,
     ValidationReport,
     XMLError,
     XMLErrorReport,
@@ -35,9 +34,8 @@ def report_scope(db, client):
         ],
     )
 
-    with system_group_update():
-        for group in scope.analyst_user.groups.all():
-            group.permissions.remove(*changes)
+    for group in scope.analyst_user.groups.all():
+        group.permissions.remove(*changes)
 
     scope.analyst_user = type(scope.analyst_user).objects.get(pk=scope.analyst_user.pk)
     client.force_login(scope.analyst_user)

@@ -1,0 +1,14 @@
+{% extends "wagtailadmin/base.html" %}
+{% load i18n %}
+{% block content %}
+    {% translate "Global settings" as title %}
+    {% include "wagtailadmin/shared/header.html" with title=title icon="cogs" %}
+    <div class="nice-padding">
+        <dl>
+            {% for label, value in values %}
+                <dt><strong>{{ label }}</strong></dt>
+                <dd>{{ value }}</dd>
+            {% endfor %}
+        </dl>
+    </div>
+{% endblock %}

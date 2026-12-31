@@ -1,23 +1,19 @@
-from io import StringIO
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import AnonymousUser, Permission
+from django.contrib.auth.models import AnonymousUser, Group, Permission
+from django.core.management import call_command
 from django.test import RequestFactory, TestCase
 from django.utils.translation import gettext
 
 from collection.models import Collection
 from journal.models import Journal, JournalCollection, OfficialJournal
-from team.management.commands.create_user_groups import (
-    Command as CreateUserGroupsCommand,
-)
 from team.models import (
-    CollectionTeamMember,
+    CollectionMembership,
     Company,
-    CompanyTeamMember,
+    CompanyMembership,
     JournalCompanyContract,
-    JournalTeamMember,
-    TeamRole,
+    JournalMembership,
 )
 from upload.controller import _check_article_and_journal
 from upload.models import Package, PackageZip, choices
@@ -30,7 +26,7 @@ User = get_user_model()
 
 class UploadJournalAuthorizationTest(TestCase):
     def setUp(self):
-        CreateUserGroupsCommand().handle(stdout=StringIO(), sync_users=False)
+        call_command("create_user_groups")
         self.factory = RequestFactory()
 
         self.superuser = User.objects.create_superuser(
@@ -91,42 +87,38 @@ class UploadJournalAuthorizationTest(TestCase):
         )
 
         # bn_editor -> journal_bn
-        JournalTeamMember.objects.create(
+        self.bn_editor.groups.add(Group.objects.get(name="Membros de periódico"))
+        JournalMembership.objects.create(
             user=self.bn_editor,
             journal=self.journal_bn,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.superuser,
+            is_active=True,
         )
 
         # mr_editor -> journal_mr
-        JournalTeamMember.objects.create(
+        self.mr_editor.groups.add(Group.objects.get(name="Membros de periódico"))
+        JournalMembership.objects.create(
             user=self.mr_editor,
             journal=self.journal_mr,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.superuser,
+            is_active=True,
         )
 
         # qa_analyst -> collection (acesso a todos os journals da colecao)
-        CollectionTeamMember.objects.create(
+        self.qa_analyst.groups.add(Group.objects.get(name="Membros de coleção"))
+        CollectionMembership.objects.create(
             user=self.qa_analyst,
             collection=self.collection,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.superuser,
+            is_active=True,
         )
 
         # company_user -> Company Alfa com contrato ativo para journal_bn
         self.company = Company.objects.create(
             name="Alfa XML", creator=self.superuser
         )
-        CompanyTeamMember.objects.create(
+        self.company_user.groups.add(Group.objects.get(name="Membros de empresa"))
+        CompanyMembership.objects.create(
             user=self.company_user,
             company=self.company,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.superuser,
+            is_active=True,
         )
         JournalCompanyContract.objects.create(
             company=self.company,
@@ -339,7 +331,7 @@ class UploadJournalAuthorizationTest(TestCase):
 
 class RejectedPackageVisibilityTest(TestCase):
     def setUp(self):
-        CreateUserGroupsCommand().handle(stdout=StringIO(), sync_users=False)
+        call_command("create_user_groups")
         self.factory = RequestFactory()
 
         self.superuser = User.objects.create_superuser(
@@ -376,12 +368,11 @@ class RejectedPackageVisibilityTest(TestCase):
             creator=self.superuser,
         )
 
-        JournalTeamMember.objects.create(
+        self.bn_editor.groups.add(Group.objects.get(name="Membros de periódico"))
+        JournalMembership.objects.create(
             user=self.bn_editor,
             journal=self.journal_bn,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=self.superuser,
+            is_active=True,
         )
 
         # Pacote regular de MR criado por mr_editor

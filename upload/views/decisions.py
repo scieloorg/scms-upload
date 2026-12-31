@@ -28,7 +28,7 @@ class DelegateReviewView(WagtailAdminTemplateMixin, FormView):
             pk=kwargs["pk"],
         )
 
-        if not self.package.can_delegate_review(request.user):
+        if not self.package.is_review_delegable:
             raise PermissionDenied
 
         return super().dispatch(request, *args, **kwargs)
@@ -148,18 +148,8 @@ class PackageDecisionEditView(TeamScopedEditView):
 
 def assign(request):
     package_id = request.GET.get("package_id")
-    user = request.user
-
-    if not user.has_perm(f"upload.{ASSIGN_PACKAGE}"):
-        messages.error(request, _("You do not have permission to assign packages."))
-        return redirect("wagtailsnippets_upload_package:list")
-
     if not package_id:
         messages.error(request, _("Package not informed"))
         return redirect("wagtailsnippets_upload_package:list")
-
-    get_object_or_404(
-        get_scoped_package_queryset(request.user, ASSIGN_PACKAGE), pk=package_id
-    )
 
     return redirect("upload:delegate_review", pk=package_id)

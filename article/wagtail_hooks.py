@@ -52,6 +52,7 @@ class ArticleFilterSet(django_filters.FilterSet):
 
 class ArticleSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = Article
+    inspect_view_enabled = True
     journal_field = "journal"
     menu_label = _("Articles")
     inspect_view_class = ArticleAdminInspectView
@@ -160,7 +161,9 @@ class ArticleWebPageFilterSet(django_filters.FilterSet):
 
 class ArticleWebPageSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = ArticleWebPage
+    inspect_view_enabled = True
     collection_field = "collection"
+    journal_field = "article__journal"
     menu_label = _("Article URLs")
     menu_icon = "globe"
     add_to_settings_menu = False

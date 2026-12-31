@@ -9,8 +9,8 @@ from packtools.sps.pid_provider.xml_sps_lib import GetXMLItemsError, GetXmlWithP
 from article import choices as article_choices
 from article.authorization import is_public_article
 from article.models import Article, RequestArticleChange
-from team.models import get_user_membership_ids
 from upload import choices
+from upload.authorization import user_can_submit_for_journals
 from upload.models import PackageZip
 from upload.validation.article_changes import (
     CHANGE_TYPES,
@@ -39,6 +39,14 @@ def _check_journal(document, article):
     if not expected or not expected.intersection(submitted):
         raise ValidationError(
             _("The notice and updated original must belong to the authorized journal.")
+        )
+
+
+def _check_depositor_access_to_originals(user, articles):
+    journal_ids = {article.journal_id for article in articles if article is not None}
+    if journal_ids and not user_can_submit_for_journals(user, journal_ids):
+        raise ValidationError(
+            _("The depositor is not authorized for the original article.")
         )
 
 
@@ -127,15 +135,7 @@ def prepare_change_requests(user, packages):
         )
         for pk, document in documents.items()
     }
-    membership = get_user_membership_ids(user)
-    if not user.is_superuser and any(
-        article is not None
-        and article.journal_id not in membership.get("journal_list_ids", [])
-        for article in registered.values()
-    ):
-        raise ValidationError(
-            _("The depositor is not authorized for the original article.")
-        )
+    _check_depositor_access_to_originals(user, registered.values())
 
     article_ids = {article.pk for article in registered.values() if article is not None}
     list(

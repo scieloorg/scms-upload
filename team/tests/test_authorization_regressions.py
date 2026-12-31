@@ -2,20 +2,20 @@ import json
 from datetime import timedelta
 
 import pytest
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
+from django.core.management import call_command
 from django.utils import timezone
 
 from collection.models import Collection
 from core.users.permission_policies import SuperuserOnlyModelPermissionPolicy
 from journal.models import Journal, OfficialJournal
 from team.models import (
-    CollectionTeamMember,
+    CollectionMembership,
     Company,
     JournalCompanyContract,
-    TeamRole,
-    active_contract_queryset,
 )
-from team.wagtail_hooks import CollectionTeamMemberViewSet
+from team.querysets import get_current_contracts
+from team.wagtail_hooks import CollectionMembershipViewSet
 
 pytestmark = pytest.mark.django_db
 
@@ -26,19 +26,18 @@ def test_collection_team_form_rejects_collection_outside_manager_scope(
     user = django_user_model.objects.create_user(username="manager")
     managed = Collection.objects.create(acron="own", name="Owned", creator=user)
     outside = Collection.objects.create(acron="other", name="Other", creator=user)
-    CollectionTeamMember.objects.create(
+    call_command("create_user_groups")
+    user.groups.add(Group.objects.get(name="Gestores de coleção"))
+    CollectionMembership.objects.create(
         user=user,
         collection=managed,
-        role=TeamRole.MANAGER,
-        creator=user,
     )
 
-    form = CollectionTeamMemberViewSet().get_form_class()(
+    form = CollectionMembershipViewSet().get_form_class()(
         data={
             "user": json.dumps({"pk": user.pk}),
             "collection": json.dumps({"pk": outside.pk}),
-            "role": TeamRole.MEMBER,
-            "is_active_member": True,
+            "is_active": True,
         },
         for_user=user,
     )
@@ -83,7 +82,7 @@ def test_active_contract_queryset_honors_status_and_date_boundaries(
             )
         )
 
-    active_ids = set(active_contract_queryset(today=today).values_list("pk", flat=True))
+    active_ids = set(get_current_contracts(today=today).values_list("pk", flat=True))
 
     assert active_ids == {contracts[0].pk, contracts[1].pk}
 

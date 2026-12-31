@@ -1,5 +1,5 @@
 """
-Verificações da recepção do pacote: depósito, autorização e coleções
+Verificações da recepção do pacote: depósito e coleções
 em que o pacote é recebido.
 """
 
@@ -14,31 +14,6 @@ def is_waiting_for_reception(package):
 def has_submitted_file(package):
     """O arquivo ZIP submetido ainda está disponível"""
     return bool(package.file) and package.file.storage.exists(package.file.name)
-
-
-def is_authorized_to_submit_for_journal(user, journal, membership):
-    """
-    Usuário ativo, autenticado e, se não é superusuário, membro do periódico
-    (membership: get_user_membership_ids(user))
-    """
-    if not user or not getattr(user, "is_authenticated", False):
-        return False
-    if not user.is_active:
-        return False
-    if user.is_superuser:
-        return True
-    return bool(journal) and journal.id in (membership or {}).get(
-        "journal_list_ids", []
-    )
-
-
-def is_authorized_for_registered_article(user, article, membership):
-    """Depositante ativo e, se não é superusuário, membro do periódico do artigo"""
-    if not user or not user.is_active:
-        return False
-    if user.is_superuser:
-        return True
-    return article.journal_id in (membership or {}).get("journal_list_ids", [])
 
 
 def has_collections_to_receive(collections):

@@ -1,19 +1,17 @@
-from io import StringIO
-
 import pytest
+from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.urls import reverse
 
 from collection.models import Collection
 from journal.models import Journal, JournalCollection, OfficialJournal
-from team.management.commands.create_user_groups import Command
 from team.models import (
-    CollectionTeamMember,
+    CollectionMembership,
     Company,
-    CompanyTeamMember,
+    CompanyMembership,
     JournalCompanyContract,
-    TeamRole,
 )
 from upload import choices
 from upload.authorization import user_can_act_on_package
@@ -24,7 +22,7 @@ from upload.wagtail_hooks import QualityAnalysisPackageViewSet
 
 @pytest.fixture
 def quality_review_context(django_user_model):
-    Command().handle(stdout=StringIO(), sync_users=False)
+    call_command("create_user_groups")
 
     admin = django_user_model.objects.create_superuser(
         username="admin", email="admin@example.com", password="password"
@@ -37,12 +35,11 @@ def quality_review_context(django_user_model):
     )
     memberships = {}
     for user in (ana, bruno):
-        memberships[user.pk] = CollectionTeamMember.objects.create(
+        user.groups.add(Group.objects.get(name="Membros de coleção"))
+        memberships[user.pk] = CollectionMembership.objects.create(
             user=user,
             collection=collection,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=admin,
+            is_active=True,
         )
 
     official = OfficialJournal.objects.create(title="Journal", creator=admin)
@@ -154,14 +151,13 @@ def test_service_enforces_scope_permission_status(quality_review_context, restri
     if restriction == "scope":
         package.journal = Journal.objects.create(journal_acron="outside", creator=user)
     elif restriction == "visibility":
-        CollectionTeamMember.objects.filter(user=user).update(is_active_member=False)
+        CollectionMembership.objects.filter(user=user).update(is_active=False)
         company = Company.objects.create(name="XML company", creator=package.creator)
-        CompanyTeamMember.objects.create(
+        user.groups.add(Group.objects.get(name="Membros de empresa"))
+        CompanyMembership.objects.create(
             user=user,
             company=company,
-            role=TeamRole.MEMBER,
-            is_active_member=True,
-            creator=package.creator,
+            is_active=True,
         )
         JournalCompanyContract.objects.create(
             journal=package.journal,
@@ -179,7 +175,7 @@ def test_service_enforces_scope_permission_status(quality_review_context, restri
             creation=choices.REPORT_CREATION_WIP,
         )
     elif restriction == "revoked":
-        CollectionTeamMember.objects.filter(user=user).update(is_active_member=False)
+        CollectionMembership.objects.filter(user=user).update(is_active=False)
     elif restriction == "inactive":
         user.is_active = False
         user.save(update_fields=["is_active"])
@@ -212,8 +208,8 @@ def test_reviewer_must_be_active_and_eligible(quality_review_context, restrictio
         reviewer.save(update_fields=["is_active"])
     elif restriction == "inactive_member":
         member = ctx["bruno_membership"]
-        member.is_active_member = False
-        member.save(update_fields=["is_active_member"])
+        member.is_active = False
+        member.save(update_fields=["is_active"])
     else:
         ctx["bruno_membership"].delete()
     package = ctx["package"]
@@ -387,8 +383,8 @@ def test_post_revalidates_availability_after_opening_form(
 
     assert client.get(url).status_code == 200
     if restriction == "revoked":
-        CollectionTeamMember.objects.filter(user=ctx["ana"]).update(
-            is_active_member=False
+        CollectionMembership.objects.filter(user=ctx["ana"]).update(
+            is_active=False
         )
     else:
         ValidationReport.objects.create(

@@ -6,21 +6,18 @@ class IssueForm(CoreAdminModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        if not self.for_user or not self.for_user.is_superuser:
-            self.fields["journal"].queryset = scope_by_membership(
-                self.for_user,
-                self.fields["journal"].queryset,
-                journal_field="pk",
-            )
+        self.fields["journal"].queryset = scope_by_membership(
+            self.for_user,
+            self.fields["journal"].queryset,
+            journal_field="pk",
+        )
 
 
 class TOCForm(CoreAdminModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        if "issue" in self.fields and (
-            not self.for_user or not self.for_user.is_superuser
-        ):
+        if "issue" in self.fields:
             self.fields["issue"].queryset = scope_by_membership(
                 self.for_user,
                 self.fields["issue"].queryset,

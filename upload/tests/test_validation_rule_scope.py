@@ -1,19 +1,18 @@
-from io import StringIO
 from unittest.mock import patch
 
 import pytest
+from django.contrib.auth.models import Group
+from django.core.management import call_command
 from django.test import RequestFactory
 from django.urls import reverse
 
 from collection.models import Collection
 from journal.models import Journal, JournalCollection, OfficialJournal
-from team.management.commands.create_user_groups import Command
 from team.models import (
-    CollectionTeamMember,
+    CollectionMembership,
     Company,
-    CompanyTeamMember,
+    CompanyMembership,
     JournalCompanyContract,
-    TeamRole,
 )
 from upload import choices
 from upload.models import Package, UploadValidator
@@ -25,15 +24,14 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def rule_context(django_user_model):
-    Command().handle(stdout=StringIO(), sync_users=False)
+    call_command("create_user_groups")
     user = django_user_model.objects.create_user(username="coordinator", is_staff=True)
     collection = Collection.objects.create(acron="own", name="Owned", creator=user)
     outside = Collection.objects.create(acron="other", name="Other", creator=user)
-    CollectionTeamMember.objects.create(
+    user.groups.add(Group.objects.get(name="Gestores de coleção"))
+    CollectionMembership.objects.create(
         user=user,
         collection=collection,
-        role=TeamRole.MANAGER,
-        creator=user,
     )
     official = OfficialJournal.objects.create(title="Journal", creator=user)
     journal = Journal.objects.create(official_journal=official, creator=user)
@@ -93,13 +91,6 @@ def test_coordinator_rule_is_saved_listed_and_cannot_target_other_collection(
         assert response.status_code == 200
         assert "collection" in response.context["form"].errors
     outside_rule = UploadValidator.objects.create(collection=outside, creator=user)
-    CollectionTeamMember.objects.create(
-        user=user,
-        collection=outside,
-        role=TeamRole.MEMBER,
-        creator=user,
-    )
-
     assert (
         client.get(
             reverse(
@@ -177,23 +168,23 @@ def test_missing_rule_uses_manual_policy_without_creating_global_configuration(
     assert UploadValidator.objects.count() == 0
 
 
-def test_rules_menu_and_direct_access_require_collection_management(
-    client, rule_context, django_user_model
-):
+def test_company_can_read_but_not_edit_rules(client, rule_context, django_user_model):
     coordinator, collection, outside, journal = rule_context
     depositor = django_user_model.objects.create_user(
         username="depositor", is_staff=True
     )
     company = Company.objects.create(name="Company", creator=coordinator)
-    CompanyTeamMember.objects.create(
-        user=depositor, company=company, creator=coordinator
+    depositor.groups.add(Group.objects.get(name="Membros de empresa"))
+    CompanyMembership.objects.create(
+        user=depositor,
+        company=company,
     )
     JournalCompanyContract.objects.create(
         company=company, journal=journal, is_active=True, creator=coordinator
     )
     viewset = UploadValidatorViewSet()
     request = RequestFactory().get("/")
-    for user, shown in ((coordinator, True), (depositor, False)):
+    for user, shown in ((coordinator, True), (depositor, True)):
         request.user = user
         assert viewset.get_menu_item().is_shown(request) is shown
     client.force_login(depositor)
@@ -201,5 +192,6 @@ def test_rules_menu_and_direct_access_require_collection_management(
         reverse("wagtailsnippets_upload_uploadvalidator:list"), follow=True
     )
 
-    assert response.redirect_chain[-1] == (reverse("wagtailadmin_home"), 302)
-    assert response.template_name == ["wagtailadmin/home.html"]
+    assert response.status_code == 200
+    assert not response.redirect_chain
+    assert not depositor.has_perm("upload.change_uploadvalidator")

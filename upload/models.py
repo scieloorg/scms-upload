@@ -18,9 +18,8 @@ from django.db import IntegrityError, models, transaction
 from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 from django.utils.html import strip_tags
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_noop
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import gettext_noop
 from modelcluster.fields import ParentalKey
 from modelcluster.models import ClusterableModel
 from packtools.sps.pid_provider.xml_sps_lib import XMLWithPre
@@ -43,9 +42,13 @@ from package.models import SPSPkg, update_zip_file
 from pid_provider.models import PidProviderXML
 from proc.models import IssueProc, Operation
 from proc.source_core_api import IssueDataChecker
-from team.models import CollectionTeamMember, get_user_membership_ids
+from team.models import CollectionMembership
 from upload import choices, flow_checks
-from upload.authorization import user_can_act_on_package
+from upload.authorization import (
+    user_can_act_on_package,
+    user_can_edit_responses,
+    user_can_submit_for_journals,
+)
 from upload.forms import (
     PackageDecisionForm,
     PackageZipForm,
@@ -63,8 +66,8 @@ from upload.permissions import (
 )
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
-    PUBLICATION_DISPATCH,
     PUBLICATION_BLOCKED,
+    PUBLICATION_DISPATCH,
     PUBLICATION_FAILED,
     PUBLICATION_PUBLISHED,
     PUBLICATION_QUEUED,
@@ -392,7 +395,7 @@ class Package(CommonControlField, ClusterableModel):
         ),
     )
     analyst = models.ForeignKey(
-        CollectionTeamMember,
+        CollectionMembership,
         verbose_name=_("Analyst"),
         blank=True,
         null=True,
@@ -618,6 +621,23 @@ class Package(CommonControlField, ClusterableModel):
         return self.package_name
 
     def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if self.pk and (update_fields is None or "status" in update_fields):
+            with transaction.atomic():
+                # A tarefa pode ter carregado o pacote antes da aceitação da nova versão.
+                stored_status = (
+                    Package.objects.select_for_update()
+                    .filter(pk=self.pk)
+                    .values_list("status", flat=True)
+                    .first()
+                )
+                if stored_status == choices.PACKAGE_STATUS_ARCHIVED:
+                    self.status = choices.PACKAGE_STATUS_ARCHIVED
+                return self._save_package(*args, **kwargs)
+
+        return self._save_package(*args, **kwargs)
+
+    def _save_package(self, *args, **kwargs):
         if not self.expiration_date:
             self.expiration_date = date.today() + timedelta(days=30)
 
@@ -630,6 +650,11 @@ class Package(CommonControlField, ClusterableModel):
             self.article.update_status(rollback=True)
 
         super(Package, self).save(*args, **kwargs)
+
+    def is_archived(self):
+        return Package.objects.filter(
+            pk=self.pk, status=choices.PACKAGE_STATUS_ARCHIVED
+        ).exists()
 
     @classmethod
     def get(cls, name, pkg_zip):
@@ -832,8 +857,8 @@ class Package(CommonControlField, ClusterableModel):
         return f"{self.package_name} {self.status}"
 
     @staticmethod
-    def autocomplete_custom_queryset_filter(search_term: str):
-        return Package.objects.filter(
+    def autocomplete_custom_queryset_filter(search_term, request):
+        return get_scoped_package_queryset(request.user).filter(
             Q(pkg_zip__name__icontains=search_term)
             | Q(name__icontains=search_term)
             | Q(file__icontains=search_term)
@@ -859,13 +884,12 @@ class Package(CommonControlField, ClusterableModel):
             return True
         if self.creator_id != user.pk:
             return False
-        journal = self.effective_journal
-        journal_id = journal.pk if journal else None
-        # Unknown journals are revalidated from the stored XML by the receiving path.
 
-        return journal_id is None or journal_id in get_user_membership_ids(user).get(
-            "journal_list_ids", []
-        )
+        # Unknown journals are revalidated from the stored XML by the receiving path.
+        journal = self.effective_journal
+        if not journal or journal.pk is None:
+            return True
+        return user_can_submit_for_journals(user, [journal.pk])
 
     def can_retry_processing(self, user):
         return self.has_interrupted_reception and self.can_receive_package(user)
@@ -961,7 +985,7 @@ class Package(CommonControlField, ClusterableModel):
         Retorna:
             None
         """
-        if not self.is_validation_finished:
+        if self.is_archived() or not self.is_validation_finished:
             return
 
         self.calculate_validation_numbers()
@@ -1474,10 +1498,13 @@ class Package(CommonControlField, ClusterableModel):
             collection_websites[collection.acron] = selected
         return collection_websites
 
+    @property
+    def is_review_delegable(self):
+        return self.status in choices.REVIEW_STATUSES and self.is_validation_finished
+
     def can_delegate_review(self, user):
         return (
-            self.status in choices.REVIEW_STATUSES
-            and self.is_validation_finished
+            self.is_review_delegable
             and get_scoped_package_queryset(user, ASSIGN_PACKAGE)
             .filter(pk=self.pk)
             .exists()
@@ -1495,9 +1522,7 @@ class Package(CommonControlField, ClusterableModel):
             .first()
         )
 
-        if package is None:
-            raise PermissionDenied
-        if not package.can_delegate_review(user):
+        if package is None or not package.is_review_delegable:
             raise PermissionDenied
 
         reviewer = review_assignee_queryset(package).filter(pk=reviewer_id).first()
@@ -1598,7 +1623,7 @@ class Package(CommonControlField, ClusterableModel):
         do pacote; site público somente nas coleções cujas regras permitem a
         publicação automática
         """
-        if not flow_checks.is_ready_for_system_decision(
+        if self.is_archived() or not flow_checks.is_ready_for_system_decision(
             self, task_upload_workflow_publish_article
         ):
             return
@@ -2235,6 +2260,9 @@ class Package(CommonControlField, ClusterableModel):
             (PackageInCollection)
         """
         # manter a compatibilidade com ArticleProc
+        if self.is_archived():
+            return {"error_message": str(_("This document version is archived."))}
+
         operation = None
         response = {}
         detail = {}
@@ -2407,6 +2435,9 @@ class Package(CommonControlField, ClusterableModel):
             próximo estágio (e a solicitação de mudança só é concluída)
             quando todas as coleções do ciclo de publicação confirmam
         """
+        if completed and self.is_archived():
+            return
+
         if (
             completed
             and collection is not None
@@ -2432,6 +2463,8 @@ class Package(CommonControlField, ClusterableModel):
                 if flow_checks.should_mark_as_preview_after_qa(self):
                     self.status = choices.PACKAGE_STATUS_PREVIEW
                 self.save()
+                if self.status == choices.PACKAGE_STATUS_ARCHIVED:
+                    return
                 if flow_checks.updates_article_status_on_qa(self):
                     for item in articles:
                         item.update_status(
@@ -2442,6 +2475,8 @@ class Package(CommonControlField, ClusterableModel):
                 self.public_ws_pubdate = datetime.utcnow()
                 self.status = choices.PACKAGE_STATUS_PUBLISHED
                 self.save()
+                if self.status == choices.PACKAGE_STATUS_ARCHIVED:
+                    return
                 for item in articles:
                     item.update_status(new_status=article_choices.AS_PUBLISHED)
                 for change_request in self.change_requests.all():
@@ -3215,13 +3250,7 @@ class XMLErrorReport(BaseValidationReport, ClusterableModel):
         ).exists():
             return True
 
-        return not (
-            user.has_perm("upload.change_xmlerrorreport")
-            and (
-                user.is_superuser
-                or user.pk in (self.package.creator_id, self.package.assignee_id)
-            )
-        )
+        return not user_can_edit_responses(user, self.package)
 
     @transaction.atomic
     def save_responses(self, responses, user, complete_review=False):

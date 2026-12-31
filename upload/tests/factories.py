@@ -1,20 +1,16 @@
-from io import StringIO
-
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.test import RequestFactory
 
 from collection.models import Collection
 from journal.models import Journal, JournalCollection, OfficialJournal
-from team.management.commands.create_user_groups import (
-    Command as CreateUserGroupsCommand,
-)
 from team.models import (
-    CollectionTeamMember,
+    CollectionMembership,
     Company,
-    CompanyTeamMember,
+    CompanyMembership,
     JournalCompanyContract,
-    TeamRole,
 )
 from upload.models import Package, PackageZip, choices
 
@@ -22,7 +18,7 @@ User = get_user_model()
 
 
 def populate_package_scope(scope):
-    CreateUserGroupsCommand().handle(stdout=StringIO(), sync_users=False)
+    call_command("create_user_groups")
     scope.factory = RequestFactory()
 
     scope.superuser = User.objects.create_superuser(
@@ -44,12 +40,11 @@ def populate_package_scope(scope):
     scope.collection = Collection.objects.create(
         acron="scl", name="SciELO Brazil", creator=scope.superuser
     )
-    CollectionTeamMember.objects.create(
+    scope.analyst_user.groups.add(Group.objects.get(name="Membros de coleção"))
+    CollectionMembership.objects.create(
         user=scope.analyst_user,
         collection=scope.collection,
-        role=TeamRole.MEMBER,
-        is_active_member=True,
-        creator=scope.superuser,
+        is_active=True,
     )
 
     scope.official_j1 = OfficialJournal.objects.create(
@@ -74,12 +69,11 @@ def populate_package_scope(scope):
     )
 
     scope.company = Company.objects.create(name="Alpha XML", creator=scope.superuser)
-    CompanyTeamMember.objects.create(
+    scope.company_user.groups.add(Group.objects.get(name="Membros de empresa"))
+    CompanyMembership.objects.create(
         user=scope.company_user,
         company=scope.company,
-        role=TeamRole.MEMBER,
-        is_active_member=True,
-        creator=scope.superuser,
+        is_active=True,
     )
     JournalCompanyContract.objects.create(
         journal=scope.journal_1,

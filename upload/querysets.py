@@ -3,16 +3,16 @@ from django.contrib.auth import get_user_model
 from django.db.models import Case, Exists, OuterRef, Q, Value, When
 from django.db.models.functions import Coalesce
 
-from team.authorization import get_user_permission_journal_ids
-from team.models import (
-    CollectionTeamMember,
-    CompanyTeamMember,
-    JournalTeamMember,
-    active_contract_queryset,
-    get_user_membership_ids,
+from team.policies.journal import get_journal_ids_for_permission
+from team.policies.scopes import get_user_scope_ids
+from team.querysets import (
+    get_active_collection_memberships_for_journal,
+    get_active_memberships,
+    get_company_ids_under_contracts,
+    get_current_contracts_for_company_member,
 )
 from upload import choices, flow_checks
-from upload.permissions import ACCESS_PACKAGES
+from upload.permissions import ACCESS_PACKAGES, ASSIGN_PACKAGE
 
 DOCUMENT_WORK_STATUS_BY_PACKAGE_STATUS = {
     choices.PACKAGE_STATUS_SUBMITTED: choices.DOCUMENT_WORK_STATUS_SUBMITTED,
@@ -35,61 +35,95 @@ def package_journal_filter(journal_ids):
     )
 
 
+def visible_package_filter(user):
+    journal_ids = get_journal_ids_for_permission(user, "upload.view_package")
+    own_unexpected = Q(creator=user, status=choices.PACKAGE_STATUS_UNEXPECTED)
+    if not journal_ids:
+        return own_unexpected
+
+    own_unidentified = Q(
+        creator=user,
+        journal__isnull=True,
+        issue__journal__isnull=True,
+        article__journal__isnull=True,
+    )
+    return package_journal_filter(journal_ids) | own_unexpected | own_unidentified
+
+
 def scope_package_queryset(qs, user, permission=None):
     if not user or not user.is_authenticated or not user.is_active:
         return qs.none()
-
     if user.is_superuser:
         return qs
 
+    qs = qs.filter(visible_package_filter(user))
     if permission:
-        journal_ids = get_user_permission_journal_ids(user, "upload", permission)
+        journal_ids = get_journal_ids_for_permission(user, f"upload.{permission}")
         qs = qs.filter(package_journal_filter(journal_ids))
 
-    own_unexpected_q = Q(
-        creator=user,
-        status=choices.PACKAGE_STATUS_UNEXPECTED,
-    )
-
-    membership = get_user_membership_ids(user)
-    journal_list_ids = membership.get("journal_list_ids")
-
-    if not journal_list_ids:
-        return qs.filter(own_unexpected_q).distinct()
-
-    scope_q = package_journal_filter(journal_list_ids)
-    access_journal_ids = get_user_permission_journal_ids(
-        user, "upload", ACCESS_PACKAGES
-    )
-
-    own_q = Q(creator=user) & (
-        Q(journal__isnull=True) | scope_q | Q(status=choices.PACKAGE_STATUS_UNEXPECTED)
-    )
-    responsible_q = own_q | (Q(assignee=user) & scope_q)
-    if membership["company_list_ids"]:
-        colleague_contracts = active_contract_queryset().filter(
-            company_id__in=membership["company_list_ids"],
-            company__team_members__user_id=OuterRef("creator_id"),
-            company__team_members__is_active_member=True,
-            company__team_members__user__is_active=True,
-            journal_id=Coalesce(
-                OuterRef("journal_id"),
-                OuterRef("issue__journal_id"),
-                OuterRef("article__journal_id"),
-            ),
+    if permission == ASSIGN_PACKAGE:
+        qs = qs.filter(
+            Q(assignee=user)
+            | submission_access_filter(user, f"upload.{ASSIGN_PACKAGE}")
         )
-        responsible_q |= Q(Exists(colleague_contracts))
+    return qs.distinct()
 
-    if access_journal_ids:
-        responsible_q |= package_journal_filter(access_journal_ids)
 
-    return qs.filter(responsible_q).distinct()
+def packages_for_submissions(user):
+    qs = get_scoped_package_queryset(user)
+    if user.is_superuser:
+        return qs
+    return qs.filter(
+        submission_access_filter(user, "upload.view_packagezip")
+    ).distinct()
+
+
+def contracts_shared_with_depositor(company_ids):
+    """Match a company that employs the depositor and has a current contract with the journal."""
+    journal_id = Coalesce(
+        OuterRef("journal_id"),
+        OuterRef("issue__journal_id"),
+        OuterRef("article__journal_id"),
+    )
+
+    return get_current_contracts_for_company_member(
+        company_ids, OuterRef("creator_id"), journal_id
+    )
+
+
+def submission_access_filter(user, permission):
+    scope = get_user_scope_ids(
+        user, permission, include_contracts=False, expand_collections=False
+    )
+    company_ids = scope["company_list_ids"]
+    journal_ids = get_journal_ids_for_permission(user, f"upload.{ACCESS_PACKAGES}")
+
+    access = Q(creator=user)
+    if company_ids:
+        access |= Q(Exists(contracts_shared_with_depositor(company_ids)))
+    if journal_ids:
+        access |= package_journal_filter(journal_ids)
+    return access
 
 
 def get_scoped_package_queryset(user, permission=None):
     Package = apps.get_model("upload", "Package")
 
     return scope_package_queryset(Package.objects.all(), user, permission=permission)
+
+
+def get_archivable_packages(user):
+    """
+    Retorna os pacotes inesperados que o usuário pode arquivar.
+    """
+    package_model = apps.get_model("upload", "Package")
+    packages = package_model.objects.filter(status=choices.PACKAGE_STATUS_UNEXPECTED)
+    if not user or not user.has_perm("upload.change_package"):
+        return packages.none()
+
+    editable_ids = get_scoped_package_queryset(user, "change_package").values("pk")
+
+    return packages.filter(Q(creator=user) | Q(pk__in=editable_ids))
 
 
 def xml_review_findings(package_id):
@@ -175,18 +209,12 @@ def correction_assignee_queryset(package):
     if not creator or not journal_id:
         return User.objects.none()
 
-    creator_scope = get_user_membership_ids(creator)
-    company_ids = (
-        active_contract_queryset()
-        .filter(
-            journal_id=journal_id,
-            company_id__in=creator_scope["company_list_ids"],
-        )
-        .values_list("company_id", flat=True)
+    creator_scope = get_user_scope_ids(creator)
+    company_ids = get_company_ids_under_contracts([journal_id]).filter(
+        company_id__in=creator_scope["company_list_ids"]
     )
-    colleague_ids = CompanyTeamMember.objects.filter(
-        company_id__in=company_ids,
-        is_active_member=True,
+    colleague_ids = get_active_memberships(
+        "team.CompanyMembership", company_id__in=company_ids
     ).values_list("user_id", flat=True)
     candidates = Q(pk__in=colleague_ids)
     if journal_id in creator_scope["journal_list_ids"]:
@@ -196,24 +224,23 @@ def correction_assignee_queryset(package):
 
 
 def review_assignee_queryset(package):
-    from_scope = correction_assignee_queryset(package)
     User = get_user_model()
     journal = package.effective_journal
     if not journal:
         return User.objects.none()
 
-    collection_ids = journal.journal_collections.values_list("collection_id", flat=True)
-    collection_users = CollectionTeamMember.objects.filter(
-        collection_id__in=collection_ids,
-        is_active_member=True,
+    correction_candidates = correction_assignee_queryset(package)
+    collection_users = get_active_collection_memberships_for_journal(
+        journal
     ).values_list("user_id", flat=True)
-    journal_users = JournalTeamMember.objects.filter(
-        journal=journal,
-        is_active_member=True,
+    journal_users = get_active_memberships(
+        "team.JournalMembership", journal=journal
     ).values_list("user_id", flat=True)
 
     return User.objects.filter(
-        Q(pk__in=collection_users) | Q(pk__in=journal_users) | Q(pk__in=from_scope),
+        Q(pk__in=collection_users)
+        | Q(pk__in=journal_users)
+        | Q(pk__in=correction_candidates),
         is_active=True,
     ).distinct()
 

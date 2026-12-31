@@ -6,20 +6,10 @@ from wagtail.admin.ui.tables import TitleColumn
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
-from core.admin_menu import SectionedSnippetViewSetGroup
-from core.users.permission_policies import (
-    TeamScopedCopyView,
-    TeamScopedDeleteView,
-    TeamScopedEditView,
-    TeamScopedHistoryView,
-    TeamScopedInspectView,
-    TeamScopedRevisionsCompareView,
-    TeamScopedRevisionsUnscheduleView,
-    TeamScopedUnpublishView,
-    TeamScopedUsageView,
-)
+from core.admin_menu import SectionedSnippetViewSetGroup, SectionMenu
+from core.users.permission_policies import ScopedSnippetViewsMixin
 from core.views import CommonControlFieldViewSet
-from team.models import TeamRole
+from team.policies.collection import get_collection_ids_for_permission
 from upload.bulk_actions.republish import (
     RepublishPublicBulkAction,
     RepublishQABulkAction,
@@ -46,15 +36,12 @@ from upload.models import (
     XMLInfoReport,
     choices,
 )
-from upload.permission_policies import (
-    UploadModelPermissionPolicy,
-    ValidationRulePermissionPolicy,
-)
-from upload.permissions import ACCESS_PACKAGES
+from upload.permission_policies import UploadModelPermissionPolicy
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
 from upload.querysets import (
     documents_for_queue,
     get_scoped_package_queryset,
+    packages_for_submissions,
     scope_package_queryset,
     with_document_work_status,
 )
@@ -82,18 +69,9 @@ hooks.register("register_bulk_action", RepublishQABulkAction)
 hooks.register("register_bulk_action", RepublishPublicBulkAction)
 
 
-class BaseUploadViewSet(CommonControlFieldViewSet):
+class BaseUploadViewSet(ScopedSnippetViewsMixin, CommonControlFieldViewSet):
     denied_permission_actions = ()
     package_scope_field = None
-    edit_view_class = TeamScopedEditView
-    delete_view_class = TeamScopedDeleteView
-    inspect_view_class = TeamScopedInspectView
-    copy_view_class = TeamScopedCopyView
-    history_view_class = TeamScopedHistoryView
-    revisions_compare_view_class = TeamScopedRevisionsCompareView
-    revisions_unschedule_view_class = TeamScopedRevisionsUnscheduleView
-    usage_view_class = TeamScopedUsageView
-    unpublish_view_class = TeamScopedUnpublishView
 
     @property
     def permission_policy(self):
@@ -117,11 +95,6 @@ class BaseUploadViewSet(CommonControlFieldViewSet):
             )
 
         return queryset
-
-    def get_common_view_kwargs(self, **kwargs):
-        view_kwargs = super().get_common_view_kwargs(**kwargs)
-        view_kwargs["viewset"] = self
-        return view_kwargs
 
     def get_url_name(self, view_name):
         if self.model in (QAPackage, ReadyToPublishPackage) and view_name in (
@@ -187,13 +160,10 @@ class PackageZipViewSet(BaseUploadViewSet):
             return super().get_queryset(request)
 
         qs = super().get_queryset(request)
-        if request.user.has_perm(f"upload.{ACCESS_PACKAGES}"):
-            package_scope = get_scoped_package_queryset(request.user)
-            return qs.filter(
-                Q(creator=request.user) | Q(packages__in=package_scope)
-            ).distinct()
-
-        return qs.filter(creator=request.user)
+        return qs.filter(
+            Q(creator=request.user)
+            | Q(packages__in=packages_for_submissions(request.user))
+        ).distinct()
 
 
 class PackageViewSet(BaseUploadViewSet):
@@ -479,20 +449,18 @@ class UploadValidatorViewSet(BaseUploadViewSet):
         "collection__name",
     )
 
-    @property
-    def permission_policy(self):
-        return ValidationRulePermissionPolicy(self.model)
+    inspect_view_enabled = True
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
         if request.user.is_superuser:
             return queryset
-
+        action = self.get_permission_action(request)
         return queryset.filter(
-            collection__collectionteammember__user=request.user,
-            collection__collectionteammember__role=TeamRole.MANAGER,
-            collection__collectionteammember__is_active_member=True,
-        ).distinct()
+            collection_id__in=get_collection_ids_for_permission(
+                request.user, f"upload.{action}_uploadvalidator"
+            )
+        )
 
 
 class UploadTrackingViewSetGroup(SnippetViewSetGroup):
@@ -530,7 +498,21 @@ class UploadSettingsViewSetGroup(SnippetViewSetGroup):
     items = [UploadValidatorViewSet]
 
 
+class UploadMenu(SectionMenu):
+    def menu_items_for_request(self, request):
+        items = super().menu_items_for_request(request)
+        if request.user.is_superuser:
+            return items
+
+        technical_sections = {
+            ValidationReportsViewSetGroup.menu_name,
+            ValidationResultsViewSetGroup.menu_name,
+        }
+        return [item for item in items if item.name not in technical_sections]
+
+
 class UploadViewSetGroup(SectionedSnippetViewSetGroup):
+    menu_class = UploadMenu
     menu_icon = "upload"
     menu_label = "Upload"
     menu_name = "upload"

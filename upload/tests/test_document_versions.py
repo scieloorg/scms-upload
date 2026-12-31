@@ -84,6 +84,26 @@ def test_accepted_versions_keep_the_first_submission_as_their_root(report_scope)
     assert not third.has_newer_accepted_attempt()
 
 
+def test_worker_does_not_restore_an_archived_version(report_scope):
+    previous = report_scope.package_1
+    current = Package.objects.create(creator=previous.creator)
+    current.accept_document_version(previous.pk)
+
+    previous.finish_reception()
+    previous.update_publication_stage("QA", completed=True)
+    publish_to_opac = Mock()
+    previous.publish(previous.creator, publish_to_opac, api_data={})
+    previous.status = choices.PACKAGE_STATUS_PREVIEW
+    previous.save(update_fields=["status"])
+    previous.refresh_from_db()
+
+    publish_to_opac.assert_not_called()
+    assert previous.status == choices.PACKAGE_STATUS_ARCHIVED
+    assert not Package.active_document_attempts(
+        Package.objects.filter(pk=previous.pk)
+    ).exists()
+
+
 @pytest.mark.django_db
 def test_failed_version_link_preserves_the_previous_submission(
     report_scope, monkeypatch

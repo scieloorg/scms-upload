@@ -2,145 +2,31 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.panels import FieldPanel
 from wagtailautocomplete.edit_handlers import AutocompletePanel
 
 from collection.models import Collection
 from core.models import CommonControlField, VisualIdentityMixin
-from journal.models import JournalCollection
+from team.permissions import (
+    COLLECTION_SCOPE,
+    COMPANY_SCOPE,
+    JOURNAL_SCOPE,
+    MANAGE_TEAMS,
+)
 
 User = get_user_model()
 
 
-class TeamRole(models.TextChoices):
-    MANAGER = "manager", _("Manager")
-    MEMBER = "member", _("Member")
-
-
-def active_contract_queryset(queryset=None, today=None):
-    if queryset is None:
-        queryset = JournalCompanyContract.objects.all()
-    today = today or timezone.localdate()
-    return queryset.filter(is_active=True).filter(
-        Q(start_date__isnull=True) | Q(start_date__lte=today),
-        Q(end_date__isnull=True) | Q(end_date__gte=today),
-    )
-
-
-def get_user_membership_ids(user):
-    result = {
-        "collection_list_ids": set(),
-        "journal_list_ids": set(),
-        "company_list_ids": set(),
-    }
-
-    if not user or not getattr(user, "is_authenticated", False):
-        return {key: [] for key in result}
-
-    collection_ids = set(
-        CollectionTeamMember.objects.filter(
-            user=user,
-            is_active_member=True,
-            collection__isnull=False,
-        ).values_list("collection", flat=True)
-    )
-
-    if collection_ids:
-        result["collection_list_ids"] = collection_ids
-        result["journal_list_ids"].update(
-            JournalCollection.objects.filter(collection__in=collection_ids).values_list(
-                "journal", flat=True
-            )
-        )
-
-    journal_ids = set(
-        JournalTeamMember.objects.filter(
-            user=user,
-            is_active_member=True,
-        ).values_list("journal", flat=True)
-    )
-
-    if journal_ids:
-        result["journal_list_ids"].update(journal_ids)
-
-    company_ids = set(
-        CompanyTeamMember.objects.filter(
-            user=user,
-            is_active_member=True,
-        ).values_list("company", flat=True)
-    )
-
-    if company_ids:
-        result["company_list_ids"] = company_ids
-        contracts = active_contract_queryset(
-            JournalCompanyContract.objects.filter(company__in=company_ids)
-        )
-        result["journal_list_ids"].update(contracts.values_list("journal", flat=True))
-
-    return {k: list(v) for k, v in result.items()}
-
-
-class TeamMember(CommonControlField):
-    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
-    is_active_member = models.BooleanField(default=True)
-
-    panels = [
-        FieldPanel("user"),
-        FieldPanel("is_active_member"),
-    ]
+class Membership(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    is_active = models.BooleanField(default=True)
 
     class Meta:
         abstract = True
-        verbose_name = _("Team")
-        verbose_name_plural = _("Teams")
-        indexes = [
-            models.Index(
-                fields=[
-                    "is_active_member",
-                ]
-            ),
-        ]
-
-
-class CollectionTeamMember(TeamMember):
-    collection = models.ForeignKey(
-        Collection, null=True, blank=True, on_delete=models.SET_NULL
-    )
-    role = models.CharField(
-        _("Role"), max_length=20, choices=TeamRole.choices, default=TeamRole.MEMBER
-    )
-
-    panels = [
-        AutocompletePanel("collection"),
-        AutocompletePanel("user"),
-        FieldPanel("role"),
-        FieldPanel("is_active_member"),
-    ]
-
-    class Meta:
-        verbose_name = _("Team member")
-        verbose_name_plural = _("Team members")
-        unique_together = ("user", "collection")
-        indexes = [
-            models.Index(fields=["collection", "role"]),
-            models.Index(fields=["user", "is_active_member"]),
-        ]
-
-    @staticmethod
-    def autocomplete_custom_queryset_filter(text):
-        return CollectionTeamMember.objects.filter(
-            Q(user__username__icontains=text)
-            | Q(user__email__icontains=text)
-            | Q(user__name__icontains=text)
-        )
 
     def autocomplete_label(self):
-        return f"{self.user} - {self.collection} ({self.get_role_display()})"
-
-    def __str__(self):
-        return f"{self.user} - {self.collection} ({self.get_role_display()})"
+        return str(self)
 
 
 class Company(VisualIdentityMixin, CommonControlField):
@@ -157,6 +43,7 @@ class Company(VisualIdentityMixin, CommonControlField):
     is_active = models.BooleanField(_("Active"), default=True)
 
     class Meta:
+        permissions = [(MANAGE_TEAMS, _("Manage teams across the instance"))]
         verbose_name = _("Company")
         verbose_name_plural = _("Companies")
         indexes = [
@@ -185,93 +72,77 @@ class Company(VisualIdentityMixin, CommonControlField):
         return self.name
 
 
-class JournalTeamMember(TeamMember):
-    journal = models.ForeignKey(
-        "journal.Journal",
-        on_delete=models.CASCADE,
-        related_name="team_members",
-        verbose_name=_("Journal"),
-    )
-    role = models.CharField(
-        _("Role"), max_length=20, choices=TeamRole.choices, default=TeamRole.MEMBER
+class CollectionMembership(Membership):
+    institution_field = "collection"
+    collection = models.ForeignKey(
+        Collection, on_delete=models.CASCADE, related_name="memberships"
     )
 
+    panels = [
+        AutocompletePanel("collection"),
+        AutocompletePanel("user"),
+        FieldPanel("is_active"),
+    ]
+
     class Meta:
-        verbose_name = _("Journal Team Member")
-        verbose_name_plural = _("Journal Team Members")
-        unique_together = ("user", "journal")
-        indexes = [
-            models.Index(fields=["journal", "role"]),
-            models.Index(fields=["user", "is_active_member"]),
+        verbose_name = _("Collection Team Member")
+        unique_together = ("user", "collection")
+        permissions = [
+            (COLLECTION_SCOPE, _("Use permissions within the collection team scope"))
         ]
+
+    def __str__(self):
+        return f"{self.user} - {self.collection}"
+
+
+class JournalMembership(Membership):
+    institution_field = "journal"
+    journal = models.ForeignKey(
+        "journal.Journal", on_delete=models.CASCADE, related_name="memberships"
+    )
 
     panels = [
         AutocompletePanel("journal"),
         AutocompletePanel("user"),
-        FieldPanel("role"),
-        FieldPanel("is_active_member"),
+        FieldPanel("is_active"),
     ]
 
-    def __str__(self):
-        return f"{self.user} - {self.journal} ({self.get_role_display()})"
-
-    @staticmethod
-    def autocomplete_custom_queryset_filter(text):
-        return JournalTeamMember.objects.filter(
-            Q(user__username__icontains=text)
-            | Q(user__email__icontains=text)
-            | Q(user__name__icontains=text)
-            | Q(journal__title__icontains=text)
-        )
-
-    def autocomplete_label(self):
-        return f"{self.user} - {self.journal} ({self.get_role_display()})"
-
-
-class CompanyTeamMember(TeamMember):
-    company = models.ForeignKey(
-        Company,
-        on_delete=models.CASCADE,
-        related_name="team_members",
-        verbose_name=_("Company"),
-    )
-    role = models.CharField(
-        _("Role"), max_length=20, choices=TeamRole.choices, default=TeamRole.MEMBER
-    )
-
     class Meta:
-        verbose_name = _("Company Team Member")
-        verbose_name_plural = _("Company Team Members")
-        unique_together = ("user", "company")
-        indexes = [
-            models.Index(fields=["company", "role"]),
-            models.Index(fields=["user", "is_active_member"]),
+        verbose_name = _("Journal Team Member")
+        unique_together = ("user", "journal")
+        permissions = [
+            (JOURNAL_SCOPE, _("Use permissions within the journal team scope"))
         ]
+
+    def __str__(self):
+        return f"{self.user} - {self.journal}"
+
+
+class CompanyMembership(Membership):
+    institution_field = "company"
+    company = models.ForeignKey(
+        Company, on_delete=models.CASCADE, related_name="memberships"
+    )
 
     panels = [
         AutocompletePanel("company"),
         AutocompletePanel("user"),
-        FieldPanel("role"),
-        FieldPanel("is_active_member"),
+        FieldPanel("is_active"),
     ]
 
+    class Meta:
+        verbose_name = _("Company Team Member")
+        unique_together = ("user", "company")
+        permissions = [
+            (COMPANY_SCOPE, _("Use permissions within the company team scope"))
+        ]
+
     def __str__(self):
-        return f"{self.user} - {self.company} ({self.get_role_display()})"
-
-    @staticmethod
-    def autocomplete_custom_queryset_filter(text):
-        return CompanyTeamMember.objects.filter(
-            Q(user__username__icontains=text)
-            | Q(user__email__icontains=text)
-            | Q(user__name__icontains=text)
-            | Q(company__name__icontains=text)
-        )
-
-    def autocomplete_label(self):
-        return f"{self.user} - {self.company} ({self.get_role_display()})"
+        return f"{self.user} - {self.company}"
 
 
 class JournalCompanyContract(CommonControlField):
+    institution_field = "journal"
     journal = models.ForeignKey(
         "journal.Journal",
         on_delete=models.CASCADE,

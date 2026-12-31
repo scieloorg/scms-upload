@@ -24,13 +24,12 @@ class RelatedItemForm(CoreAdminModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        if not self.for_user or not self.for_user.is_superuser:
-            for field_name in ("source_article", "target_article"):
-                self.fields[field_name].queryset = scope_by_membership(
-                    self.for_user,
-                    self.fields[field_name].queryset,
-                    journal_field="journal",
-                )
+        for field_name in ("source_article", "target_article"):
+            self.fields[field_name].queryset = scope_by_membership(
+                self.for_user,
+                self.fields[field_name].queryset,
+                journal_field="journal",
+            )
 
 
 class RequestArticleChangeForm(CoreAdminModelForm):
@@ -38,12 +37,11 @@ class RequestArticleChangeForm(CoreAdminModelForm):
         super().__init__(*args, **kwargs)
         self._existing_pk = self.instance.pk
 
-        if not self.for_user or not self.for_user.is_superuser:
-            self.fields["article"].queryset = scope_by_membership(
-                self.for_user,
-                self.fields["article"].queryset,
-                journal_field="journal",
-            )
+        self.fields["article"].queryset = scope_by_membership(
+            self.for_user,
+            self.fields["article"].queryset,
+            journal_field="journal",
+        )
 
         for name, field in self.fields.items():
             if self._existing_pk or name in ("status", "submission"):

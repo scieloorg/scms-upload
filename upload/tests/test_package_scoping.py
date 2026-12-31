@@ -2,7 +2,7 @@ import json
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import (
     ImproperlyConfigured,
@@ -12,20 +12,22 @@ from django.core.exceptions import (
 from django.http import Http404
 from django.test import TestCase
 from django.urls import reverse
+from wagtail.admin.widgets import Button
 from wagtail.snippets.views.snippets import SnippetViewSet
 
 from article.models import Article
 from collection.models import Collection
-from journal.models import JournalCollection
 from core.users.permission_policies import TeamScopedSnippetViewSetMixin
+from issue.models import Issue
+from journal.models import JournalCollection
 from team.models import (
-    CollectionTeamMember,
+    CollectionMembership,
     Company,
-    CompanyTeamMember,
+    CompanyMembership,
     JournalCompanyContract,
-    JournalTeamMember,
-    TeamRole,
+    JournalMembership,
 )
+from upload.admin_buttons import get_package_action_buttons
 from upload.authorization import user_can_act_on_package
 from upload.bulk_actions.republish import RepublishPublicBulkAction
 from upload.filters import DocumentFilterSet
@@ -40,7 +42,8 @@ from upload.models import (
 )
 from upload.permissions import PUBLISH_PACKAGE, REQUEST_CORRECTION
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
-from upload.querysets import get_scoped_package_queryset
+from upload.querysets import get_scoped_package_queryset, packages_for_submissions
+from upload.tasks import task_republish_articles
 from upload.tests.factories import populate_package_scope
 from upload.wagtail_hooks import (
     PackageViewSet,
@@ -172,7 +175,8 @@ class PackageScopingTest(TestCase):
             "wagtailsnippets_upload_package:inspect", args=[self.package_1.pk]
         )
         decisions_url = reverse(
-            "wagtailsnippets_upload_readytopublishpackage:edit", args=[self.package_1.pk]
+            "wagtailsnippets_upload_readytopublishpackage:edit",
+            args=[self.package_1.pk],
         )
         finish_url = (
             reverse("upload:finish_deposit") + f"?package_id={self.package_1.pk}"
@@ -232,8 +236,8 @@ class PackageScopingTest(TestCase):
         self.assertIn("queue=archived", selected[0]["url"])
 
     def test_inactive_membership_denies_native_upload_policy(self):
-        CollectionTeamMember.objects.filter(user=self.analyst_user).update(
-            is_active_member=False
+        CollectionMembership.objects.filter(user=self.analyst_user).update(
+            is_active=False
         )
 
         self.assertFalse(
@@ -275,6 +279,109 @@ class PackageScopingTest(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.package_1.status, choices.PACKAGE_STATUS_ARCHIVED)
+
+    def test_archive_respects_change_scope_and_allows_own_unidentified_package(self):
+        self.add_company_scope_outside_collection()
+        user = self.analyst_user
+        user.groups.add(Group.objects.get(name="Gestores de coleção"))
+        own = Package.objects.create(
+            creator=user, status=choices.PACKAGE_STATUS_UNEXPECTED
+        )
+        url = reverse("upload:archive_package")
+        self.client.force_login(user)
+
+        for package, allowed in (
+            (self.package_1, True),
+            (self.package_2, False),
+            (own, True),
+        ):
+            with self.subTest(package=package.pk):
+                package.status = choices.PACKAGE_STATUS_UNEXPECTED
+                package.save(update_fields=["status"])
+                self.assertIn(package, get_scoped_package_queryset(user))
+                data = {"package_id": package.pk}
+                button_urls = {
+                    button.url
+                    for button in get_package_action_buttons(user, package, Button)
+                }
+                self.assertEqual(
+                    f"{url}?package_id={package.pk}" in button_urls, allowed
+                )
+
+                self.assertEqual(
+                    self.client.get(url, data, follow=not allowed).status_code,
+                    200 if allowed else 404,
+                )
+                package.refresh_from_db()
+                self.assertEqual(package.status, choices.PACKAGE_STATUS_UNEXPECTED)
+                self.assertEqual(
+                    self.client.post(url, data, follow=not allowed).status_code,
+                    302 if allowed else 404,
+                )
+                package.refresh_from_db()
+                self.assertEqual(
+                    package.status,
+                    choices.PACKAGE_STATUS_ARCHIVED
+                    if allowed
+                    else choices.PACKAGE_STATUS_UNEXPECTED,
+                )
+
+    @patch("upload.tasks.task_publish_issue_articles.delay")
+    @patch("upload.tasks.task_upload_workflow_publish_article.delay")
+    def test_republication_worker_preserves_manual_selection_and_scheduled_issues(
+        self, publish, publish_issue
+    ):
+        user = self.analyst_user
+        issue = Issue.objects.create(journal=self.journal_1, creator=user)
+        selected = self.package_1
+        selected.issue = issue
+        selected.article = Article.objects.create(
+            journal=issue.journal, issue=issue, creator=user
+        )
+        selected.status = choices.PACKAGE_STATUS_PREVIEW
+        selected.save()
+        Package.objects.create(
+            journal=issue.journal,
+            issue=issue,
+            article=Article.objects.create(
+                journal=issue.journal, issue=issue, creator=user
+            ),
+            creator=user,
+            status=choices.PACKAGE_STATUS_PREVIEW,
+        )
+
+        for package_ids in ([], [selected.pk, self.package_2.pk]):
+            task_republish_articles.run(user_id=user.pk, package_ids=package_ids)
+        publish.assert_not_called()
+        publish_issue.assert_not_called()
+
+        task_republish_articles.run(
+            user_id=user.pk, package_ids=[selected.pk], website_kind="QA"
+        )
+        publish.assert_called_once_with(
+            user.pk,
+            user.username,
+            ["QA"],
+            upload_package_id=selected.pk,
+            collection_websites=selected.get_collection_websites(["QA"]),
+        )
+        publish_issue.assert_not_called()
+        publish.reset_mock()
+
+        CollectionMembership.objects.filter(user=user).update(is_active=False)
+        task_republish_articles.run(user_id=user.pk, package_ids=[selected.pk])
+        publish.assert_not_called()
+        publish_issue.assert_not_called()
+
+        task_republish_articles.run(username=self.superuser.username)
+        publish.assert_not_called()
+        publish_issue.assert_called_once_with(
+            issue_id=issue.pk,
+            username=self.superuser.username,
+            user_id=None,
+            timeout=None,
+            website_kind=None,
+        )
 
     @patch("upload.views.publication.task_republish_articles.delay")
     def test_republish_rejects_entire_selection_with_out_of_scope_package(self, delay):
@@ -482,10 +589,10 @@ class PackageScopingTest(TestCase):
         company = Company.objects.create(name="Beta XML", creator=self.superuser)
         colleague = User.objects.create_user(username="beta_depositor")
         for user in (self.analyst_user, colleague):
-            CompanyTeamMember.objects.create(
+            user.groups.add(Group.objects.get(name="Membros de empresa"))
+            CompanyMembership.objects.create(
                 user=user,
                 company=company,
-                creator=self.superuser,
             )
         JournalCompanyContract.objects.create(
             company=company,
@@ -499,7 +606,7 @@ class PackageScopingTest(TestCase):
 
         return colleague
 
-    def test_collection_visibility_does_not_extend_to_other_company_documents(self):
+    def test_combined_profiles_share_documents_but_not_other_company_submissions(self):
         self.add_company_scope_outside_collection()
         other_company_package = Package.objects.create(
             journal=self.journal_2,
@@ -511,7 +618,10 @@ class PackageScopingTest(TestCase):
 
         self.assertIn(self.package_1, scoped)
         self.assertIn(self.package_2, scoped)
-        self.assertNotIn(other_company_package, scoped)
+        self.assertIn(other_company_package, scoped)
+        self.assertNotIn(
+            other_company_package, packages_for_submissions(self.analyst_user)
+        )
 
     def test_mixed_roles_only_allow_decisions_in_the_analyst_scope(self):
         colleague = self.add_company_scope_outside_collection()
@@ -575,11 +685,10 @@ class PackageScopingTest(TestCase):
                     self.assertIn(field, form.errors)
 
     def test_publication_permission_does_not_follow_a_journal_membership(self):
-        JournalTeamMember.objects.create(
+        self.analyst_user.groups.add(Group.objects.get(name="Membros de periódico"))
+        JournalMembership.objects.create(
             user=self.analyst_user,
             journal=self.journal_2,
-            role=TeamRole.MEMBER,
-            creator=self.superuser,
         )
 
         self.assertIn(self.package_2, get_scoped_package_queryset(self.analyst_user))
@@ -680,13 +789,13 @@ class PackageScopingTest(TestCase):
 
     def test_correction_is_assigned_to_company_colleague_and_stays_active(self):
         colleague = User.objects.create_user(username="colleague")
-        CompanyTeamMember.objects.create(
+        colleague.groups.add(Group.objects.get(name="Membros de empresa"))
+        CompanyMembership.objects.create(
             user=colleague,
             company=self.company,
-            creator=self.superuser,
-            is_active_member=True,
+            is_active=True,
         )
-        self.package_1.analyst = CollectionTeamMember.objects.get(
+        self.package_1.analyst = CollectionMembership.objects.get(
             user=self.analyst_user
         )
         self.package_1.save()
@@ -761,13 +870,13 @@ class PackageScopingTest(TestCase):
         self.assertIn("correction_assignee", form.errors)
         self.assertIn("qa_comment", form.errors)
 
-    def test_company_review_does_not_expose_another_companys_documents(self):
+    def test_companies_share_documents_but_not_correction_assignees(self):
         other_company = Company.objects.create(name="Other", creator=self.superuser)
-        CompanyTeamMember.objects.create(
+        self.unrelated_user.groups.add(Group.objects.get(name="Membros de empresa"))
+        CompanyMembership.objects.create(
             company=other_company,
             user=self.unrelated_user,
-            is_active_member=True,
-            creator=self.superuser,
+            is_active=True,
         )
         JournalCompanyContract.objects.create(
             company=other_company,
@@ -778,7 +887,8 @@ class PackageScopingTest(TestCase):
         self.package_2.journal = self.journal_1
         self.package_2.save()
 
-        self.assertNotIn(self.package_2, get_scoped_package_queryset(self.company_user))
+        self.assertIn(self.package_2, get_scoped_package_queryset(self.company_user))
+        self.assertNotIn(self.package_2, packages_for_submissions(self.company_user))
         form = self.correction_form(self.company_user, self.unrelated_user)
 
         self.assertFalse(form.is_valid())
@@ -849,11 +959,11 @@ class PackageScopingTest(TestCase):
 
     def test_review_can_be_delegated_to_journal_member_without_publication_right(self):
         reviewer = User.objects.create_user(username="journal_reviewer", is_staff=True)
-        JournalTeamMember.objects.create(
+        reviewer.groups.add(Group.objects.get(name="Membros de periódico"))
+        JournalMembership.objects.create(
             user=reviewer,
             journal=self.journal_1,
-            creator=self.superuser,
-            is_active_member=True,
+            is_active=True,
         )
 
         self.package_1.status = choices.PACKAGE_STATUS_VALIDATED_WITH_ERRORS

@@ -1,45 +1,55 @@
 from wagtail.admin.forms import WagtailAdminModelForm
 
-from team.models import (
-    CollectionTeamMember,
-    CompanyTeamMember,
-    JournalTeamMember,
-    TeamRole,
+from team.permissions import has_global_team_management_permission
+from team.policies.company import get_selectable_companies
+from team.policies.membership import (
+    get_membership_institution_ids,
+    get_membership_user_choices,
 )
+from team.policies.scopes import get_team_management_scope_ids
 
 
-class ManagedRelationAdminForm(WagtailAdminModelForm):
-    membership_model = None
-    relation_field = None
+class MembershipForm(WagtailAdminModelForm):
+    """
+    Aplica as opções autorizadas pela policy de vínculos de equipe.
+    """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.for_user and not self.for_user.is_superuser:
-            relation_ids = self.membership_model.objects.filter(
-                user=self.for_user,
-                role=TeamRole.MANAGER,
-                is_active_member=True,
-                **{f"{self.relation_field}__isnull": False},
-            ).values_list(self.relation_field, flat=True)
-            field = self.fields[self.relation_field]
-            field.queryset = field.queryset.filter(pk__in=relation_ids)
+        if has_global_team_management_permission(self.for_user):
+            return
+
+        institution = self.instance.institution_field
+        action = "change" if self.instance.pk else "add"
+        scope = get_team_management_scope_ids(self.for_user, self._meta.model, action)
+
+        institution_field = self.fields[institution]
+        institution_ids = get_membership_institution_ids(scope, institution)
+        institution_field.queryset = institution_field.queryset.filter(
+            pk__in=institution_ids
+        )
+
+        user_field = self.fields["user"]
+        user_field.queryset = get_membership_user_choices(
+            self.for_user, user_field.queryset
+        )
 
 
-class CollectionTeamMemberAdminForm(ManagedRelationAdminForm):
-    membership_model = CollectionTeamMember
-    relation_field = "collection"
+class JournalCompanyContractForm(WagtailAdminModelForm):
+    """
+    Aplica as opções autorizadas pela policy de contratos.
+    """
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if has_global_team_management_permission(self.for_user):
+            return
 
-class JournalTeamMemberAdminForm(ManagedRelationAdminForm):
-    membership_model = JournalTeamMember
-    relation_field = "journal"
+        action = "change" if self.instance.pk else "add"
+        scope = get_team_management_scope_ids(self.for_user, self._meta.model, action)
 
+        journal = self.fields["journal"]
+        journal.queryset = journal.queryset.filter(pk__in=scope["journal_list_ids"])
 
-class CompanyTeamMemberAdminForm(ManagedRelationAdminForm):
-    membership_model = CompanyTeamMember
-    relation_field = "company"
-
-
-class JournalCompanyContractAdminForm(ManagedRelationAdminForm):
-    membership_model = JournalTeamMember
-    relation_field = "journal"
+        company = self.fields["company"]
+        company.queryset = get_selectable_companies(self.for_user, company.queryset)
