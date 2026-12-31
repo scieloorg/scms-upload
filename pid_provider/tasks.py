@@ -7,9 +7,12 @@ from article.models import ArticleSource
 from collection.models import Collection
 from config import celery_app
 from core.utils.harvesters import OPACHarvester
-from pid_provider.models import CollectionPidV2
+from pid_provider.core_elimination import CoreElimination
+from pid_provider.models import CollectionPidV2, PidV3Elimination
 from pid_provider.provider import PidProvider
+from pid_provider.record_elimination import eliminate_record, unpublish_articles
 from proc.models import ArticleProc
+from tracker.execution import start_resumable, task_options
 from tracker.models import UnexpectedEvent
 
 User = get_user_model()
@@ -461,3 +464,91 @@ def task_process_article_source(
                 "force_update": force_update,
             },
         )
+
+
+@celery_app.task(**task_options())
+def task_eliminate_pid_provider_xml(
+    self,
+    user_id=None,
+    username=None,
+    pid_provider_xml_ids=None,
+    checkpoint=None,
+    parent_execution_id=None,
+):
+    """
+    Elimina registros de PID escolhidos na listagem do admin, com tudo o que
+    está ligado a eles, e despublica os artigos (ver
+    pid_provider.record_elimination).
+
+    1. Elimina cada registro em uma transação própria: o erro em um não impede
+       os demais.
+    2. Agenda o envio ao Core do comando que elimina os PIDs v3
+       (task_send_pid_v3_eliminations_to_core).
+    3. Sincroniza, uma vez, cada fascículo dos artigos eliminados nos sites
+       habilitados, que excluem os artigos.
+
+    Retomável (ver tracker.execution.resumable): o checkpoint guarda os
+    registros a eliminar (``pending``) e os fascículos a sincronizar
+    (``issue_proc_ids``).
+    """
+    task_exec, resumption = start_resumable(
+        self, locals(), item=f"{len(pid_provider_xml_ids or [])} records"
+    )
+    user = _get_user(self.request, username=username, user_id=user_id)
+    with resumption.running():
+        # dict.fromkeys: ids sem repetição, na mesma ordem
+        ids = resumption.pending(dict.fromkeys, pid_provider_xml_ids or [])
+        for record_id in resumption.each("pending", ids):
+            with task_exec.recording_errors(item=f"pid_provider_xml_id={record_id}"):
+                eliminate_record(record_id, user, task_exec, resumption)
+                task_exec.total_processed += 1
+        if PidV3Elimination.get_ids_to_send().exists():
+            task_send_pid_v3_eliminations_to_core.delay(
+                user_id=user_id, username=username
+            )
+
+        if not resumption.stopped:
+            for issue_proc_id in resumption.each("issue_proc_ids"):
+                with task_exec.recording_errors(item=f"issue_proc_id={issue_proc_id}"):
+                    unpublish_articles(issue_proc_id, task_exec)
+        resumption.finish()
+
+
+@celery_app.task(**task_options())
+def task_send_pid_v3_eliminations_to_core(
+    self,
+    user_id=None,
+    username=None,
+    checkpoint=None,
+    parent_execution_id=None,
+):
+    """
+    Envia ao Core o comando que elimina cada PID v3 já eliminado no Upload e
+    ainda não confirmado por ele, inclusive os que falharam em execuções
+    anteriores (ver pid_provider.core_elimination).
+
+    É agendada por task_eliminate_pid_provider_xml e pode ser executada em
+    "Executar tarefas". Retomável: a situação de cada comando fica em
+    PidV3Elimination.
+    """
+    task_exec, resumption = start_resumable(self, locals(), item="Core")
+    with resumption.running():
+        ids = resumption.pending(PidV3Elimination.get_ids_to_send)
+        core = CoreElimination()
+        if ids and not core.enabled:
+            task_exec.add_event(
+                {"operation": "Core is not configured", "total_to_send": len(ids)}
+            )
+            ids = []
+        for elimination_id in resumption.each("pending", ids):
+            with task_exec.recording_errors(
+                item=f"pid_v3_elimination_id={elimination_id}"
+            ):
+                elimination = core.send(elimination_id)
+                task_exec.total_processed += 1
+                task_exec.add_event(
+                    {"operation": "Sent to Core", **elimination.core_response}
+                )
+            if core.unavailable:
+                break
+        resumption.finish()

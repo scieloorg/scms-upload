@@ -1,20 +1,48 @@
+from urllib.parse import urlencode
+
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
+from wagtail import hooks
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSetGroup
 
 from core.users.permission_policies import (
     SuperuserOnlySnippetViewSetMixin,
+    SuperuserReadOnlyPermissionPolicy,
+    TeamScopedDeleteView,
     TeamScopedSnippetViewSetMixin,
 )
 from core.views import CommonControlFieldViewSet
+from pid_provider.bulk_actions.eliminate import EliminateBulkAction
+from pid_provider.elimination_limits import MAX_RECORDS
+from pid_provider.filtersets import PidProviderXMLFilterSet
 from pid_provider.models import (
     FixPidV2,
     OtherPid,
     PidProviderConfig,
     PidProviderXML,
     PidProviderXMLRegistration,
+    PidV3Elimination,
     XMLVersion,
 )
+from pid_provider.views import PidProviderXMLIndexView
+
+
+class PidProviderXMLDeleteView(TeamScopedDeleteView):
+    """
+    Leva à confirmação da eliminação em lote, com um só registro: a exclusão
+    padrão manteria o artigo e o pacote, sem o registro, e o artigo no site.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        url = reverse(
+            "wagtail_bulk_action",
+            args=["pid_provider", "pidproviderxml", EliminateBulkAction.action_type],
+        )
+        params = {"id": self.object.pk, "next": reverse(self.index_url_name)}
+        return redirect(f"{url}?{urlencode(params)}")
 
 
 class PidProviderXMLViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
@@ -23,7 +51,11 @@ class PidProviderXMLViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldVie
     menu_label = _("PID records")
     menu_icon = "folder"
     add_to_settings_menu = False
-    list_per_page = 20
+    # tamanho do lote que pode ser selecionado para a eliminação
+    list_per_page = MAX_RECORDS
+    index_view_class = PidProviderXMLIndexView
+    delete_view_class = PidProviderXMLDeleteView
+    filterset_class = PidProviderXMLFilterSet
 
     # Configuração de listagem
     list_display = [
@@ -36,13 +68,6 @@ class PidProviderXMLViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldVie
         "other_pid_count",
         "updated",
     ]
-    list_filter = {
-        "proc_status": ["exact"],
-        "collections": ["exact"],
-        "pub_year": ["exact", "gte", "lte"],
-        "other_pid_count": ["exact", "gte", "lte"],
-        "registered_in_core": ["exact"],
-    }
     search_fields = (
         "pkg_name",
         "v3",
@@ -67,6 +92,10 @@ class PidProviderXMLViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldVie
         "registered_in_core",
     ]
     export_filename = "pid_provider_xmls"
+
+    def get_queryset(self, request):
+        # coluna collection_list: evita uma consulta por linha
+        return super().get_queryset(request).prefetch_related("collections")
 
 
 class OtherPidViewSet(TeamScopedSnippetViewSetMixin, CommonControlFieldViewSet):
@@ -223,6 +252,44 @@ class PidProviderXMLRegistrationViewSet(TeamScopedSnippetViewSetMixin, CommonCon
         return queryset.select_related("pid_provider_xml")
 
 
+class PidV3EliminationViewSet(
+    SuperuserOnlySnippetViewSetMixin, CommonControlFieldViewSet
+):
+    """Auditoria: somente consulta."""
+
+    model = PidV3Elimination
+    icon = "bin"
+    menu_label = _("PID v3 eliminations")
+    menu_name = "pid_v3_elimination"
+    ordering = ["-created"]
+    list_per_page = 50
+    inspect_view_enabled = True
+    list_display = [
+        "pid_v3",
+        "pid_v2",
+        "pkg_name",
+        "core_status",
+        "creator",
+        "created",
+    ]
+    list_filter = {"core_status": ["exact"], "created": ["gte", "lte"]}
+    search_fields = ("pid_v3", "pid_v2", "pkg_name")
+    inspect_view_fields = [*list_display, "updated", "core_response", "detail"]
+    list_export = inspect_view_fields
+    export_filename = "pid_v3_eliminations"
+
+    @property
+    def permission_policy(self):
+        return SuperuserReadOnlyPermissionPolicy(self.model)
+
+
+@hooks.register("before_delete_snippet")
+def keep_pid_v3_eliminations(request, instances):
+    """A exclusão em lote do Wagtail não consulta a permission_policy."""
+    if any(isinstance(instance, PidV3Elimination) for instance in instances):
+        raise PermissionDenied
+
+
 # Grupo de ViewSets
 class PidProviderViewSetGroup(SnippetViewSetGroup):
     menu_label = _("Pid Provider")
@@ -234,9 +301,12 @@ class PidProviderViewSetGroup(SnippetViewSetGroup):
         XMLVersionViewSet,
         FixPidV2ViewSet,
         PidProviderXMLRegistrationViewSet,
+        PidV3EliminationViewSet,
         PidProviderConfigViewSet,
     )
 
 
 # Registrar o grupo de snippets
 register_snippet(PidProviderViewSetGroup)
+# order=1: depois da exclusão em lote padrão do Wagtail, para substituí-la
+hooks.register("register_bulk_action", EliminateBulkAction, order=1)

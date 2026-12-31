@@ -63,6 +63,16 @@ class SuperuserOnlyModelPermissionPolicy(ModelPermissionPolicy):
         )
 
 
+class SuperuserReadOnlyPermissionPolicy(SuperuserOnlyModelPermissionPolicy):
+    """Registros que só podem ser consultados, como os de auditoria."""
+
+    def user_has_permission(self, user, action):
+        return action == "view" and super().user_has_permission(user, action)
+
+    def user_has_any_permission(self, user, actions):
+        return any(self.user_has_permission(user, action) for action in actions)
+
+
 class TeamScopedViewBase:
     viewset = None
 

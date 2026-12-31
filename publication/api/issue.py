@@ -6,6 +6,9 @@ from publication.api.publication import PublicationAPI
 from publication.utils.issue import build_issue
 
 
+class IssueSyncError(Exception): ...
+
+
 def publish_issue(issue_proc, api_data):
     issue = issue_proc.issue
     issue_id = issue_proc.pid
@@ -58,6 +61,28 @@ def sync_issue(issue_proc, api_data):
         )
         response["issue_sync_error"] = str(e)
     return response
+
+
+def sync_issue_on_website(issue_proc, website):
+    """
+    ``sync_issue`` em um site (``WebSiteConfiguration``), que exclui do site
+    os artigos que não estão mais no fascículo. Levanta ``IssueSyncError`` se
+    o site não confirma a sincronização, pois ``sync_issue`` não avisa a falha.
+
+    Retorna os pids v3 dos artigos excluídos do site.
+    """
+    response = sync_issue(issue_proc, website.get_data(content_type="issue"))
+    result = response.get("issue_sync") or {}
+    if result.get("result") != "OK":
+        reason = (
+            response.get("issue_sync_error")
+            or result.get("error")
+            or "the website has no URL to publish issues or did not confirm"
+        )
+        raise IssueSyncError(
+            f"Unable to sync issue {issue_proc} on {website}: {reason}"
+        )
+    return result.get("removed_articles") or []
 
 
 class IssuePayload:

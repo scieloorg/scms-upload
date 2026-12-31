@@ -1,0 +1,5 @@
+{% load i18n %}
+<td>
+    {% if instance.readable_data.article_titles %}{{ instance.readable_data.article_titles|join:" / "|truncatechars:150 }}{% else %}<em>{% trans "No title" %}</em>{% endif %}<br>
+    {% if instance.readable_data.surnames %}{{ instance.readable_data.surnames|join:", "|truncatechars:100 }}{% else %}<em>{% trans "No authors" %}</em>{% endif %}
+</td>
