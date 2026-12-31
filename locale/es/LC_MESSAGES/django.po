@@ -5955,3 +5955,194 @@ msgstr "Progreso"
 #: tracker/choices.py tracker/models.py proc/templates/proc/parent_tasks/index.html
 msgid "continuation %(number)s"
 msgstr "continuación %(number)s"
+
+#: pid_provider/filtersets.py
+msgid "Part of the package name"
+msgstr "Parte del nombre del paquete"
+
+#: pid_provider/filtersets.py
+msgid "Part of the PID v2"
+msgstr "Parte del PID v2"
+
+#: pid_provider/bulk_actions/eliminate.py
+msgid "Eliminate"
+msgstr "Eliminar"
+
+#: pid_provider/bulk_actions/eliminate.py
+msgid "Eliminate selected PID records and unpublish their articles"
+msgstr "Eliminar los registros de PID seleccionados y despublicar los artículos"
+
+#: pid_provider/bulk_actions/eliminate.py
+msgid "I have checked the records above and I want to eliminate them permanently"
+msgstr "He revisado los registros de arriba y quiero eliminarlos definitivamente"
+
+#: pid_provider/bulk_actions/eliminate.py
+msgid "Please check this box to confirm the elimination."
+msgstr "Marque esta opción para confirmar la eliminación."
+
+#: pid_provider/bulk_actions/eliminate.py
+#, python-format
+msgid "The elimination of %(count)d PID record was scheduled. Follow its progress in the Event Tracker."
+msgid_plural "The elimination of %(count)d PID records was scheduled. Follow its progress in the Event Tracker."
+msgstr[0] "Se programó la eliminación de %(count)d registro de PID. Siga el progreso en el Rastreador de eventos."
+msgstr[1] "Se programó la eliminación de %(count)d registros de PID. Siga el progreso en el Rastreador de eventos."
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+msgid "Eliminate PID records"
+msgstr "Eliminar registros de PID"
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+msgid "“Select all” ignores the search and the filters, so it would eliminate records that you did not choose. Please go back and select the records on each page of the list."
+msgstr "“Seleccionar todos” ignora la búsqueda y los filtros y eliminaría registros que usted no eligió. Vuelva y seleccione los registros en cada página de la lista."
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+msgid "The elimination cannot be undone. Everything linked to these records will also be eliminated: articles, SPS packages, migration processes, XML versions and alternative PIDs."
+msgstr "La eliminación no se puede deshacer. Todo lo que está vinculado a estos registros también se eliminará: artículos, paquetes SPS, procesos de migración, versiones del XML y PID alternativos."
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+msgid "The articles will be removed from the website when their issues are synchronized. The synchronization also removes from the website any other article of these issues that is not registered here."
+msgstr "Los artículos se retirarán del sitio cuando se sincronicen los fascículos. La sincronización también retira del sitio cualquier otro artículo de esos fascículos que no esté registrado aquí."
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+msgid "The PIDs v3 and everything linked to them will also be eliminated from Core."
+msgstr "Los PID v3 y todo lo que está vinculado a ellos también se eliminarán del Core."
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+#, python-format
+msgid "For safety, each elimination accepts records of only one journal, from up to %(max_issues)s issues and up to %(max_records)s records. Please go back and select fewer records."
+msgstr "Por seguridad, cada eliminación acepta registros de una sola revista, de hasta %(max_issues)s fascículos y de hasta %(max_records)s registros. Vuelva y seleccione menos registros."
+
+#: pid_provider/models.py
+msgid "To be sent to Core"
+msgstr "Por enviar al Core"
+
+#: pid_provider/models.py
+msgid "Eliminated from Core"
+msgstr "Eliminado del Core"
+
+#: pid_provider/models.py
+msgid "Not found in Core"
+msgstr "No encontrado en el Core"
+
+#: pid_provider/models.py
+msgid "Not eliminated from Core yet"
+msgstr "Aún no eliminado del Core"
+
+#: pid_provider/models.py
+msgid "Record without PID v3"
+msgstr "Registro sin PID v3"
+
+#: pid_provider/models.py
+msgid "Situation in Core"
+msgstr "Situación en el Core"
+
+#: pid_provider/models.py
+msgid "Core response"
+msgstr "Respuesta del Core"
+
+#: pid_provider/models.py
+msgid "PID v3 elimination"
+msgstr "Eliminación de PID v3"
+
+#: pid_provider/models.py
+msgid "PID v3 eliminations"
+msgstr "Eliminaciones de PID v3"
+
+#: pid_provider/task_launcher.py
+msgid "Send PID v3 eliminations to Core"
+msgstr "Enviar al Core las eliminaciones de PID v3"
+
+#: pid_provider/task_launcher.py
+msgid "Sends again to Core the PIDs v3 that were eliminated here and that Core has not eliminated yet."
+msgstr "Envía de nuevo al Core los PID v3 que se eliminaron aquí y que el Core aún no ha eliminado."
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+#, python-format
+msgid "%(counter)s selected record."
+msgid_plural "%(counter)s selected records."
+msgstr[0] "%(counter)s registro seleccionado."
+msgstr[1] "%(counter)s registros seleccionados."
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+#, python-format
+msgid "%(counter)s article will be eliminated."
+msgid_plural "%(counter)s articles will be eliminated."
+msgstr[0] "Se eliminará %(counter)s artículo."
+msgstr[1] "Se eliminarán %(counter)s artículos."
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+msgid "There is nothing to eliminate: no record was selected or the selected ones have already been eliminated."
+msgstr "No hay nada que eliminar: no se seleccionó ningún registro o los seleccionados ya se eliminaron."
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+msgid "Yes, eliminate"
+msgstr "Sí, eliminar"
+
+#: pid_provider/templates/pid_provider/bulk_actions/confirm_elimination.html
+msgid "No, go back"
+msgstr "No, volver"
+
+#: pid_provider/views.py
+msgid "Authors"
+msgstr "Autores"
+
+#: pid_provider/views.py
+msgid "Institutional author"
+msgstr "Autor institucional"
+
+#: pid_provider/views.py
+msgid "Related documents"
+msgstr "Documentos relacionados"
+
+#: pid_provider/views.py
+msgid "Body text"
+msgstr "Cuerpo del texto"
+
+#: pid_provider/views.py
+msgid "Location in the issue"
+msgstr "Ubicación en el fascículo"
+
+#: pid_provider/views.py
+#, python-format
+msgid "There are more than %(max)d records to compare. Please add a filter, such as the journal acronym or the ISSN, and try again."
+msgstr "Hay más de %(max)d registros para comparar. Agregue un filtro, como el acrónimo de la revista o el ISSN, e inténtelo de nuevo."
+
+#: pid_provider/views.py
+msgid "No duplicated records were found."
+msgstr "No se encontraron registros duplicados."
+
+#: pid_provider/filtersets.py
+msgid "Duplicated records"
+msgstr "Registros duplicados"
+
+#: pid_provider/filtersets.py
+msgid "Show only records that seem to be the same article"
+msgstr "Mostrar solo los que parecen ser el mismo artículo"
+
+#: pid_provider/filtersets.py
+msgid "Show all"
+msgstr "Mostrar todos"
+
+#: pid_provider/templates/pid_provider/duplicated_records_table.html
+msgid "Each group has the records of the same issue that have the same first page, elocation ID or DOI and also seem to be the same article, because of the title, the authors or the text. If you want to eliminate records, keep the correct one of each group."
+msgstr "Cada grupo tiene los registros del mismo fascículo con la misma primera página, elocation ID o DOI y que también parecen ser el mismo artículo, por el título, los autores o el texto. Si va a eliminar registros, mantenga el correcto de cada grupo."
+
+#: pid_provider/templates/pid_provider/duplicated_records_table.html
+msgid "Please check: there is not enough data to be sure that it is the same article."
+msgstr "Revise: los datos no bastan para asegurar que es el mismo artículo."
+
+#: pid_provider/templates/pid_provider/duplicated_records_table.html
+msgid "Same data."
+msgstr "Mismos datos."
+
+#: pid_provider/templates/pid_provider/duplicated_records_table.html
+msgid "What matches:"
+msgstr "Lo que coincide:"
+
+#: pid_provider/templates/pid_provider/includes/document_cell.html
+msgid "No title"
+msgstr "Sin título"
+
+#: pid_provider/templates/pid_provider/includes/document_cell.html
+msgid "No authors"
+msgstr "Sin autores"
