@@ -1296,13 +1296,6 @@ class SPSPkg(CommonControlField, ClusterableModel):
         #     self.registered_in_core = response["synchronized"]
         #     self.save()
 
-    def get_zip_filename_and_content(self):
-        d = {}
-        with open(self.file.path, "rb") as fp:
-            d["content"] = fp.read()
-        d["filename"] = self.sps_pkg_name + ".zip"
-        return d
-
     @property
     def pub_date(self):
         # esta data deveria ser completa (AAAA-MM-DD)
