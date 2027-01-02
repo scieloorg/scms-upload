@@ -14,6 +14,7 @@ from scielo_classic_website.iid2json.id_file import ClassicIdFile
 from article.models import Article
 from collection.models import Language
 from core.controller import parse_yyyymmdd
+from files_storage.private_media import local_file_path
 from htmlxml.models import HTMLXML
 from institution.models import Institution
 from issue.models import TOC, Issue, TocSection
@@ -606,7 +607,8 @@ class PkgZipBuilder:
                     pdf_lang = xml_langs[0]
                 pdf_langs.add(pdf_lang)
 
-                zf.write(rendition.file.path, arcname=sps_filename)
+                with local_file_path(rendition.file) as path:
+                    zf.write(path, arcname=sps_filename)
 
                 self.components[sps_filename] = {
                     "lang": pdf_lang,
@@ -668,7 +670,8 @@ class PkgZipBuilder:
                     self.replacements[xml_graphic.xlink_href] = sps_filename
 
                     # adiciona arquivo ao zip
-                    zf.write(asset.file.path, arcname=sps_filename)
+                    with local_file_path(asset.file) as path:
+                        zf.write(path, arcname=sps_filename)
 
                     self.components[sps_filename] = {
                         "xml_elem_id": xml_graphic.id,

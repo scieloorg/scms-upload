@@ -105,7 +105,11 @@ class MinioStorage:
         location,
         minio_secure=True,
         minio_http_client=None,
+        public=True,
     ):
+        # se public, o bucket criado por fput recebe a política de leitura
+        # sem identificação
+        self.public = public
         self.bucket = minio_bucket
         self.POLICY_READ_ONLY = {
             "Version": "2012-10-17",
@@ -165,6 +169,50 @@ class MinioStorage:
             raise MinioStorageSetBucketPolicyError(
                 "Unable to set bucket policy %s %s %s" % (self.bucket, type(e), e)
             )
+
+    def get_or_create_bucket_policy(self):
+        """
+        Retorna a política de acesso do bucket (JSON) ou None, se não tem.
+        Cria o bucket, sem política, se ele não existe.
+        """
+        try:
+            return self._client.get_bucket_policy(self.bucket)
+        except S3Error as e:
+            if e.code == "NoSuchBucketPolicy":
+                return None
+            if not self._no_such_bucket_error(e):
+                raise
+        self._create_bucket()
+        return None
+
+    def stat(self, object_name):
+        """Dados do objeto (ex.: size) ou None, se não existe"""
+        try:
+            return self._client.stat_object(
+                self.bucket, self.get_full_object_name(object_name)
+            )
+        except S3Error as e:
+            if e.code in ("NoSuchKey", "NoSuchObject", "NoSuchBucket"):
+                return None
+            raise
+
+    def read_into(self, object_name, fp, chunk_size=1024 * 1024):
+        """Copia o conteúdo do objeto para fp, em partes"""
+        response = self._client.get_object(
+            self.bucket, self.get_full_object_name(object_name)
+        )
+        try:
+            for chunk in response.stream(chunk_size):
+                fp.write(chunk)
+        finally:
+            response.close()
+            response.release_conn()
+
+    def get_temporary_url(self, object_name, expires):
+        """Endereço de leitura, com assinatura, válido por expires (timedelta)"""
+        return self._client.presigned_get_object(
+            self.bucket, self.get_full_object_name(object_name), expires=expires
+        )
 
     def get_full_object_name(self, object_name):
         if self.object_name_prefix:
@@ -251,7 +299,8 @@ class MinioStorage:
             logger.error(e)
             if self._no_such_bucket_error(e):
                 self._create_bucket()
-                self._set_bucket_policy()
+                if self.public:
+                    self._set_bucket_policy()
                 return self.fput(file_path, object_name, mimetype)
 
             raise e

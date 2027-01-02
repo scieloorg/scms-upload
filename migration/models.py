@@ -19,6 +19,7 @@ from collection.models import Collection
 from core.widgets import ReadOnlyPrettyJSONWidget
 from core.forms import CoreAdminModelForm
 from core.models import CommonControlField
+from files_storage.private_media import PrivateMediaStorage, local_file_path
 from tracker import choices as tracker_choices
 from tracker.models import UnexpectedEvent
 
@@ -396,8 +397,14 @@ class MigratedFile(CommonControlField):
     collection = models.ForeignKey(
         Collection, on_delete=models.SET_NULL, null=True, blank=True
     )
+    # em disco ou, se há MinioConfiguration com o nome "migration", em bucket
+    # privado; para obter o caminho em disco, use local_file_path
     file = models.FileField(
-        upload_to=migrated_files_directory_path, null=True, blank=True, max_length=300
+        upload_to=migrated_files_directory_path,
+        storage=PrivateMediaStorage("migration"),
+        null=True,
+        blank=True,
+        max_length=300,
     )
     # bases/pdf/acron/volnum/pt_a01.pdf
     original_path = models.CharField(
@@ -604,24 +611,25 @@ class MigratedFile(CommonControlField):
             self.file_datetime_iso and self.file_datetime_iso == file_datetime_iso
         )
 
+    def read_text(self, encoding="utf-8"):
+        with local_file_path(self.file) as path:
+            with open(path, mode="r", encoding=encoding) as fp:
+                return fp.read()
+
     def get_lines(self):
         """Read file content and return whitespace-split tokens."""
-        with open(self.file.path, mode="r", encoding="utf-8") as fp:
-            return fp.read().split()
+        return self.read_text().split()
 
     @property
     def text(self):
         try:
             if self.component_type == "html":
                 try:
-                    with open(self.file.path, mode="r", encoding="iso-8859-1") as fp:
-                        return fp.read()
+                    return self.read_text("iso-8859-1")
                 except:
-                    with open(self.file.path, mode="r", encoding="utf-8") as fp:
-                        return fp.read()
+                    return self.read_text()
             if self.component_type == "xml":
-                with open(self.file.path, mode="r", encoding="utf-8") as fp:
-                    return fp.read()
+                return self.read_text()
         except Exception as e:
             return None
 
