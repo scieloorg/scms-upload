@@ -2,6 +2,10 @@
 With these settings, tests run faster.
 """
 
+import atexit
+import shutil
+from tempfile import mkdtemp
+
 from .base import *  # noqa
 from .base import env
 
@@ -25,6 +29,12 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#email-backend
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+
+# MEDIA
+# ------------------------------------------------------------------------------
+# os testes não gravam na mídia do ambiente (MEDIA_ROOT de base.py)
+MEDIA_ROOT = mkdtemp(prefix="scms-upload-test-media-")
+atexit.register(shutil.rmtree, MEDIA_ROOT, ignore_errors=True)
 
 # Your stuff...
 # ------------------------------------------------------------------------------
