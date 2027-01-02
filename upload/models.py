@@ -298,7 +298,8 @@ class PackageZip(CommonControlField):
         ]
 
     def __str__(self):
-        return self.file.name
+        # o arquivo é apagado depois de separado (ver upload.submitted_files)
+        return self.file.name or self.name or ""
 
     def save_file(self, filename=None, content=None):
         if not content:

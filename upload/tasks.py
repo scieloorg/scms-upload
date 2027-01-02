@@ -46,6 +46,7 @@ from upload.publication_results import (
     publication_error_metadata,
     record_publication_results,
 )
+from upload.submitted_files import delete_submitted_file
 from upload.utils import file_utils, package_utils
 from upload.validation.xml_data_checker import XMLDataChecker
 
@@ -270,6 +271,7 @@ def task_receive_packages(self, user_id, pkg_zip_id, retry_package_id=None):
                         for item in pkg_zip.split(user)
                         if item.get("package")
                     ]
+                    delete_submitted_file(pkg_zip)
             else:
                 packages = list(
                     Package.objects.select_for_update().filter(pk=retry_package_id)
