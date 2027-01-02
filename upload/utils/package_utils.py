@@ -1,13 +1,14 @@
-from tempfile import mkdtemp
+import os
+from tempfile import TemporaryDirectory
 
 from lxml import etree
 from packtools import SPPackage
 from packtools.domain import HTMLGenerator
 
 from .file_utils import (
-    generate_filepath_with_new_extension,
     get_file_url,
-    get_filename_from_filepath,
+    get_optimised_package_dirname,
+    get_optimised_xml_content,
     get_xml_content_from_zip,
 )
 from .xml_utils import get_xml_strio_for_preview
@@ -17,19 +18,20 @@ CSS_ARTICLE = "/static/css/article-styles.css"
 
 
 def optimise_package(source, target):
-    package = SPPackage.from_file(source, mkdtemp())
-    package.optimise(new_package_file_path=target, preserve_files=True)
+    with TemporaryDirectory() as workdir:
+        package = SPPackage.from_file(source, workdir)
+        package.optimise(new_package_file_path=target, preserve_files=True)
 
 
 def render_html(zip_filename, xml_path, language, use_optimised_package=True):
-    path = (
-        generate_filepath_with_new_extension(zip_filename, ".optz", True)
-        if use_optimised_package
-        else zip_filename
-    )
+    xmlstr = None
+    if use_optimised_package and xml_path:
+        xmlstr = get_optimised_xml_content(zip_filename, xml_path)
+    if xmlstr is None:
+        xmlstr = get_xml_content_from_zip(zip_filename, xml_path)
 
-    dir_optz = get_file_url(dirname="", filename=get_filename_from_filepath(path))
-    xmlstr = get_xml_content_from_zip(path, xml_path)
+    dirname, filename = os.path.split(get_optimised_package_dirname(zip_filename))
+    dir_optz = get_file_url(dirname=dirname, filename=filename)
     xmltree_strio = get_xml_strio_for_preview(xmlstr, dir_optz)
 
     html = HTMLGenerator.parse(

@@ -173,7 +173,9 @@ def _get_collections(collection_acron):
 @celery_app.task(priority=0)
 def task_optimise_package(file_path):
     source = file_utils.get_file_absolute_path(file_path)
-    target = file_utils.generate_filepath_with_new_extension(source, ".optz", True)
+    target = file_utils.generate_filepath_with_new_extension(
+        source, file_utils.OPTIMISED_SUFFIX, True
+    )
     package_utils.optimise_package(source, target)
     file_utils.unzip(target)
 
@@ -375,6 +377,9 @@ def task_receive_package(self, user_id, pkg_id):
                 ),
             ]
             chord(validations)(task_finish_package_reception.si(pkg_id))
+
+        # a pré-visualização usa a pasta descompactada, não o zip
+        file_utils.delete_file(optimised_filepath)
 
 
 @celery_app.task(priority=0)

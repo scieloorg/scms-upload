@@ -1,7 +1,12 @@
+import logging
 import os
 import zipfile
 
 from django.core.files.storage import FileSystemStorage
+from django.utils._os import safe_join
+
+
+OPTIMISED_SUFFIX = ".optz"
 
 
 class PackageWithoutXMLFileError(Exception): ...
@@ -36,6 +41,39 @@ def unzip(path):
         zf.extractall(zip_content_dirname)
 
     return zip_content_dirname
+
+
+def delete_file(path):
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        logging.exception(e)
+
+
+def get_optimised_package_dirname(path):
+    """
+    Pasta com o conteúdo do pacote otimizado (ver tasks.task_optimise_package)
+
+    ex.: upload/.../zip/pkg.zip -> upload/.../zip/pkg.optz
+    """
+    name, _ext = os.path.splitext(path)
+    return f"{name}{OPTIMISED_SUFFIX}"
+
+
+def get_optimised_xml_content(path, xml_path):
+    """
+    XML do pacote otimizado ou None, se o pacote não foi otimizado
+
+    xml_path vem da requisição: safe_join impede sair da pasta do pacote
+    """
+    dirname = get_file_absolute_path(get_optimised_package_dirname(path))
+    try:
+        with open(safe_join(dirname, xml_path), "rb") as fp:
+            return fp.read()
+    except FileNotFoundError:
+        return None
 
 
 def get_xml_content_from_zip(path, xml_path=None):
