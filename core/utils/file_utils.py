@@ -1,28 +1,20 @@
-import os
-import glob
 import logging
+import os
 
 
 def delete_files(file_path):
+    """
+    Apaga somente o arquivo indicado.
+
+    Arquivos com nome parecido na mesma pasta não são apagados: o storage do
+    Django acrescenta um sufixo (``nome_Ba7KXdi.zip``) quando o nome já está em
+    uso, portanto podem ser de outro registro.
+    """
     if not file_path:
         return
     try:
         os.unlink(file_path)
-    except Exception as e:
+    except FileNotFoundError:
         pass
-
-    basename = os.path.basename(file_path)
-    if "_" not in basename:
-        return
-
-    try:
-        suffix = basename.split("_")[-1]
-        pattern = file_path.split(suffix)[0][:-1] + "*"
-        logging.info(f"deleting files with pattern: {pattern}")
-        for path in glob.glob(pattern):
-            try:
-                os.unlink(path)
-            except Exception as e:
-                logging.exception(e)
-    except Exception as e:
+    except OSError as e:
         logging.exception(e)
