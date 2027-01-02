@@ -61,6 +61,7 @@ from package import choices as package_choices
 from package.models import SPSPkg
 from proc import exceptions
 from proc.forms import IssueProcAdminModelForm, ProcAdminModelForm
+from proc.processed_xml import delete_processed_xml_file, has_processed_xml_file
 from publication.api.publication import get_api_data
 from tracker import choices as tracker_choices
 from tracker.models import UnexpectedEvent, format_traceback
@@ -3660,6 +3661,10 @@ class ArticleProc(BaseProc, ClusterableModel):
     # ── SPS package ──
 
     def generate_sps_package(self, user):
+        # o arquivo é apagado depois do registro do pacote (ver
+        # proc.processed_xml); para gerar novamente, obtém o XML de novo
+        if not has_processed_xml_file(self) and not self.get_xml(user):
+            return False
         try:
             operation = self.start(user, "generate_sps_package")
             self.sps_pkg_status = tracker_choices.PROGRESS_STATUS_DOING
@@ -3693,6 +3698,7 @@ class ArticleProc(BaseProc, ClusterableModel):
                     completed = self.sps_pkg.is_complete
                     pid_v3 = self.sps_pkg.pid_v3
             self.update_sps_pkg_status()
+            delete_processed_xml_file(self)
             operation.finish(user, completed=completed, detail=detail)
             return bool(pid_v3)
         except Exception as e:
