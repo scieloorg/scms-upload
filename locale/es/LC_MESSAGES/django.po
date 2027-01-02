@@ -670,6 +670,14 @@ msgstr "Instrucciones"
 msgid "Available packages"
 msgstr "Paquetes disponibles"
 
+#: article/templates/modeladmin/article/article/inspect.html
+msgid "file not found"
+msgstr "archivo no encontrado"
+
+#: article/views.py
+msgid "We could not find the files of this article. Please contact the support team."
+msgstr "No encontramos los archivos de este artículo. Póngase en contacto con el equipo de soporte."
+
 #: article/templates/modeladmin/article/article/inspect.html:40
 #: core/models.py:44 proc/models.py:452
 #: upload/templates/upload/documents/inspect/overview.html:149
