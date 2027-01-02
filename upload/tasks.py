@@ -36,6 +36,7 @@ from upload.models import (
     UploadProcResult,
     ValidationReport,
 )
+from upload.package_files import optimise_package_files
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
     PUBLICATION_FAILED,
@@ -337,7 +338,7 @@ def task_receive_package(self, user_id, pkg_id):
         xml_path = xml_with_pre.filename
 
         # FIXME para nao usar o otimizado
-        optimised_filepath = task_optimise_package(file_path)
+        optimised_filepath = optimise_package_files(package)
         logging.info(optimised_filepath)
 
         for optimised_xml_with_pre in XMLWithPre.create(path=optimised_filepath):

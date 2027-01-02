@@ -1,13 +1,20 @@
-import logging
-
-from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpResponse,
+    HttpResponseRedirect,
+    JsonResponse,
+)
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 from wagtail.snippets.views.snippets import CreateView
 
 from core.users.permission_policies import TeamScopedInspectView
 from core.users.scoped_queryset import scope_by_membership
 
 from .models import Article
+from .published_packages import create_zip_file, get_published_packages, has_file
 
 
 class ArticleCreateView(CreateView):
@@ -49,9 +56,14 @@ class ArticleAdminInspectView(TeamScopedInspectView):
         }
 
         if instance:
-            data["requested_changes"] = instance.requestarticlechange_set.defer(
-                "original_xml"
-            ).order_by("-created", "-pk")
+            data["requested_changes"] = instance.requestarticlechange_set.order_by(
+                "-created", "-pk"
+            )
+            data["packages"] = [
+                {"sps_pkg": sps_pkg, "has_file": has_file(sps_pkg)}
+                for sps_pkg in get_published_packages(instance, self.get_queryset())
+            ]
+            data["can_download"] = any(item["has_file"] for item in data["packages"])
 
         kwargs.update(data)
         return super().get_context_data(**kwargs)
@@ -59,10 +71,10 @@ class ArticleAdminInspectView(TeamScopedInspectView):
 
 def download_package(request):
     """
-    This view function enables the user to download the package through admin
+    Baixa o pacote publicado do documento, com uma pasta por coleção
     """
     article_id = request.GET.get("article_id")
-    if not article_id:
+    if not article_id or not article_id.isdigit():
         raise Http404
 
     scoped_qs = scope_by_membership(
@@ -72,14 +84,27 @@ def download_package(request):
     )
     article = get_object_or_404(scoped_qs, pk=article_id)
 
-    try:
-        package = article.get_package()
-        response = HttpResponse(package["content"], content_type="application/zip")
-        response["Content-Disposition"] = "attachment; filename=" + package["filename"]
-        return response
-    except Exception as e:
-        logging.exception(e)
-        raise Http404
+    packages = [
+        sps_pkg
+        for sps_pkg in get_published_packages(article, scoped_qs)
+        if has_file(sps_pkg)
+    ]
+    if not packages:
+        messages.error(
+            request,
+            _(
+                "We could not find the files of this article. "
+                "Please contact the support team."
+            ),
+        )
+        return redirect("wagtailadmin_home")
+
+    return FileResponse(
+        create_zip_file(packages),
+        as_attachment=True,
+        filename=f"{packages[0].sps_pkg_name}.zip",
+        content_type="application/zip",
+    )
 
 
 def _get_data_availability_filters(request):

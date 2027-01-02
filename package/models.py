@@ -33,6 +33,7 @@ from core.models import CommonControlField
 from core.utils.requester import fetch_data
 from core.utils.file_utils import delete_files
 from files_storage.models import FileLocation, MinioConfiguration
+from files_storage.zip_assets import AssetItem, ZipAssetsMixin
 from package import choices
 from package import collection_pid_v2_completion as completion
 from pid_provider.models import CollectionPidV2, PidProviderXML
@@ -294,7 +295,7 @@ class SPSPkgComponent(FileLocation, Orderable):
             )
 
 
-class SPSPkg(CommonControlField, ClusterableModel):
+class SPSPkg(ZipAssetsMixin, CommonControlField, ClusterableModel):
     """
     Pacote SPS de um artigo em uma coleção
 
@@ -336,7 +337,7 @@ class SPSPkg(CommonControlField, ClusterableModel):
 
     sps_pkg_name = models.CharField(_("SPS Name"), max_length=100, null=True, blank=True)
 
-    # zip
+    # zip só com o XML; PDFs e imagens ficam em asset_items (ver ZipAssetsMixin)
     file = models.FileField(upload_to=pkg_directory_path, null=True, blank=True, max_length=150)
 
     # XML URI
@@ -988,11 +989,7 @@ class SPSPkg(CommonControlField, ClusterableModel):
 
     def save_file(self, name, content):
         try:
-            delete_files(self.file.path)
-        except Exception as e:
-            pass
-        try:
-            self.file.save(name, ContentFile(content))
+            self.save_zip(name, content)
         except Exception as e:
             raise Exception(f"Unable to save {name}. Exception: {e}")
 
@@ -1141,18 +1138,26 @@ class SPSPkg(CommonControlField, ClusterableModel):
         return response
 
     def upload_zip_content_to_the_cloud(self, user, minio, original_pkg_components):
+        with self.full_zip_path() as source_path:
+            return self._upload_zip_content_to_the_cloud(
+                user, minio, original_pkg_components, source_path
+            )
+
+    def _upload_zip_content_to_the_cloud(
+        self, user, minio, original_pkg_components, source_path
+    ):
         result = {}
         try:
             with TemporaryDirectory() as targetdir:
                 with TemporaryDirectory() as workdir:
                     filename = self.sps_pkg_name + ".zip"
                     zip_file_path = os.path.join(targetdir, filename)
-                    package = SPPackage.from_file(self.file.path, workdir)
+                    package = SPPackage.from_file(source_path, workdir)
                     package.optimise(new_package_file_path=zip_file_path, preserve_files=False)
                     result = self.upload_components_to_the_cloud(user, minio, original_pkg_components, zip_file_path)
                     detail = {"source": self.file.path, "zip_file_path": zip_file_path, "optimized": True}
         except Exception as e:
-            zip_file_path = self.file.path
+            zip_file_path = source_path
             detail = {
                 "source": zip_file_path,
                 "zip_file_path": zip_file_path,
@@ -1295,13 +1300,6 @@ class SPSPkg(CommonControlField, ClusterableModel):
 
         #     self.registered_in_core = response["synchronized"]
         #     self.save()
-
-    def get_zip_filename_and_content(self):
-        d = {}
-        with open(self.file.path, "rb") as fp:
-            d["content"] = fp.read()
-        d["filename"] = self.sps_pkg_name + ".zip"
-        return d
 
     @property
     def pub_date(self):
@@ -1508,3 +1506,18 @@ class SPSPkg(CommonControlField, ClusterableModel):
             total_deletado += total_delete_sps_pkg_which_is_duplicated
         response["total_deleted_items"] = total_deletado
         return response
+
+
+class SPSPkgAssetItem(AssetItem):
+    """PDF, imagem ou outro arquivo do pacote (ver ZipAssetsMixin)"""
+
+    sps_pkg = models.ForeignKey(
+        SPSPkg, on_delete=models.CASCADE, related_name="asset_items"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["sps_pkg", "name"], name="unique_sps_pkg_asset_item"
+            )
+        ]

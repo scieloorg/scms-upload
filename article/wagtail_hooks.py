@@ -52,9 +52,11 @@ class ArticleFilterSet(django_filters.FilterSet):
 
 class ArticleSnippetViewSet(TeamScopedSnippetViewSetMixin, SnippetViewSet):
     model = Article
+    inspect_view_enabled = True
     journal_field = "journal"
     menu_label = _("Articles")
     inspect_view_class = ArticleAdminInspectView
+    inspect_template_name = "modeladmin/article/article/inspect.html"
     menu_icon = "doc-full"
     add_to_settings_menu = False
     list_per_page = 20

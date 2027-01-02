@@ -1028,9 +1028,6 @@ class Article(ClusterableModel, CommonControlField):
             self.status = new_status or choices.AS_PUBLISHED
             self.save()
 
-    def get_zip_filename_and_content(self):
-        return self.sps_pkg.get_zip_filename_and_content()
-
     # ── URL generators ──
 
     def get_html_urls(self, website_url, purpose, journal_acron=None):

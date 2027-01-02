@@ -6,9 +6,8 @@ import sys
 import zlib
 from datetime import date, datetime, timedelta
 from random import randint
-from shutil import copyfile
 from tempfile import TemporaryDirectory
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 from django.contrib.admin import display
 from django.contrib.auth import get_user_model
@@ -36,6 +35,7 @@ from collection.models import Collection
 from core.forms import CoreAdminModelForm
 from core.models import CommonControlField
 from core.widgets import ReadOnlyPrettyJSONWidget
+from files_storage.zip_assets import AssetItem, ZipAssetsMixin
 from journal.exceptions import JournalCurrentCollectionsError
 from journal.models import JournalCollection
 from package import choices as package_choices
@@ -330,7 +330,7 @@ class PackageZip(CommonControlField):
                 }
 
 
-class Package(CommonControlField, ClusterableModel):
+class Package(ZipAssetsMixin, CommonControlField, ClusterableModel):
     pkg_zip = models.ForeignKey(
         PackageZip,
         null=True,
@@ -662,12 +662,7 @@ class Package(CommonControlField, ClusterableModel):
     def save_file(self, filename=None, content=None):
         if not content:
             raise ValueError("Package.save_file requires content")
-        filename = filename or os.path.basename(self.file.path)
-        try:
-            self.file.delete(save=True)
-        except Exception:
-            pass
-        self.file.save(filename, ContentFile(content))
+        self.save_zip(filename or os.path.basename(self.file.path), content)
 
     @property
     def package_name(self):
@@ -720,17 +715,18 @@ class Package(CommonControlField, ClusterableModel):
             "path_in_zip": "",
         }
         """
-        renditions = self.xml_with_pre.renditions
-
-        with ZipFile(self.file.path) as zf:
-            for rendition in renditions:
-                rendition["content"] = zf.read(rendition["path_in_zip"])
-                yield rendition
+        with self.full_zip_path() as path:
+            for xml_with_pre in XMLWithPre.create(path=path):
+                break
+            with ZipFile(path) as zf:
+                for rendition in xml_with_pre.renditions:
+                    rendition["content"] = zf.read(rendition["path_in_zip"])
+                    yield rendition
 
     def files_list(self):
         try:
-            return {"files": self.xml_with_pre.files}
-        except file_utils.BadPackageFileError:
+            return {"files": self.get_zip_names()}
+        except (file_utils.BadPackageFileError, BadZipFile):
             return {"files": []}
 
     @property
@@ -2494,6 +2490,21 @@ class Package(CommonControlField, ClusterableModel):
                 )
 
 
+class PackageAssetItem(AssetItem):
+    """PDF, imagem ou outro arquivo do pacote (ver ZipAssetsMixin)"""
+
+    package = models.ForeignKey(
+        Package, on_delete=models.CASCADE, related_name="asset_items"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["package", "name"], name="unique_package_asset_item"
+            )
+        ]
+
+
 class QAPackage(Package):
     """
     XML validated with errors
@@ -3813,7 +3824,7 @@ class PackageInCollection:
                 zip_path = os.path.join(
                     targetdir, os.path.basename(self.package.file.path)
                 )
-                copyfile(self.package.file.path, zip_path)
+                self.package.write_full_zip(zip_path)
                 xml_with_pre = None
                 for xml_with_pre in XMLWithPre.create(path=zip_path):
                     break

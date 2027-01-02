@@ -44,7 +44,7 @@ def test_reception_finishes_once_after_all_validation_tasks(monkeypatch, failure
             )
         )
         stack.enter_context(
-            patch("upload.tasks.task_optimise_package", return_value="article.zip")
+            patch("upload.tasks.optimise_package_files", return_value="article.zip")
         )
         stack.enter_context(patch("upload.tasks.XMLWithPre.create", return_value=[xml]))
         for validator in validators:

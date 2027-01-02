@@ -64,7 +64,10 @@ def get_document_downloads(package):
     if document_file_available:
         downloads.extend(
             [
-                {"label": _("Document package (ZIP)"), "url": package.file.url},
+                {
+                    "label": _("Document package (ZIP)"),
+                    "url": reverse("upload:download_package", args=[package.pk]),
+                },
                 {
                     "label": _("Document XML"),
                     "url": reverse("upload:display_xml")
