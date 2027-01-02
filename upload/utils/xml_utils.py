@@ -61,16 +61,19 @@ def get_etree_from_xml_content(xml_str):
         )
 
 
-def get_xml_strio_for_preview(xmlstr, dirname):
+def get_xml_strio_for_preview(xmlstr, dirname, urls=None):
+    """
+    Troca o nome dos arquivos citados no XML pela URL: a de urls (nome: URL) ou,
+    se não há, a do arquivo em dirname
+    """
     xmltree = get_etree_from_xml_content(xmlstr)
 
     for node in xmltree.xpath(
         XPATH_FOR_IDENTIFYING_ASSETS,
         namespaces={"xlink": "http://www.w3.org/1999/xlink"},
     ):
-        new_link = os.path.join(
-            dirname, node.attrib["{http://www.w3.org/1999/xlink}href"]
-        )
+        name = node.attrib["{http://www.w3.org/1999/xlink}href"]
+        new_link = (urls or {}).get(name) or os.path.join(dirname, name)
         node.set("{http://www.w3.org/1999/xlink}href", new_link)
 
     return StringIO(etree.tostring(xmltree).decode())

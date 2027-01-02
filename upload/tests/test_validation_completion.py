@@ -44,9 +44,10 @@ def test_reception_finishes_once_after_all_validation_tasks(monkeypatch, failure
             )
         )
         stack.enter_context(
-            patch("upload.tasks.task_optimise_package", return_value="article.zip")
+            patch("upload.tasks.optimise_package_files", return_value="article.zip")
         )
         stack.enter_context(patch("upload.tasks.XMLWithPre.create", return_value=[xml]))
+        delete_file = stack.enter_context(patch("upload.tasks.file_utils.delete_file"))
         for validator in validators:
 
             def validate(_name=validator.name, **kwargs):
@@ -63,6 +64,7 @@ def test_reception_finishes_once_after_all_validation_tasks(monkeypatch, failure
             package.finish_reception.assert_not_called()
         else:
             tasks.task_receive_package.run(user_id=1, pkg_id=1)
+            delete_file.assert_called_once_with("article.zip")
             assert completed == [validator.name for validator in validators]
             package.finish_reception.assert_called_once_with(
                 tasks.task_upload_workflow_publish_article
