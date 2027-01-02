@@ -2,13 +2,14 @@ import os
 import io
 import zipfile
 import unittest
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, Mock, patch, PropertyMock
 from datetime import datetime
 
 from django.test import SimpleTestCase, TestCase
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test.utils import isolate_apps
+from django.test.utils import isolate_apps, override_settings
 
 from package.models import (
     now,
@@ -163,6 +164,49 @@ class BasicXMLFileTestCase(SimpleTestCase):
         self.xml_obj.save_file("updated.xml", b"<updated/>", delete_existing=True)
         mock_delete.assert_called_with("/tmp/test_file.xml")
         self.xml_obj.file.save.assert_called_once()
+
+
+class SPSPkgSaveFileTestCase(TestCase):
+    """
+    O mesmo artigo em mais de uma coleção tem um SPSPkg por coleção, com o
+    mesmo nome de pacote e na mesma pasta: o storage acrescenta um sufixo ao
+    nome do segundo zip
+    """
+
+    NAME = "0034-8910-rsp-38-02-24"
+
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        media = override_settings(MEDIA_ROOT=tmp.name)
+        media.enable()
+        self.addCleanup(media.disable)
+
+        user = User.objects.create_user(username="testuser", password="password")
+        self.pkg_scl = SPSPkg.objects.create(creator=user, sps_pkg_name=self.NAME)
+        self.pkg_psi = SPSPkg.objects.create(creator=user, sps_pkg_name=self.NAME)
+        self.pkg_scl.save_file(f"{self.NAME}.zip", b"scl")
+        self.pkg_psi.save_file(f"{self.NAME}.zip", b"psi")
+
+    def read(self, pkg):
+        with open(SPSPkg.objects.get(pk=pkg.pk).file.path, "rb") as fp:
+            return fp.read()
+
+    def test_update_keeps_the_package_of_the_other_collection(self):
+        self.assertNotEqual(self.pkg_scl.file.name, self.pkg_psi.file.name)
+
+        self.pkg_psi.save_file(f"{self.NAME}.zip", b"psi 2")
+
+        self.assertEqual(b"scl", self.read(self.pkg_scl))
+        self.assertEqual(b"psi 2", self.read(self.pkg_psi))
+
+    def test_update_does_not_accumulate_files(self):
+        for content in (b"psi 2", b"psi 3"):
+            with self.captureOnCommitCallbacks(execute=True):
+                self.pkg_psi.save_file(f"{self.NAME}.zip", content)
+
+        folder = os.path.dirname(self.pkg_psi.file.path)
+        self.assertEqual(2, len(os.listdir(folder)))
 
 
 class SPSPkgComponentTestCase(TestCase):
