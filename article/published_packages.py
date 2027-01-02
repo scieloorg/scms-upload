@@ -72,7 +72,7 @@ def create_zip_file(packages):
         used = set()
         with ZipFile(fp, "w") as target:
             for sps_pkg in packages:
-                with sps_pkg.file.open("rb") as content, ZipFile(content) as source:
+                with sps_pkg.full_zip_path() as path, ZipFile(path) as source:
                     _copy_items(source, target, _get_folder(sps_pkg, used))
     except Exception:
         fp.close()
