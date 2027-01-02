@@ -7,6 +7,7 @@ from upload.views.documents import (
     archive_package,
     display_xml,
     download_document_events,
+    download_package,
     preview_document,
 )
 from upload.views.publication import republish_selected, retry_publication
@@ -25,6 +26,11 @@ urlpatterns = [
         "documents/<int:pk>/events/",
         download_document_events,
         name="download_document_events",
+    ),
+    path(
+        "documents/<int:pk>/package/",
+        download_package,
+        name="download_package",
     ),
     path(
         "documents/<int:pk>/delegate/",

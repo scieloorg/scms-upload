@@ -36,6 +36,7 @@ from upload.models import (
     UploadProcResult,
     ValidationReport,
 )
+from upload.package_files import optimise_package_files
 from upload.publication_results import (
     PUBLICATION_ATTEMPT_PREFIX,
     PUBLICATION_FAILED,
@@ -45,6 +46,7 @@ from upload.publication_results import (
     publication_error_metadata,
     record_publication_results,
 )
+from upload.submitted_files import delete_submitted_file
 from upload.utils import file_utils, package_utils
 from upload.validation.xml_data_checker import XMLDataChecker
 
@@ -269,6 +271,7 @@ def task_receive_packages(self, user_id, pkg_zip_id, retry_package_id=None):
                         for item in pkg_zip.split(user)
                         if item.get("package")
                     ]
+                    delete_submitted_file(pkg_zip)
             else:
                 packages = list(
                     Package.objects.select_for_update().filter(pk=retry_package_id)
@@ -337,7 +340,7 @@ def task_receive_package(self, user_id, pkg_id):
         xml_path = xml_with_pre.filename
 
         # FIXME para nao usar o otimizado
-        optimised_filepath = task_optimise_package(file_path)
+        optimised_filepath = optimise_package_files(package)
         logging.info(optimised_filepath)
 
         for optimised_xml_with_pre in XMLWithPre.create(path=optimised_filepath):
