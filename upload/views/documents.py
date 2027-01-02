@@ -6,7 +6,7 @@ from django.contrib.admin.utils import quote
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.http import HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import content_disposition_header
@@ -580,6 +580,22 @@ def display_xml(request):
         )
 
     return redirect(request.META.get("HTTP_REFERER"))
+
+
+def download_package(request, pk):
+    """Baixa o zip completo do documento, remontado se necessário"""
+    package = get_object_or_404(get_scoped_package_queryset(request.user), pk=pk)
+    if not package.file or not package.file.storage.exists(package.file.name):
+        raise Http404
+    with package.full_zip_path() as path:
+        # o arquivo temporário continua legível até ser fechado pela resposta
+        content = open(path, "rb")
+    return FileResponse(
+        content,
+        as_attachment=True,
+        filename=f"{package.package_name}.zip",
+        content_type="application/zip",
+    )
 
 
 def preview_document(request):

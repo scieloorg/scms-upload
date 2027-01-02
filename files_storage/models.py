@@ -1,4 +1,6 @@
-from django.db import models
+import logging
+
+from django.db import IntegrityError, models, transaction
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.panels import FieldPanel
 
@@ -400,3 +402,95 @@ class FileLocation(CommonControlField):
             raise exceptions.MinioFileGetOrCreateError(
                 "Unable to create file: %s %s %s" % (type(e), e, uri)
             )
+
+
+def asset_file_path(instance, filename):
+    """
+    assets/ab/cd/abcd...<ext>: a rota depende só do conteúdo; as subpastas
+    evitam milhares de arquivos na mesma pasta
+    """
+    return f"assets/{instance.sha256[:2]}/{instance.sha256[2:4]}/{filename}"
+
+
+class AssetFile(models.Model):
+    """
+    PDF, imagem ou outro arquivo que não muda, gravado uma única vez por
+    conteúdo. O nome no pacote fica em quem o usa (ver
+    files_storage.zip_assets.AssetItem).
+    """
+
+    wagtail_reference_index_ignore = True
+
+    file = models.FileField(upload_to=asset_file_path, max_length=150)
+    sha256 = models.CharField(max_length=64, unique=True)
+
+    def __str__(self):
+        return self.file.name
+
+    @classmethod
+    def get_or_create(cls, sha256, ext, content):
+        """
+        Requer transação: o registro existente fica travado até o fim dela,
+        para não ser apagado por falta de uso antes de ser usado.
+
+        content: File com o conteúdo, lido somente se for necessário gravar
+        """
+        obj = cls.objects.select_for_update().filter(sha256=sha256).first()
+        if obj:
+            if not obj.file.storage.exists(obj.file.name):
+                obj.file.save(f"{sha256}{ext.lower()}", content)
+            return obj
+        obj = cls(sha256=sha256)
+        obj.file.save(f"{sha256}{ext.lower()}", content, save=False)
+        try:
+            with transaction.atomic():
+                obj.save()
+            return obj
+        except IntegrityError:
+            # gravado por outro processo ao mesmo tempo
+            other = cls.objects.select_for_update().get(sha256=sha256)
+            if other.file.name != obj.file.name:
+                obj.file.storage.delete(obj.file.name)
+            return other
+
+    @classmethod
+    def select_unused(cls):
+        """Arquivos que nenhum registro usa, em qualquer relação"""
+        items = cls.objects.all()
+        for relation in cls._meta.get_fields(include_hidden=True):
+            if not (relation.auto_created and not relation.concrete):
+                continue
+            items = items.exclude(
+                models.Exists(
+                    relation.related_model._base_manager.filter(
+                        **{relation.field.name: models.OuterRef("pk")}
+                    )
+                )
+            )
+        return items
+
+    @classmethod
+    def delete_unused(cls, ids):
+        """
+        Apaga, dentre ids, os arquivos sem uso. Retorna o total de arquivos e
+        de bytes.
+        """
+        total = size = 0
+        for pk in sorted(ids):
+            with transaction.atomic():
+                # trava o registro antes de conferir o uso
+                cls.objects.select_for_update().filter(pk=pk).first()
+                obj = cls.select_unused().filter(pk=pk).first()
+                if not obj:
+                    continue
+                name, storage = obj.file.name, obj.file.storage
+                obj.delete()
+            total += 1
+            try:
+                size += storage.size(name)
+                storage.delete(name)
+            except FileNotFoundError:
+                pass
+            except OSError as e:
+                logging.exception(e)
+        return {"total": total, "size": size}
