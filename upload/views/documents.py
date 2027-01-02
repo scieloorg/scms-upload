@@ -38,6 +38,7 @@ from upload.models import (
     XMLInfo,
     choices,
 )
+from upload.package_files import render_package_html
 from upload.permission_policies import UploadModelPermissionPolicy
 from upload.permissions import PUBLISH_PACKAGE
 from upload.publication_results import PUBLICATION_ATTEMPT_PREFIX
@@ -46,7 +47,6 @@ from upload.querysets import (
     get_scoped_package_queryset,
     with_document_work_status,
 )
-from upload.utils.package_utils import render_html
 
 HISTORY_PER_PAGE = 20
 
@@ -608,7 +608,7 @@ def preview_document(request):
         language = request.GET.get("language")
         xml_path = request.GET.get("xml_path")
 
-        document_html = render_html(package.file.name, xml_path, language)
+        document_html = render_package_html(package, xml_path, language)
 
         return render(
             request=request,

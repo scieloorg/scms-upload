@@ -19,28 +19,9 @@ def get_file_absolute_path(path):
     return FileSystemStorage().path(path)
 
 
-def get_filename_from_filepath(path):
-    basename = os.path.basename(path)
-    dirname, ign = os.path.splitext(basename)
-    return dirname
-
-
 def get_file_url(dirname, filename):
     filepath = os.path.join(dirname, filename)
     return FileSystemStorage().url(filepath)
-
-
-def unzip(path):
-    dirname = os.path.dirname(path)
-    filename = get_filename_from_filepath(path)
-
-    zip_content_dirname = os.path.join(dirname, filename)
-
-    if not os.path.exists(zip_content_dirname):
-        zf = zipfile.ZipFile(path)
-        zf.extractall(zip_content_dirname)
-
-    return zip_content_dirname
 
 
 def delete_file(path):
@@ -54,7 +35,8 @@ def delete_file(path):
 
 def get_optimised_package_dirname(path):
     """
-    Pasta com o conteúdo do pacote otimizado (ver tasks.task_optimise_package)
+    Pasta com o conteúdo do pacote otimizado, gravada por versões anteriores
+    (ver upload.package_files)
 
     ex.: upload/.../zip/pkg.zip -> upload/.../zip/pkg.optz
     """

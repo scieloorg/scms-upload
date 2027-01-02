@@ -35,7 +35,7 @@ from collection.models import Collection
 from core.forms import CoreAdminModelForm
 from core.models import CommonControlField
 from core.widgets import ReadOnlyPrettyJSONWidget
-from files_storage.zip_assets import AssetItem, ZipAssetsMixin
+from files_storage.zip_assets import AssetItem, ZipAssetsMixin, replace_asset_items
 from journal.exceptions import JournalCurrentCollectionsError
 from journal.models import JournalCollection
 from package import choices as package_choices
@@ -662,7 +662,10 @@ class Package(ZipAssetsMixin, CommonControlField, ClusterableModel):
     def save_file(self, filename=None, content=None):
         if not content:
             raise ValueError("Package.save_file requires content")
-        self.save_zip(filename or os.path.basename(self.file.path), content)
+        with transaction.atomic():
+            self.save_zip(filename or os.path.basename(self.file.path), content)
+            # a pré-visualização é do conteúdo anterior
+            replace_asset_items(self.preview_items)
 
     @property
     def package_name(self):
@@ -2501,6 +2504,24 @@ class PackageAssetItem(AssetItem):
         constraints = [
             models.UniqueConstraint(
                 fields=["package", "name"], name="unique_package_asset_item"
+            )
+        ]
+
+
+class PackagePreviewItem(AssetItem):
+    """
+    Arquivo do pacote otimizado (XML e imagens para web), usado na
+    pré-visualização (ver upload.package_files)
+    """
+
+    package = models.ForeignKey(
+        Package, on_delete=models.CASCADE, related_name="preview_items"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["package", "name"], name="unique_package_preview_item"
             )
         ]
 

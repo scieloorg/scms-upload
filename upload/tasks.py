@@ -46,7 +46,7 @@ from upload.publication_results import (
     publication_error_metadata,
     record_publication_results,
 )
-from upload.utils import file_utils, package_utils
+from upload.utils import file_utils
 from upload.validation.xml_data_checker import XMLDataChecker
 
 User = get_user_model()
@@ -168,18 +168,6 @@ def _get_collections(collection_acron):
 #     pkg2_xmltree = sps_package.PackageArticle(package2_file_path).xmltree_article
 
 #     return sps_validation_article.are_similar_articles(pkg1_xmltree, pkg2_xmltree)
-
-
-@celery_app.task(priority=0)
-def task_optimise_package(file_path):
-    source = file_utils.get_file_absolute_path(file_path)
-    target = file_utils.generate_filepath_with_new_extension(
-        source, file_utils.OPTIMISED_SUFFIX, True
-    )
-    package_utils.optimise_package(source, target)
-    file_utils.unzip(target)
-
-    return target
 
 
 @celery_app.task(priority=0)
@@ -378,7 +366,7 @@ def task_receive_package(self, user_id, pkg_id):
             ]
             chord(validations)(task_finish_package_reception.si(pkg_id))
 
-        # a pré-visualização usa a pasta descompactada, não o zip
+        # a pré-visualização usa package.preview_items, não o zip
         file_utils.delete_file(optimised_filepath)
 
 

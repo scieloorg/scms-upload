@@ -32,7 +32,11 @@ def render_html(zip_filename, xml_path, language, use_optimised_package=True):
 
     dirname, filename = os.path.split(get_optimised_package_dirname(zip_filename))
     dir_optz = get_file_url(dirname=dirname, filename=filename)
-    xmltree_strio = get_xml_strio_for_preview(xmlstr, dir_optz)
+    return generate_preview_html(xmlstr, language, dirname=dir_optz)
+
+
+def generate_preview_html(xmlstr, language, dirname="", urls=None):
+    xmltree_strio = get_xml_strio_for_preview(xmlstr, dirname, urls)
 
     html = HTMLGenerator.parse(
         xmltree_strio, valid_only=False, js=JS_ARTICLE, css=CSS_ARTICLE

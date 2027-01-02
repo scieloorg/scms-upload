@@ -8,7 +8,6 @@ from django.core.exceptions import SuspiciousFileOperation
 from django.core.management import call_command
 from django.test import SimpleTestCase, override_settings
 
-from upload import tasks
 from upload.optimised_packages import delete_optimised_zip_files
 from upload.utils import file_utils, package_utils
 
@@ -31,13 +30,17 @@ class MediaTestCase(SimpleTestCase):
             zf.writestr("a.xml", content)
         return path
 
+    def extract(self, path):
+        with ZipFile(path) as zf:
+            zf.extractall(path[: -len(".zip")])
+
 
 class DeleteOptimisedZipFilesTest(MediaTestCase):
     def setUp(self):
         super().setUp()
         self.package = self.create_zip("a.zip")
         self.optimised = self.create_zip("a.optz.zip")
-        file_utils.unzip(self.optimised)
+        self.extract(self.optimised)
         # sem a pasta descompactada
         self.without_folder = self.create_zip("b.optz.zip")
 
@@ -75,7 +78,7 @@ class PreviewWithoutOptimisedZipTest(MediaTestCase):
 
     def create_optimised_folder(self):
         path = self.create_zip("a.optz.zip", b"<optimised/>")
-        file_utils.unzip(path)
+        self.extract(path)
         os.unlink(path)
 
     def get_rendered_source(self, xml_path="a.xml"):
@@ -87,7 +90,7 @@ class PreviewWithoutOptimisedZipTest(MediaTestCase):
             patch.object(package_utils.etree, "tostring"),
         ):
             package_utils.render_html(self.name, xml_path, "pt")
-        return mock_get_source.call_args.args
+        return mock_get_source.call_args.args[:2]
 
     def test_uses_the_folder(self):
         self.create_optimised_folder()
@@ -114,27 +117,3 @@ class PreviewWithoutOptimisedZipTest(MediaTestCase):
 
         with self.assertRaises(SuspiciousFileOperation):
             file_utils.get_optimised_xml_content(self.name, "../a.zip")
-
-
-class OptimisePackageTest(MediaTestCase):
-    def test_creates_the_folder_used_by_the_preview(self):
-        path = self.create_zip("a.zip")
-
-        with patch.object(
-            package_utils,
-            "optimise_package",
-            side_effect=self.copy_package,
-        ):
-            target = tasks.task_optimise_package(path)
-        file_utils.delete_file(target)
-
-        self.assertFalse(os.path.exists(target))
-        self.assertEqual(
-            b"<article/>",
-            file_utils.get_optimised_xml_content(f"{PKG_DIR}/a.zip", "a.xml"),
-        )
-
-    @staticmethod
-    def copy_package(source, target):
-        with open(source, "rb") as fp, open(target, "wb") as out:
-            out.write(fp.read())

@@ -59,6 +59,32 @@ def _get_sha256(source, info):
         return hashlib.file_digest(fp, "sha256").hexdigest()
 
 
+def replace_asset_items(items, source=None, infos=()):
+    """
+    Troca os itens de um registro pelos arquivos de um zip
+
+    items: itens do registro (ex.: package.asset_items)
+    source: ZipFile
+    infos: ZipInfo dos arquivos do zip que serão itens
+
+    Requer transação. Os AssetFile que ficaram sem uso são apagados no final
+    dela.
+    """
+    previous_ids = list(items.values_list("asset_file_id", flat=True))
+    items.all().delete()
+    # em ordem de conteúdo, para que processos simultâneos travem os registros
+    # na mesma sequência
+    hashes = sorted((_get_sha256(source, info), info.filename) for info in infos)
+    for sha256, name in hashes:
+        with source.open(name) as fp:
+            asset_file = AssetFile.get_or_create(
+                sha256, os.path.splitext(name)[1], File(fp)
+            )
+        items.create(name=name, asset_file=asset_file)
+    if previous_ids:
+        transaction.on_commit(partial(AssetFile.delete_unused, previous_ids))
+
+
 class ZipAssetsMixin(models.Model):
     """
     Requer o campo ``file`` e itens (subclasse de AssetItem) com
@@ -78,36 +104,22 @@ class ZipAssetsMixin(models.Model):
         """
         storage = self.file.storage
         previous_name = self.file.name
-        previous_ids = []
-        if self.pk:
-            previous_ids = list(self.asset_items.values_list("asset_file_id", flat=True))
         with transaction.atomic():
             try:
                 with ZipFile(BytesIO(content)) as source:
                     self.file.save(
                         filename, ContentFile(_create_zip_without_assets(source))
                     )
-                    self._set_asset_items(source)
+                    replace_asset_items(
+                        self.asset_items,
+                        source,
+                        [info for info in source.infolist() if _is_asset(info)],
+                    )
             except BadZipFile:
                 self.file.save(filename, ContentFile(content))
-                self.asset_items.all().delete()
+                replace_asset_items(self.asset_items)
             if previous_name and previous_name != self.file.name:
                 transaction.on_commit(partial(storage.delete, previous_name))
-            if previous_ids:
-                transaction.on_commit(partial(AssetFile.delete_unused, previous_ids))
-
-    def _set_asset_items(self, source):
-        self.asset_items.all().delete()
-        assets = [info for info in source.infolist() if _is_asset(info)]
-        # em ordem de conteúdo, para que processos simultâneos travem os
-        # registros na mesma sequência
-        hashes = sorted((_get_sha256(source, info), info.filename) for info in assets)
-        for sha256, name in hashes:
-            with source.open(name) as fp:
-                asset_file = AssetFile.get_or_create(
-                    sha256, os.path.splitext(name)[1], File(fp)
-                )
-            self.asset_items.create(name=name, asset_file=asset_file)
 
     def get_zip_names(self):
         """Nomes de todos os arquivos do pacote"""

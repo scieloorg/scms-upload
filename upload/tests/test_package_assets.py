@@ -167,9 +167,10 @@ def test_optimised_package_is_created_from_the_full_package(user):
         target = package_files.optimise_package_files(package)
 
     assert read_zip(target) == FILES
-    folder = os.path.dirname(package.file.path)
-    assert os.path.dirname(target) == folder
-    assert any(name.endswith(".optz") for name in os.listdir(folder))
+    os.unlink(target)
+    assert {item.name for item in package.preview_items.all()} == set(FILES)
+    # os PDFs e as imagens que não mudaram não são gravados de novo
+    assert len(stored_assets()) == 3
 
 
 def test_download_has_all_files(user, client):
