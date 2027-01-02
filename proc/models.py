@@ -38,6 +38,7 @@ from core.widgets import ReadOnlyPrettyJSONWidget
 from core.models import CommonControlField
 from core.utils.file_utils import delete_files
 from core.utils.sanitize import sanitize_for_json
+from files_storage.private_media import local_file_path
 from htmlxml.models import HTMLXML
 from issue.models import Issue
 from journal.choices import JOURNAL_AVAILABILTY_STATUS
@@ -3110,9 +3111,8 @@ class ArticleProc(BaseProc, ClusterableModel):
 
     def get_xml_from_native(self, detail):
         try:
-            xml_with_pre = list(
-                XMLWithPre.create(path=self.migrated_xml.file.path)
-            )[0]
+            with local_file_path(self.migrated_xml.file) as path:
+                xml_with_pre = list(XMLWithPre.create(path=path))[0]
         except IndexError as e:
             raise XMLVersionXmlWithPreError(
                 _("Unable to get xml_with_pre from native for {}: {}").format(
